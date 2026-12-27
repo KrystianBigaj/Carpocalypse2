@@ -1988,6 +1988,10 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
             }
         }
         if (collision_info != NULL && gAction_replay_camera_mode != kActionReplayCameraMode_Manual) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
+            int previous_collisions = 0;
+#endif
+
             for (;;) {
                 br_vector3 p1;
                 br_vector3 p2;
@@ -2010,6 +2014,15 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
                     BrMatrix34ApplyP(cam_pos, &new_cam_pos, &collision_info->actor->t.t.mat);
                 }
                 BrVector3Accumulate(cam_pos, &delta);
+#ifdef CARPOCALYPSE2_FIX_BUGS
+                /* A hit leaves the camera exactly one step in front of the surface, so the next ray
+                 * ends on that same surface. Rounding alone decides whether that is another hit, and
+                 * when it is, this loop repeats the same step forever and freezes the game. */
+                if (num_collisions > 0 && previous_collisions > 0) {
+                    break;
+                }
+                previous_collisions = num_collisions;
+#endif
             }
         }
     }
