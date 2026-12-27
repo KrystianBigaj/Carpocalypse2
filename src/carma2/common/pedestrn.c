@@ -29620,7 +29620,7 @@ void C2_NAKED C2_HOOK_FASTCALL PedScanForObjects(tPedestrian* pPed, tU32 pTime) 
                         DoPedAnnihilator(pPed, car, distance, pTime, NULL);
                         goto calm_down;
                     }
-                    if (distance < object->radius + object->radius) {
+                    if (distance < object->radius_squared + object->radius_squared) {
                         projection = -((relative_z * delta_z + relative_x * delta_x)
                                 / (relative_x * relative_x + relative_z * relative_z));
                         if (projection >= gConst_replay_rate_zero && projection < search_distance) {
