@@ -20500,7 +20500,7 @@ void C2_NAKED C2_HOOK_FASTCALL MoveNonCar(tNon_car_spec* pNon_car, br_scalar pDt
     drag_vector.v[1] = k * pNon_car->collision_info->v.v[1];
     drag_vector.v[2] = k * pNon_car->collision_info->v.v[2];
     DRVector3Diminish(&pNon_car->collision_info->v, &drag_vector);
-    speed = BrVector3Length(&pNon_car->collision_info->omega) * 6.9;
+    speed = BrVector3Length(&pNon_car->collision_info->omega);
     if (last_special_volume != NULL) {
         speed *= last_special_volume->viscosity_multiplier;
     }
@@ -20521,7 +20521,7 @@ void C2_NAKED C2_HOOK_FASTCALL MoveNonCar(tNon_car_spec* pNon_car, br_scalar pDt
     pObject = pNon_car->collision_info;
     translation_parameters = pNon_car->translation_parameters;
     along = BrVector3Dot(&pObject->velocity_car_space, &pNon_car->field_0xf0->hinge_axis);
-    speed = along - (BrVector3Dot(&pObject->field_0x1b4, &projected_axis) + translation_parameters->forward_resistance);
+    speed = along - BrVector3Dot(&pObject->field_0x1b4, &projected_axis);
     acceleration = 0.f;
     scale = translation_parameters->forward_resistance;
     if ((pNon_car->flags & 0x20000) != 0
@@ -20530,7 +20530,7 @@ void C2_NAKED C2_HOOK_FASTCALL MoveNonCar(tNon_car_spec* pNon_car, br_scalar pDt
         && (pNon_car->flags & 0xff00) == 0
         && pNon_car->field_0xf8 == 0
         && gNet_mode != eNet_mode_client) {
-        pNon_car->flags = (pNon_car->flags & 1) | 1;
+        pNon_car->flags = (pNon_car->flags & ~0xff) | 1;
     }
     if ((pNon_car->flags & 0xff) != 0) {
         goto forward;
@@ -20553,8 +20553,8 @@ reverse:
     if (along <= -0.005) {
         goto apply;
     }
-    if ((pNon_car->flags >> 8) < pNon_car->number_of_pushes && (pObject->collision_flag & 2) != 0) {
-        pNon_car->flags = (pNon_car->flags & ~0xff00) | 0x100;
+    if (((pNon_car->flags >> 8) & 0xff) < pNon_car->number_of_pushes && (pObject->collision_flag & 2) != 0) {
+        pNon_car->flags = (pNon_car->flags & ~0xff00) | ((pNon_car->flags + 0x100) & 0xff00);
         goto apply;
     }
     pNon_car->flags = pNon_car->flags & ~0xff00;
