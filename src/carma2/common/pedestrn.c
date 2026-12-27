@@ -23317,38 +23317,24 @@ int C2_NAKED C2_HOOK_FASTCALL MakeCharacterPhysics(tPed_character_instance* pCha
 }
 
 #pragma auto_inline(off)
-typedef struct {
-    br_vector3 v0;
-    br_vector3 v1;
-} tPed_physics_shape_bone;
-
-#define MAKECHARACTERPHYSICSSETUP_BONE (*(tPed_physics_shape_bone**)((tU8*)obj->shape + 0x40))
-
 // FUNCTION: CARMA2_HW 0x004087b0
 void C2_NAKED C2_HOOK_FASTCALL MakeCharacterPhysicsSetup(tPhysics_object* obj, br_bounds3* frame, int bone_pos_null, br_vector3* bone_vec, br_vector3* bone_ptr) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_scalar d[3];
-    br_scalar dmax[3];
-    br_scalar P[3];
-    br_scalar Q[3];
-    br_scalar a;
-    br_scalar b;
-    br_scalar maxcomp;
-    br_scalar Vx;
-    br_scalar Vy;
-    br_scalar Vz;
-    int index;
-    int r1;
-    int r2;
+    br_vector3 size;
+    br_vector3 bone_start;
+    br_vector3 bone_end;
+    br_vector3 to_start;
+    br_vector3 to_end;
+    br_vector3* fixed_end;
+    br_vector3* points;
+    float longest;
+    int axis;
+    int axis1;
+    int axis2;
     int i;
 
     if (frame != NULL) {
-        d[0] = frame->max.v[0] - frame->min.v[0];
-        d[1] = frame->max.v[1] - frame->min.v[1];
-        d[2] = frame->max.v[2] - frame->min.v[2];
-        dmax[0] = d[0];
-        dmax[1] = d[1];
-        dmax[2] = d[2];
+        BrVector3Sub(&size, &frame->max, &frame->min);
     }
 
     switch (obj->shape->common.type) {
@@ -23356,61 +23342,51 @@ void C2_NAKED C2_HOOK_FASTCALL MakeCharacterPhysicsSetup(tPhysics_object* obj, b
         obj->shape->common.bb = *frame;
         break;
     case kCollisionShapeType_Wireframe:
+        points = obj->shape->wireframe.wireframe.points;
         if (bone_vec != NULL && bone_ptr != NULL) {
-            MAKECHARACTERPHYSICSSETUP_BONE->v0.v[0] = bone_vec->v[0];
-            MAKECHARACTERPHYSICSSETUP_BONE->v0.v[1] = bone_vec->v[1];
-            MAKECHARACTERPHYSICSSETUP_BONE->v0.v[2] = bone_vec->v[2];
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[0] = bone_ptr->v[0];
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[1] = bone_ptr->v[1];
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[2] = bone_ptr->v[2];
-        } else {
-            maxcomp = -1.0f;
-            index = -1;
-            for (i = 0; i < 3; i++) {
-                if (dmax[i] > maxcomp) {
-                    maxcomp = dmax[i];
-                    index = i;
-                }
-            }
-            r1 = (index + 1) % 3;
-            r2 = (index + 2) % 3;
-            P[index] = frame->min.v[index];
-            Q[index] = frame->max.v[index];
-            P[r1] = (frame->min.v[r1] + frame->max.v[r1]) * 0.5f;
-            Q[r1] = P[r1];
-            P[r2] = (frame->min.v[r2] + frame->max.v[r2]) * 0.5f;
-            Q[r2] = P[r2];
-            if (bone_vec != NULL) {
-                Vx = bone_vec->v[0];
-                Vy = bone_vec->v[1];
-                Vz = bone_vec->v[2];
-            } else {
-                Vx = bone_ptr->v[0];
-                Vy = bone_ptr->v[1];
-                Vz = bone_ptr->v[2];
-            }
-            a = Vx * Vx + (Vx - P[0] - Q[0]) * (Vy - P[1]);
-            b = (Vy - P[1]) * (Vy - P[1]) + (Vy - Q[1]) * (Vy - Q[1]) + (Vz - P[2]) * (Vz - P[2]);
-            if (b < a) {
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[0] = P[0];
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[1] = P[1];
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[2] = P[2];
-            } else {
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[0] = Q[0];
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[1] = Q[1];
-                MAKECHARACTERPHYSICSSETUP_BONE->v0.v[2] = Q[2];
-            }
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[0] = Vx;
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[1] = Vy;
-            MAKECHARACTERPHYSICSSETUP_BONE->v1.v[2] = Vz;
+            BrVector3Copy(&points[0], bone_vec);
+            BrVector3Copy(&points[1], bone_ptr);
+            break;
         }
+        /* Run the bone along the longest side of the frame */
+        longest = -1.f;
+        axis = -1;
+        for (i = 0; i < 3; i++) {
+            if (size.v[i] > longest) {
+                longest = size.v[i];
+                axis = i;
+            }
+        }
+        axis1 = (axis + 1) % 3;
+        axis2 = (axis + 2) % 3;
+        bone_start.v[axis] = frame->min.v[axis];
+        bone_end.v[axis] = frame->max.v[axis];
+        bone_start.v[axis1] = (frame->min.v[axis1] + frame->max.v[axis1]) * .5f;
+        bone_end.v[axis1] = bone_start.v[axis1];
+        bone_start.v[axis2] = (frame->min.v[axis2] + frame->max.v[axis2]) * .5f;
+        bone_end.v[axis2] = bone_start.v[axis2];
+        if (bone_vec == NULL && bone_ptr == NULL) {
+            BrVector3Copy(&points[0], &bone_start);
+            BrVector3Copy(&points[1], &bone_end);
+            break;
+        }
+        /* One end is given: use the end of the frame that is farther away for the other one */
+        fixed_end = bone_vec != NULL ? bone_vec : bone_ptr;
+        BrVector3Sub(&to_start, fixed_end, &bone_start);
+        BrVector3Sub(&to_end, fixed_end, &bone_end);
+        if (BrVector3LengthSquared(&to_end) < BrVector3LengthSquared(&to_start)) {
+            BrVector3Copy(&points[0], &bone_start);
+        } else {
+            BrVector3Copy(&points[0], &bone_end);
+        }
+        BrVector3Copy(&points[1], fixed_end);
         break;
     case kCollisionShapeType_Sphere:
-        ((br_scalar*)((tU8*)obj->shape + 0x38))[0] = (1.0f / 6.0f) * (d[0] + d[1] + d[2]);
-        ((br_scalar*)((tU8*)obj->shape + 0x38))[4] = ((br_scalar*)((tU8*)obj->shape + 0x38))[0] * ((br_scalar*)((tU8*)obj->shape + 0x38))[0];
-        ((br_scalar*)((tU8*)obj->shape + 0x38))[1] = frame->min.v[0] - (-0.5f * d[0]);
-        ((br_scalar*)((tU8*)obj->shape + 0x38))[2] = frame->min.v[1] - (-0.5f * d[2]);
-        ((br_scalar*)((tU8*)obj->shape + 0x38))[3] = frame->min.v[2] - (-0.5f * d[1]);
+        obj->shape->sphere.sphere.radius = (size.v[0] + size.v[1] + size.v[2]) * (1.f / 6.f);
+        obj->shape->sphere.sphere.radius_squared = obj->shape->sphere.sphere.radius * obj->shape->sphere.sphere.radius;
+        for (i = 0; i < 3; i++) {
+            obj->shape->sphere.sphere.center.v[i] = frame->min.v[i] + size.v[i] * .5f;
+        }
         break;
     }
 
@@ -23419,19 +23395,17 @@ void C2_NAKED C2_HOOK_FASTCALL MakeCharacterPhysicsSetup(tPhysics_object* obj, b
 
     if (frame == NULL) {
         frame = &obj->shape->common.bb;
-        d[0] = frame->max.v[0] - frame->min.v[0];
-        d[1] = frame->max.v[1] - frame->min.v[1];
-        d[2] = frame->max.v[2] - frame->min.v[2];
+        BrVector3Sub(&size, &frame->max, &frame->min);
     }
 
-    obj->I.v[0] = obj->M * (d[1] * d[1] + d[2] * d[2]);
-    obj->I.v[1] = obj->M * (d[0] * d[0] + d[2] * d[2]);
-    obj->I.v[2] = obj->M * (d[0] * d[0] + d[1] * d[1]);
+    obj->I.v[0] = (size.v[1] * size.v[1] + size.v[2] * size.v[2]) * obj->M * .025f;
+    obj->I.v[1] = (size.v[0] * size.v[0] + size.v[2] * size.v[2]) * obj->M * .025f;
+    obj->I.v[2] = (size.v[0] * size.v[0] + size.v[1] * size.v[1]) * obj->M * .025f;
 
     if (bone_pos_null != 0) {
-        obj->cmpos.v[0] = frame->min.v[0] - (-0.5f * d[0]);
-        obj->cmpos.v[1] = frame->min.v[1] - (-0.5f * d[1]);
-        obj->cmpos.v[2] = frame->min.v[2] - (-0.5f * d[2]);
+        for (i = 0; i < 3; i++) {
+            obj->cmpos.v[i] = frame->min.v[i] + size.v[i] * .5f;
+        }
     }
 #else
     __asm {
