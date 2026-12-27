@@ -1721,14 +1721,14 @@ void C2_NAKED C2_HOOK_FASTCALL LoadRaces(tRace_list_spec* pRace_list, int* pCoun
     int powerup_exclusions[96];
     float low_count;
     float low_nastiness;
-    float x_offset;
-    float y_offset;
+    float softest_rank_first_race;
+    float hardest_rank_first_race;
     float high_nastiness;
-    float x_span;
+    float softest_rank_last_race;
     float high_count;
-    float y_span;
-    float v;
-    float r;
+    float hardest_rank_last_race;
+    float softest_rank;
+    double hardest_rank;
 
     if (!gApplicationDataTwtMounted) {
         twt_file = OpenPackFileAndSetTiffLoading(gApplication_path);
@@ -1744,8 +1744,8 @@ void C2_NAKED C2_HOOK_FASTCALL LoadRaces(tRace_list_spec* pRace_list, int* pCoun
     gDev_initial_race = 0;
     low_count = GetAScalar(f);
     high_count = GetAScalar(f);
-    GetPairOfFloats(f, &y_offset, &x_offset);
-    GetPairOfFloats(f, &x_span, &y_span);
+    GetPairOfFloats(f, &softest_rank_first_race, &hardest_rank_first_race);
+    GetPairOfFloats(f, &softest_rank_last_race, &hardest_rank_last_race);
     low_nastiness = GetAScalar(f);
     high_nastiness = GetAScalar(f);
     gCountRaceGroups = 0;
@@ -1859,10 +1859,10 @@ void C2_NAKED C2_HOOK_FASTCALL LoadRaces(tRace_list_spec* pRace_list, int* pCoun
         }
         race->count_opponents = 0;
         if (count > race->count_explicit_opponents) {
-            v = x_offset + (x_span - x_offset) * ((float)i / (*pCount - 1));
-            r = y_offset + (y_span - y_offset) * ((float)i / (*pCount - 1));
+            softest_rank = (float)(softest_rank_first_race + ((double)softest_rank_last_race - softest_rank_first_race) * ((double)i / (*pCount - 1)));
+            hardest_rank = hardest_rank_first_race + ((double)hardest_rank_last_race - hardest_rank_first_race) * ((double)i / (*pCount - 1));
             for (j = race->count_explicit_opponents; j < count; j++) {
-                val = (int)(v + (r - v) * ((float)(j - race->count_explicit_opponents) / (race->count_explicit_opponents - 1)));
+                val = (int)(softest_rank + (hardest_rank - softest_rank) * ((double)(j - race->count_explicit_opponents) / (count - race->count_explicit_opponents - 1)));
                 if (val < 1) {
                     val = -1;
                 } else if (val > 5) {
