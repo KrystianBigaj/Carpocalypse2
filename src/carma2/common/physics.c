@@ -18589,23 +18589,6 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004bc8e0(tPhysics_object* pObject, br_sc
 #endif
 }
 
-// UNLABELED: CARMA2_HW 0x004bc8e0
-// Spin-damping application, FASTCALL(pObject, float factor) ret 4:
-// scales pObject->I and pObject->field_0x21c by factor, and the same
-// fields of the object linked through pObject->field_0x1e4 (+4). Then
-// calls 0x4b8cf0(pObject) (unnamed, ~0x1f0, itself calling 0x4b8c20,
-// 0x4b8e10, 0x4be350, 0x4b77b0, 0x4b7960, BrMatrix34ApplyV ...), then
-// walks parents (0x228) up to the first object whose field_0x218 != 0,
-// takes group = that field and, when non-NULL, builds an array of
-// `group[0].count` pointers (base group[4], stride 0x60) and calls
-// 0x4bf490(group[0x18], array, count) and 0x4c5b50(group[0x18],
-// group[0x14], count). Only reached at extreme spin (see ClampObjectSpin).
-// Body still to be ported.
-extern void C2_HOOK_FASTCALL ApplySpinDampingFactor(tPhysics_object* pObject, float pFactor) {
-    (void)pObject;
-    (void)pFactor;
-}
-
 // Runs CollectJointLimitsIntoBuffer over pObject and its following siblings,
 // recursing into the child chains first, and returns the accumulated record
 // count.
@@ -18625,8 +18608,8 @@ extern int C2_HOOK_FASTCALL CollectJointLimitsOfTree(tPhysics_object* pObject, v
 
 // Clamps runaway angular velocity: once omega^2 * 0.0016 exceeds 2.4649 the
 // spin (also of the object linked through field_0x1e4) is scaled by 1/(2*a),
-// a = 1.27388525*sqrt(omega^2*0.0016), and the damping is reported through
-// ApplySpinDampingFactor plus the field_0x198 callback. Returns 1 when
+// a = 1.27388525*sqrt(omega^2*0.0016), the inertia grows by a^2 in return
+// and the field_0x198 callback is told. Returns 1 when
 // clamped, 0 when the spin was already small.
 // FUNCTION: CARMA2_HW 0x004bd720
 extern int C2_NAKED C2_HOOK_FASTCALL ClampObjectSpin(tPhysics_object* pObject) {
@@ -18653,7 +18636,7 @@ extern int C2_NAKED C2_HOOK_FASTCALL ClampObjectSpin(tPhysics_object* pObject) {
         partner->omega.v[1] /= 2.0f * a;
         partner->omega.v[2] /= 2.0f * a;
     }
-    ApplySpinDampingFactor(pObject, a * a);
+    FUN_004bc8e0(pObject, a * a);
     if (*(int*)&pObject->field_0x191[7] != 0) {
         ((void (C2_HOOK_FASTCALL *)(tPhysics_object*))*(int*)&pObject->field_0x191[7])(pObject);
     }
