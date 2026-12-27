@@ -182,9 +182,8 @@ int C2_NAKED C2_HOOK_FASTCALL DoVerifyQuit(int pReplace_background) {
 #endif
 }
 
-#ifdef CARPOCALYPSE2_MATCHING
 // FUNCTION: CARMA2_HW 0x00494540
-int C2_HOOK_FASTCALL DoMainScreen(void) {
+void C2_HOOK_FASTCALL DoMainScreen(void) {
     int result;
 
     StartMusicTrack(0x270e);
@@ -200,21 +199,5 @@ int C2_HOOK_FASTCALL DoMainScreen(void) {
         break;
     }
 }
-#else
-int C2_HOOK_FASTCALL DoMainScreen(void) {
-    int result;
-
-    result = FrontEndProcessMenus(kFrontend_menu_main);
-
-    if (result < 0) {
-        gProgram_state.prog_status = eProg_quit;
-        return 0;
-    }
-    if (result > 0) {
-        gProgram_state.prog_status = eProg_game_starting;
-    }
-    return 1;
-}
-#endif
 
 // DoOptionsMenu

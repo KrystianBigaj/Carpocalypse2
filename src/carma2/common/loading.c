@@ -164,9 +164,6 @@ int gCurrent_race_file_index;
 // GLOBAL: CARMA2_HW 0x007634ec
 int gCountRaceGroups;
 
-// GLOBAL: CARMA2_HW 0x0074d5e4
-tRace_group_spec* gRaceGroups2;
-
 
 // GLOBAL: CARMA2_HW 0x00763480
 extern tSlot_info gCost_APO;

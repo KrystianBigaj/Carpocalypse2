@@ -245,9 +245,54 @@ void C2_HOOK_FASTCALL RecordAPOAndCredits(void) {
 // FUNCTION: CARMA2_HW 0x004e3440
 int C2_NAKED C2_HOOK_FASTCALL DoPostRace(tRace_result pRace_result) {
 #ifndef CARPOCALYPSE2_MATCHING
+    int game_completed;
+    int fewest_completions;
+    int next_race;
+    int i;
 
-    NOT_IMPLEMENTED();
-    return 0;
+    game_completed = 0;
+    if (pRace_result == eRace_completed) {
+        /* Once the race file has been read, count_opponents tells how many times the race was completed. */
+        gCurrent_race.race_spec->count_opponents++;
+        if (gProgram_state.game_completed) {
+            gProgram_state.current_race_index = IRandomBetween(0, gNumber_of_races - 1);
+            gCurrent_race_group = gRace_list[gProgram_state.current_race_index].group;
+        } else if (gCurrent_race.race_spec->is_boundary) {
+            gIs_boundary_race = 0;
+            gCurrent_race_group++;
+            if (gCurrent_race_group - gRace_groups < gCountRaceGroups) {
+                gProgram_state.current_race_index = (int)(gCurrent_race_group->races - gRace_list);
+            } else {
+                gProgram_state.game_completed = 1;
+                DoGameCompletedAnimation();
+                FrontEndProcessMenus(kFrontend_menu_credits);
+                gProgram_state.current_race_index = IRandomBetween(0, gNumber_of_races - 1);
+                gCurrent_race_group = gRace_list[gProgram_state.current_race_index].group;
+                game_completed = 1;
+            }
+        } else {
+            fewest_completions = 10000;
+            next_race = 0;
+            for (i = 0; i < gCurrent_race_group->count_races; i++) {
+                if (gCurrent_race_group->races[i].count_opponents < fewest_completions) {
+                    fewest_completions = gCurrent_race_group->races[i].count_opponents;
+                    next_race = i;
+                }
+            }
+            if (fewest_completions != 0) {
+                gIs_boundary_race = 1;
+                gProgram_state.current_race_index = (int)(gCurrent_race_group->mission - gRace_list);
+            } else {
+                gProgram_state.current_race_index = (int)(&gCurrent_race_group->races[next_race] - gRace_list);
+            }
+        }
+    } else if (!gNo_credits_APO_restore) {
+        gProgram_state.credits = gMoney_pre_race;
+        gProgram_state.current_car.power_up_levels[0] = gAPO_pre_race[0];
+        gProgram_state.current_car.power_up_levels[1] = gAPO_pre_race[1];
+        gProgram_state.current_car.power_up_levels[2] = gAPO_pre_race[2];
+    }
+    return game_completed;
 #else
     __asm {
             push ecx
@@ -1868,7 +1913,11 @@ void C2_HOOK_FASTCALL carpocalypse2_RaceSkeleton(void) {
 // FUNCTION: CARMA2_HW 0x00503c50
 void C2_NAKED C2_HOOK_FASTCALL DoProgram(void) {
 #ifndef CARPOCALYPSE2_MATCHING
-#ifdef CARPOCALYPSE2_MATCHING
+    if (getenv("CARMA2_TEST_TRACK")) {
+        carpocalypse2_TestRenderTrack();
+        gProgram_state.prog_status = eProg_quit;
+        return;
+    }
     InitialiseProgramState();
 
     while (gProgram_state.prog_status != eProg_quit) {
@@ -1904,60 +1953,6 @@ void C2_NAKED C2_HOOK_FASTCALL DoProgram(void) {
             break;
         }
     }
-#else
-    extern int DoMainScreen(void);
-
-    if (getenv("CARMA2_TEST_TRACK")) {
-        carpocalypse2_TestRenderTrack();
-        gProgram_state.prog_status = eProg_quit;
-        return;
-    }
-
-    /* InitialiseProgramState (inlined by retail compiler) */
-    gProgram_state.prog_status = eProg_idling;
-    gProgram_state.last_slot = 0;
-    gProgram_state.racing = 0;
-    gProgram_state.cut_scene = 0;
-    gProgram_state.saving = 0;
-    gProgram_state.loading = 0;
-    gProgram_state.dont_save_or_load = 0;
-    gProgram_state.dont_load = 0;
-    gProgram_state.mirror_on = 1;
-    gProgram_state.prat_cam_on = 1;
-#ifndef CARPOCALYPSE2_MATCHING
-    gProgram_state.cockpit_on = 0;
-#else
-    gProgram_state.cockpit_on = 1;
-#endif
-    gProgram_state.frank_or_anniness = eFrankie;
-
-    do {
-        switch (gProgram_state.prog_status) {
-        case eProg_intro:
-        case eProg_opening:
-            gProgram_state.prog_status = eProg_idling;
-            break;
-
-        case eProg_idling:
-            if (!DoMainScreen()) {
-                gProgram_state.prog_status = eProg_quit;
-            }
-            break;
-
-        case eProg_demo:
-        case eProg_game_ongoing:
-            gProgram_state.prog_status = eProg_quit;
-            break;
-
-        case eProg_game_starting:
-            DoGame();
-            break;
-
-        default:
-            break;
-        }
-    } while (gProgram_state.prog_status != eProg_quit);
-#endif
 #else
     __asm {
             mov eax, dword ptr [gMirror_on__structur]
