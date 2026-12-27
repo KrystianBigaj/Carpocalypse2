@@ -207,7 +207,7 @@ int gDouble_pling_water;
 // GLOBAL: CARMA2_HW 0x006793a8
 tU32 gWild_start;
 
-// GLOBAL: CARMA2_HW 0x006793ac
+// GLOBAL: CARMA2_HW 0x006793b0
 tU32 gQuite_wild_end;
 
 // GLOBAL: CARMA2_HW 0x006793ac
@@ -10321,7 +10321,7 @@ pair_path:
         if (actor != NULL
                 && actor->identifier != NULL
                 && actor->identifier[0] == '&'
-                && gSmashable_triggers_by_identifier[actor->identifier[1] * 10 + actor->identifier[2]] != NULL) {
+                && gSmashable_track_indexable_triggers[10 * (actor->identifier[1] - '0') + (actor->identifier[2] - '0')] != NULL) {
             BrVector3Scale(&scaled_normal, &pContacts[i].normal, pImpulses[i]);
             BrVector3Add(&contact_offset, &object1->cmpos, &pContacts[i].r1);
             object = object1;
@@ -10330,7 +10330,7 @@ pair_path:
             if (actor != NULL
                     && actor->identifier != NULL
                     && actor->identifier[0] == '&'
-                    && gSmashable_triggers_by_identifier[actor->identifier[1] * 10 + actor->identifier[2]] != NULL) {
+                    && gSmashable_track_indexable_triggers[10 * (actor->identifier[1] - '0') + (actor->identifier[2] - '0')] != NULL) {
                 BrVector3Scale(&scaled_normal, &pContacts[i].field_0x38, pImpulses[i]);
                 BrVector3Add(&contact_offset, &object2->cmpos, &pContacts[i].r2);
                 object = object2;

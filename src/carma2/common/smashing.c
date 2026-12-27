@@ -42,7 +42,7 @@
 
 extern const br_scalar gFloat_0058aec0;
 extern int gCount_shrapnel_shower_calls;
-extern int gUnknown_006b9c60[100];
+
 extern const double gDouble_0058af28;
 extern const br_scalar gFloat_0058af30;
 extern const br_scalar gFloat_0058af34;
@@ -1673,7 +1673,7 @@ LAB_004ee1c9:
 LAB_004ede3d:
               if (((iVar11 == 0) || (pbVar13 = *(byte **)(iVar11 + 0x14), pbVar13 == (byte *)0x0))
                  || ((*pbVar13 != 0x26 ||
-                     (gUnknown_006b9c60[(int)(char)pbVar13[2] + (char)pbVar13[1] * 10]
+                     (gSmashable_track_indexable_triggers[10 * (pbVar13[1] - '0') + (pbVar13[2] - '0')]
                       == 0)))) goto LAB_004edf55;
             }
             else {
@@ -3896,10 +3896,9 @@ void C2_NAKED C2_HOOK_FASTCALL DoPowerupRespawnSmash(br_actor *pActor) {
             connotations->sounds[IRandomBetween(0, connotations->count_sounds - 1)],
             &pActor->t.t.translate.t, &gZero_v__car, 1, 255, pitch, 0x10000);
     }
-    pBounds = &pActor->model->bounds;
-    if (gPed_676914 == 0) {
-        if (PointOutOfSight((br_vector3*)((tU8*)pActor + 0x50), *(undefined4*)&gYon_squared, gYon_squared) != 0) {
-            goto check_spill;
+    if (gAction_replay_mode || !PointOutOfSight(&pActor->t.t.translate.t, 0, gYon_squared)) {
+        if (special_effects->explosion_animation.count_groups != 0) {
+            Explode(&special_effects->explosion_animation, pActor, &pActor->model->bounds, NULL);
         }
     }
     if (special_effects->slick.material != NULL) {
