@@ -7,22 +7,20 @@
  * intro/logos/opening animations can play on platforms where RAD's DLL cannot
  * be used.
  *
- * Semantics follow how the game actually drives the API (see the cutscene
- * module): SmackToBuffer() copies the current decoded frame into a caller
- * buffer, SmackDoFrame() finalizes palette bookkeeping for the current frame,
- * SmackNextFrame() advances, and SmackWait() returns the milliseconds
- * remaining until the next frame is due.
+ * Semantics follow RAD's library, as driven by the cutscene module:
+ * SmackToBuffer() tells where the frames go, SmackDoFrame() puts the current
+ * frame there, SmackNextFrame() moves on to the next frame (and reports its
+ * palette, if it has a new one), and SmackWait() returns the milliseconds
+ * remaining until the current frame is due. The sound of the movie is decoded
+ * at once when the movie is opened, and played through SDL.
  */
 
 #include "smack.h"
 
+#include <SDL3/SDL.h>
+
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 #include "smacker.h"
 
@@ -30,31 +28,21 @@
 
 typedef struct {
     int active;
-    int end_reached;
-    unsigned long pending_advance;
     smk smk_file;
     unsigned long frame_index;
-    unsigned long start_tick;
+    double ns_per_frame;
+    int started;                /* the clock runs from the first frame on */
+    Uint64 start_time;
+    SDL_AudioStream* sound;
+    unsigned char* target;      /* set by SmackToBuffer */
+    unsigned int target_x;
+    unsigned int target_y;
+    unsigned int target_pitch;
+    unsigned int target_height;
 } smack_internal;
 
 static struct _SMACK gSmacks[SMACK_MAX_HANDLES];
 static smack_internal gSmackInternals[SMACK_MAX_HANDLES];
-
-static unsigned long smack_ticks(void) {
-#ifdef _WIN32
-    /* The UCRT has no clock_gettime/CLOCK_MONOTONIC; GetTickCount() is the
-     * Win32 equivalent (32-bit, wraps after ~49.7 days of uptime, like the
-     * original smackw32.dll). All tick arithmetic below is mod 2^32 anyway,
-     * so start/due/now wrap consistently as long as a video is shorter than
-     * the wrap period. */
-    return (unsigned long)GetTickCount();
-#else
-    struct timespec ts;
-
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (unsigned long)((unsigned long)ts.tv_sec * 1000ul + (unsigned long)ts.tv_nsec / 1000000ul);
-#endif
-}
 
 static smack_internal* smack_internal_from_handle(HSMACK handle) {
     int i;
@@ -71,22 +59,61 @@ static smack_internal* smack_internal_from_handle(HSMACK handle) {
 static void smack_sync_frame(struct _SMACK* handle, smack_internal* si) {
     const unsigned char* pal;
 
+    handle->NewPalette = 0;
     pal = smk_get_palette(si->smk_file);
     if (pal != NULL && memcmp(handle->Palette, pal, 768) != 0) {
         memcpy(handle->Palette, pal, 768);
         handle->NewPalette = 1;
     }
+    handle->FrameNum = (unsigned int)si->frame_index;
+}
+
+/* Decodes the whole first sound track and gets it ready to be played. */
+static SDL_AudioStream* smack_open_sound(smk smk_file) {
+    SDL_AudioStream* stream;
+    SDL_AudioSpec spec;
+    unsigned char track_mask;
+    unsigned char channels[7];
+    unsigned char bit_depths[7];
+    unsigned long rates[7];
+    unsigned long size;
+    char result;
+
+    if (smk_info_audio(smk_file, &track_mask, channels, bit_depths, rates) != 0 || !(track_mask & SMK_AUDIO_TRACK_0)) {
+        return NULL;
+    }
+    spec.format = bit_depths[0] == 16 ? SDL_AUDIO_S16LE : SDL_AUDIO_U8;
+    spec.channels = channels[0];
+    spec.freq = (int)rates[0];
+    stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+    if (stream == NULL) {
+        return NULL;
+    }
+    smk_enable_all(smk_file, SMK_AUDIO_TRACK_0);
+    result = smk_first(smk_file);
+    while (result == SMK_MORE || result == SMK_LAST) {
+        size = smk_get_audio_size(smk_file, 0);
+        if (size != 0) {
+            SDL_PutAudioStreamData(stream, smk_get_audio(smk_file, 0), (int)size);
+        }
+        if (result == SMK_LAST) {
+            break;
+        }
+        result = smk_next(smk_file);
+    }
+    SDL_FlushAudioStream(stream);
+    return stream;
 }
 
 int SMACK_STDCALL SmackSoundUseMSS(SMACK_HDIGDRIVER hDrv) {
     (void)hDrv;
-    /* Audio does not go through Miles here; handled by the platform layer. */
+    /* The sound goes through SDL. */
     return -1;
 }
 
 int SMACK_STDCALL SmackSoundUseDirectSound(SMACK_HWND hWnd) {
     (void)hWnd;
-    /* Ditto: no DirectSound on this platform. */
+    /* The sound goes through SDL. */
     return -1;
 }
 
@@ -119,9 +146,6 @@ HSMACK SMACK_STDCALL SmackOpen(const char* path, unsigned int uFlags, unsigned i
         return NULL;
     }
 
-    /* Video only for now: audio playback is not wired up yet. */
-    smk_enable_all(s, SMK_VIDEO_TRACK);
-
     for (i = 0; i < SMACK_MAX_HANDLES; i++) {
         if (!gSmackInternals[i].active) {
             break;
@@ -137,26 +161,26 @@ HSMACK SMACK_STDCALL SmackOpen(const char* path, unsigned int uFlags, unsigned i
     frame_count = 0;
     us_per_frame = 0.0;
     frame_number = 0;
-    if (!smk_info_all(s, &frame_number, &frame_count, &us_per_frame)) {
-        smk_close(s);
-        return NULL;
-    }
-    if (!smk_info_video(s, &width, &height, NULL)) {
-        smk_close(s);
-        return NULL;
-    }
-    /* Unpack the first frame so ToBuffer has data immediately. */
-    if (!smk_first(s)) {
+    if (smk_info_all(s, &frame_number, &frame_count, &us_per_frame) != 0
+            || smk_info_video(s, &width, &height, NULL) != 0) {
         smk_close(s);
         return NULL;
     }
 
     si = &gSmackInternals[i];
     memset(si, 0, sizeof(*si));
+    if (uFlags & SMACKTRACKS) {
+        si->sound = smack_open_sound(s);
+    }
+    smk_enable_all(s, SMK_VIDEO_TRACK);
+    if (smk_first(s) < 0) {
+        SDL_DestroyAudioStream(si->sound);
+        smk_close(s);
+        return NULL;
+    }
     si->active = 1;
     si->smk_file = s;
-    si->frame_index = 0;
-    si->start_tick = smack_ticks();
+    si->ns_per_frame = us_per_frame * 1000.0;
 
     handle = &gSmacks[i];
     memset(handle, 0, sizeof(*handle));
@@ -169,9 +193,8 @@ HSMACK SMACK_STDCALL SmackOpen(const char* path, unsigned int uFlags, unsigned i
         handle->MSPerFrame = 1;
     }
     handle->OpenFlags = uFlags;
-    handle->FrameNum = 0;
-    handle->NewPalette = 1;
     smack_sync_frame(handle, si);
+    handle->NewPalette = 1;
 
     return handle;
 }
@@ -183,6 +206,8 @@ void SMACK_STDCALL SmackClose(HSMACK handle) {
     if (si == NULL) {
         return;
     }
+    SDL_DestroyAudioStream(si->sound);
+    si->sound = NULL;
     smk_close(si->smk_file);
     si->active = 0;
     si->smk_file = NULL;
@@ -190,20 +215,36 @@ void SMACK_STDCALL SmackClose(HSMACK handle) {
 
 unsigned int SMACK_STDCALL SmackDoFrame(HSMACK handle) {
     smack_internal* si;
+    const unsigned char* src;
+    unsigned int row;
+    unsigned int row_count;
+    unsigned int width;
 
     si = smack_internal_from_handle(handle);
     if (si == NULL) {
         return 0;
     }
-    if (si->pending_advance) {
-        if (smk_next(si->smk_file)) {
-            si->frame_index++;
-            si->pending_advance = 0;
-            handle->FrameNum = (unsigned int)si->frame_index;
-            smack_sync_frame(handle, si);
-        } else {
-            si->end_reached = 1;
+    if (!si->started) {
+        si->started = 1;
+        si->start_time = SDL_GetTicksNS();
+        if (si->sound != NULL) {
+            SDL_ResumeAudioStreamDevice(si->sound);
         }
+    }
+    src = smk_get_video(si->smk_file);
+    if (src == NULL || si->target == NULL || si->target_x >= si->target_pitch || si->target_y >= si->target_height) {
+        return 0;
+    }
+    width = handle->Width;
+    if (width > si->target_pitch - si->target_x) {
+        width = si->target_pitch - si->target_x;
+    }
+    row_count = handle->Height;
+    if (row_count > si->target_height - si->target_y) {
+        row_count = si->target_height - si->target_y;
+    }
+    for (row = 0; row < row_count; row++) {
+        memcpy(si->target + (si->target_y + row) * si->target_pitch + si->target_x, src + row * handle->Width, width);
     }
     return 0;
 }
@@ -212,26 +253,27 @@ void SMACK_STDCALL SmackNextFrame(HSMACK handle) {
     smack_internal* si;
 
     si = smack_internal_from_handle(handle);
-    if (si != NULL) {
-        si->pending_advance = 1;
+    if (si != NULL && smk_next(si->smk_file) > 0) {
+        si->frame_index++;
+        smack_sync_frame(handle, si);
     }
 }
 
 unsigned int SMACK_STDCALL SmackWait(HSMACK handle) {
     smack_internal* si;
-    unsigned long now;
-    unsigned long due;
+    Uint64 due;
+    Uint64 now;
 
     si = smack_internal_from_handle(handle);
-    if (si == NULL || si->end_reached) {
+    if (si == NULL || !si->started) {
         return 0;
     }
-    now = smack_ticks();
-    due = si->start_tick + (si->frame_index + 1) * handle->MSPerFrame;
+    due = si->start_time + (Uint64)(si->frame_index * si->ns_per_frame);
+    now = SDL_GetTicksNS();
     if (now >= due) {
         return 0;
     }
-    return due - now;
+    return (unsigned int)((due - now) / SDL_NS_PER_MS) + 1;
 }
 
 int SMACK_STDCALL SmackGoto(HSMACK handle, long frame) {
@@ -241,42 +283,27 @@ int SMACK_STDCALL SmackGoto(HSMACK handle, long frame) {
     if (si == NULL) {
         return -1;
     }
-    if (!smk_seek_keyframe(si->smk_file, (unsigned long)frame)) {
+    if (smk_seek_keyframe(si->smk_file, (unsigned long)frame) != 0) {
         return -1;
     }
     si->frame_index = (unsigned long)frame;
-    si->end_reached = 0;
-    handle->FrameNum = (unsigned int)si->frame_index;
     smack_sync_frame(handle, si);
     return 0;
 }
 
 void SMACK_STDCALL SmackToBuffer(HSMACK handle, unsigned int uX, unsigned int uY, unsigned int uPitch, unsigned int uHeight, void* pBuffer, unsigned int uFlags) {
     smack_internal* si;
-    const unsigned char* src;
-    unsigned char* dst;
-    unsigned int row;
-    unsigned int width;
-    unsigned int copy_width;
 
     (void)uFlags;
     si = smack_internal_from_handle(handle);
-    if (si == NULL || pBuffer == NULL || handle->Width == 0) {
+    if (si == NULL) {
         return;
     }
-    src = smk_get_video(si->smk_file);
-    if (src == NULL) {
-        return;
-    }
-    width = handle->Width;
-    copy_width = width - uX;
-    if (copy_width > width) {
-        return;
-    }
-    dst = (unsigned char*)pBuffer;
-    for (row = 0; row < uHeight; row++) {
-        memcpy(dst + row * uPitch, src + (uY + row) * width + uX, copy_width);
-    }
+    si->target = pBuffer;
+    si->target_x = uX;
+    si->target_y = uY;
+    si->target_pitch = uPitch;
+    si->target_height = uHeight;
 }
 
 unsigned int SMACK_STDCALL SmackToBufferRect(HSMACK handle, unsigned int uSmackSurface) {
@@ -362,8 +389,9 @@ unsigned int SMACK_STDCALL SmackSoundOnOff(HSMACK handle, unsigned int bOn) {
     if (si == NULL) {
         return 0;
     }
-    /* Enable/disable audio tracks once audio playback exists. */
-    smk_enable_audio(si->smk_file, 0, bOn ? 1 : 0);
+    if (si->sound != NULL) {
+        SDL_SetAudioStreamGain(si->sound, bOn ? 1.f : 0.f);
+    }
     return bOn;
 }
 

@@ -21,6 +21,8 @@ else()
             PUBLIC "${CMAKE_CURRENT_LIST_DIR}/include"
             PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../libsmacker"
         )
+        find_package(SDL3 REQUIRED CONFIG)
+        target_link_libraries(smackw32_smackw32_libsmacker PRIVATE SDL3::SDL3)
         add_library(Smackw32::Smackw32 ALIAS smackw32_smackw32_libsmacker)
     endif()
 endif()
