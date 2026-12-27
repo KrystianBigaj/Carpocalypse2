@@ -305,7 +305,7 @@ extern int gAFE;
 extern br_actor* gCamera;
 extern char gConst_kangeroo_force_factor[];
 extern float gCop_speed_factor;
-extern tSpecial_volume* gDAT_0079ec44;
+extern tSpecial_volume* gLast_camera_special_volume;
 extern br_pixelmap* gDepth_buffer;
 extern br_pixelmap* gDepth_shade_table;
 extern char gDouble_0058a068[];
@@ -5239,7 +5239,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoARenderPass(br_matrix34* pMat34, br_actor* pCam
     L004e5882:
             mov eax, dword ptr [gProgram_state+0x1bf8]
             test eax, eax
-            mov eax, dword ptr [gDAT_0079ec44]
+            mov eax, dword ptr [gLast_camera_special_volume]
             je L004e589e
             test eax, eax
             je L004e590b
