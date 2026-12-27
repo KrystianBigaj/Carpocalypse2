@@ -1001,7 +1001,7 @@ extern void C2_HOOK_FASTCALL PipeSingleGibShower(uintptr_t pId, undefined4 pArg2
 extern void C2_HOOK_FASTCALL PipeSinglePedDir(int pId, const br_vector3* pDir);
 extern void C2_HOOK_FASTCALL PipeSinglePedIncident(tPedestrian* pPed, br_actor* pActor);
 extern void C2_HOOK_FASTCALL PipeSinglePedModelChange(tPedestrian* pPed, undefined4 pArg2, br_model* pModel, undefined4 pArg4, undefined4 pArg5, undefined4 pArg6);
-extern void C2_HOOK_FASTCALL PipeSinglePedMove(tPedestrian* pPed, tS16 pArg2, tS16 pOriginal_move_id, tS16 pMove_id, undefined4 pArg5,undefined4 pArg6, int pArg7, undefined4 pArg8, br_vector3* pOriginal_pos, br_vector3* pPos, int pOriginal_action, int pAction, br_matrix34* pArg13);
+extern void C2_HOOK_FASTCALL PipeSinglePedMove(tPedestrian* pPed, tS16 pArg2, tS16 pOriginal_move_id, tS16 pMove_id, float pArg5, float pArg6, int pArg7, undefined4 pArg8, br_vector3* pOriginal_pos, br_vector3* pPos, int pOriginal_action, int pAction, br_matrix34* pArg13);
 extern void C2_HOOK_FASTCALL PipeSinglePedMoveStatus(tPedestrian* pPed, float pValue, float pArg3);
 extern float C2_HOOK_FASTCALL PositionFragment(br_actor* pActor, tSmashable_initial_position_spec* pInitial_position, br_actor* pSource_actor, br_vector3* pPosition4, br_vector3* pPosition5, br_actor* pRotation_actor, float* pRandom_ranges, br_matrix34* pPost_matrix);
 extern tPed_personality* C2_HOOK_FASTCALL ReadPersonality(const char* pName);
@@ -24992,7 +24992,7 @@ void C2_NAKED C2_HOOK_FASTCALL SetCharacterMoveAR(tPed_character_instance* pChar
         PipeSinglePedMoveStatus(pCharacter->ped, (float)(tS16)pCharacter->field_0x1e, pSpeed);
     } else {
         PipeSinglePedMove(pCharacter->ped, original_frame, original_move_id, pMove_action,
-            *(undefined4*)&original_time, *(undefined4*)&pSpeed, pArg5, pArg4, &original_pos, (br_vector3*)character_matrix->m[3],
+            original_time, pSpeed, pArg5, pArg4, &original_pos, (br_vector3*)character_matrix->m[3],
             -1, -1, &pCharacter->field_0x8c);
     }
 #else
