@@ -26194,8 +26194,8 @@ C2_NAKED tPed_face_cache_0x34* C2_HOOK_FASTCALL RecacheAndSetFace(tPedestrian* p
                         face_cache->field_0x4, GetClearanceFromCharacterInstance(pPed->character, 0), pArg4);
             }
             *pArg2 = 1;
-            face = face_cache->field_0x30;
-            if (face == NULL
+            /* The normal is the one of the old face */
+            if (face == NULL || face_cache->field_0x30 == NULL
                     || face->normal.v[0] * cache_slot->field_0x00.v[0]
                         + cache_slot->field_0x00.v[2] * face->normal.v[2]
                         + cache_slot->field_0x00.v[1] * face->normal.v[1] < gPed_face_normal_threshold) {
