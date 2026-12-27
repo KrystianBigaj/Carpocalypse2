@@ -17568,9 +17568,10 @@ followed_cars:
     if (qualify2
         && pCar2->pre_car_col_speed * 5.0f > pCar1->pre_car_col_speed
         && pCar2->pre_car_col_speed > 0.0005f
-        && (pCar2->pre_car_col_velocity_car_space.v[2] != 0.0f
-            && ((DO_CRASH_EARNINGS_I(pCar2, 0x135c) > 0) ^ (pCar2->pre_car_col_velocity_car_space.v[2] > 0.0f))
-            && (DO_CRASH_EARNINGS_I(pCar2, 0x12d0) & 0x40000 || DO_CRASH_EARNINGS_I(pCar2, 0x12dc) > 0x8000))) {
+        && (pCar2->driver < 7
+            || (pCar2->pre_car_col_velocity_car_space.v[2] != 0.0f
+                && ((DO_CRASH_EARNINGS_I(pCar2, 0x135c) > 0) ^ (pCar2->pre_car_col_velocity_car_space.v[2] > 0.0f))
+                && (DO_CRASH_EARNINGS_I(pCar2, 0x12d0) & 0x40000 || DO_CRASH_EARNINGS_I(pCar2, 0x12dc) > 0x8000)))) {
         qualify2b = 1;
     }
 
@@ -17624,17 +17625,13 @@ crash_sequence:
                 flag = 1;
                 goto record_twattage;
             }
-            if (pCar1->field_0x13f0 == (void*)pCar2) {
-                if ((int)(time - pCar1->time_last_victim) < 750) {
-                    pVictim = pCar2;
-                    pAttacker = pCar1;
-                    flag = 1;
-                    goto record_twattage;
-                }
-                goto record_twattage;
+            if (pCar1->field_0x13f0 == (void*)pCar2
+                && (int)(time - pCar1->time_last_victim) < 750) {
+                pVictim = pCar2;
+                pAttacker = pCar1;
+                flag = 1;
             }
-        }
-        if ((int)(time - pCar1->time_last_victim) < 750) {
+        } else if ((int)(time - pCar1->time_last_victim) < 750) {
             pVictim = (tCar_spec*)pCar1->field_0x13f0;
             pAttacker = pCar1;
             flag = 1;
