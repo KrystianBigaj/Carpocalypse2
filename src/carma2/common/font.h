@@ -115,7 +115,7 @@ extern tPolyFontBorderColours gPoly_font_border_colours[27];
 
 extern br_material* gPoly_font_materials[80];
 
-extern int polyFontMaterialCounter;
+extern tU16 polyFontMaterialCounter;
 
 extern int currentPolyFontMaterialIdx;
 

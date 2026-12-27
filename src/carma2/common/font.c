@@ -51,7 +51,7 @@ typedef struct tPolyPixSet {
 } tPolyPixSet;
 
 // GLOBAL: CARMA2_HW 0x00686498
-int polyFontMaterialCounter; // FIXME: unknown purpose
+tU16 polyFontMaterialCounter;
 
 // GLOBAL: CARMA2_HW 0x00686480
 int currentPolyFontMaterialIdx;
@@ -2911,12 +2911,6 @@ C2_NAKED br_material* C2_HOOK_FASTCALL GetPolyFontMaterial(int pFont_index, char
     float f_size;
     tU32 packed_font_character;
 
-    // GLOBAL: CARMA2 0x00686480
-    static int poly_font_material_index;
-
-    // GLOBAL: CARMA2 0x00686498
-    static tU16 poly_font_material_generation;
-
     C2_HOOK_BUG_ON(sizeof(tPolyFont) != 0x1c68);
     C2_HOOK_BUG_ON(sizeof(tPolyFontGlyph) != 0x1c);
 
@@ -2924,21 +2918,22 @@ C2_NAKED br_material* C2_HOOK_FASTCALL GetPolyFontMaterial(int pFont_index, char
     material = gPoly_fonts[pFont_index].glyphs[uchar].material;
     packed_font_character = POLYFONT_FONT_CHARACTER(pFont_index, uchar);
     if (material != NULL && POLYFONT_MATERIAL_GET_FONT_CHARACTER(material) == packed_font_character) {
-        material->user = POLYFONT_PACK_USER(packed_font_character, poly_font_material_generation);
+        material->user = POLYFONT_PACK_USER(packed_font_character, polyFontMaterialCounter);
         return material;
     }
     // Find "oldest" material, and re-use
     do {
-        poly_font_material_index += 1;
-        poly_font_material_generation += 1;
-        if (poly_font_material_index >= (int)CARPOCALYPSE2_ASIZE(gPoly_font_materials)) {
-            poly_font_material_index = 0;
+        currentPolyFontMaterialIdx += 1;
+        polyFontMaterialCounter += 1;
+        if (currentPolyFontMaterialIdx >= (int)CARPOCALYPSE2_ASIZE(gPoly_font_materials)) {
+            currentPolyFontMaterialIdx = 0;
         }
-    } while ((poly_font_material_generation - POLYFONT_MATERIAL_GET_GENERATION(gPoly_font_materials[poly_font_material_index])) < (int)CARPOCALYPSE2_ASIZE(gPoly_font_materials));
-    material = gPoly_font_materials[poly_font_material_index];
+        /* 16-bit difference: the counter wraps around */
+    } while ((tU16)(polyFontMaterialCounter - POLYFONT_MATERIAL_GET_GENERATION(gPoly_font_materials[currentPolyFontMaterialIdx])) < CARPOCALYPSE2_ASIZE(gPoly_font_materials));
+    material = gPoly_font_materials[currentPolyFontMaterialIdx];
     gPoly_fonts[pFont_index].glyphs[uchar].material = material;
     material->colour_map = gTexture_maps[gPoly_fonts[pFont_index].glyphs[uchar].index];
-    material->user = POLYFONT_PACK_USER(packed_font_character, poly_font_material_generation);;
+    material->user = POLYFONT_PACK_USER(packed_font_character, polyFontMaterialCounter);
     f_size = (float)gPoly_fonts[pFont_index].fontSize;
     BrMatrix23Scale(&material->map_transform, f_size / 64.0f, f_size / 64.0f);
     material->map_transform.m[2][0] = gPoly_fonts[pFont_index].glyphs[uchar].texCoord.v[0];
