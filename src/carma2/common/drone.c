@@ -2557,7 +2557,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
                 } else {
                     angle = 0.f;
                 }
-                if (groove->spinny.reverse) {
+                if (!groove->spinny.reverse) {
                     angle = -angle;
                 }
                 switch (groove->spinny.axis) {
@@ -2587,9 +2587,9 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
                     if (f > 10.f) {
                         f = 0.f;
                     } else if (pDrone->replay_h_radius < 0.f) {
-                        f = 1.f / WORLD_SCALE;
+                        f = 10.f / 70.f;
                     } else {
-                        f = (10.f - pDrone->replay_h_radius) / WORLD_SCALE / 10.f;
+                        f = (10.f - pDrone->replay_h_radius) / 70.f;
                     }
                 } else {
                     if (pDrone->driving_state == 2) {
@@ -2601,9 +2601,9 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
                         if (f > 10.f) {
                             f = 0.f;
                         } else if (pDrone->h_radius < 0.f) {
-                            f = 1.f / WORLD_SCALE;
+                            f = 10.f / 70.f;
                         } else {
-                            f = (10.f - pDrone->h_radius) / WORLD_SCALE / 10.f;
+                            f = (10.f - pDrone->h_radius) / 70.f;
                         }
                     } else {
                         f = 0.0;
@@ -3003,7 +3003,7 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessThisDrone(int pIndex) {
         DoDroneFunkyGroovyThings(drone);
     }
     BrVector3Sub(&drone->field_0x18, &drone->actor->t.t.translate.t, &drone->pos);
-    if (drone->field_0x44 && DroneOrientationChanged(drone, .92f) && BrVector3Length(&drone->field_0x18) > 1.f) {
+    if ((drone->field_0x44 && DroneOrientationChanged(drone, .92f)) || BrVector3Length(&drone->field_0x18) > 1.f) {
         BrMatrix34Copy(&drone->collision_info.transform_matrix, &drone->actor->t.t.mat);
         DoNotDprintf("REASSERTING OBJECT MATRIX: v length %f, Frame %d, Drone %d, state %d: ",
             BrVector3Length(&drone->field_0x18), gFrame, drone->id, drone->current_state);
@@ -3652,7 +3652,7 @@ void C2_HOOK_FASTCALL UpdateEditModels(void) {
         InitialiseEditModelsEtc();
     }
     if (gSelected_drone_path_index >= 0) {
-        if (gTime_stamp_for_this_munging % 700 <= 700) {
+        if (gTime_stamp_for_this_munging % 1000 <= 700) {
             gDrone_specs[gSelected_drone_path_index].actor->render_style = BR_RSTYLE_FACES;
         } else {
             gDrone_specs[gSelected_drone_path_index].actor->render_style = BR_RSTYLE_BOUNDING_FACES;
@@ -3671,9 +3671,8 @@ void C2_HOOK_FASTCALL DoDroneDistanceChecks(tDrone_spec* pDrone) {
         process_drone = gDrone_form_within_rendering_distance_functions[pDrone->form->type](&pDrone->actor->t.t.translate.t);
         pDrone->field_0x45 = process_drone;
         if (!process_drone) {
-            if (!(pDrone->form->flags & 0x4)) {
-                process_drone = gDrone_form_within_processing_distance_functions[pDrone->form->type](&pDrone->actor->t.t.translate.t);
-            }
+            process_drone = (pDrone->form->flags & 0x4)
+                || gDrone_form_within_processing_distance_functions[pDrone->form->type](&pDrone->actor->t.t.translate.t);
         }
         if (!process_drone) {
             StopProcessingThisDrone(pDrone, 0);
