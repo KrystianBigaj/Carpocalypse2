@@ -5440,7 +5440,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcNegativeXVector(br_vector3* pNegative_x_vecto
 
     BrVector3Sub(&path_vector, pFinish, pStart);
     BrVector3Set(&positive_y_vector, 0.f, 1.f, 0.f);
-    BrVector3Cross(pNegative_x_vector, &path_vector, &positive_y_vector);
+    BrVector3Cross(pNegative_x_vector, &positive_y_vector, &path_vector);
     BrVector3Normalise(pNegative_x_vector, pNegative_x_vector);
     BrVector3Scale(pNegative_x_vector, pNegative_x_vector, pLength);
 #else
