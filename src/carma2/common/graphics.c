@@ -6065,7 +6065,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
     br_vector3 map_pos;
     float tv1;
     float tv2;
-    int local_pos[2];
+    float local_pos[2];
     int colour;
     int colours[2];
     float bearing;
@@ -6083,17 +6083,17 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
                     || (gCurrent_net_game->type == eNet_game_type_foxy && pCar == gNet_players[gIt_or_fox].car)
                     || (gCurrent_net_game->type != eNet_game_type_6 && gCurrent_net_game->type != eNet_game_type_foxy))) {
 
-        local_pos[0] = (int)((float)(gHeadup_map_half_width + gINT_0068d890 + gINT_0074ab8c) - map_pos.v[0]);
-        local_pos[1] = (int)((float)(gHeadup_map_half_height + gINT_0068c858 + gINT_0074ab88) - map_pos.v[1]);
-        tv1 = 0.f -map_pos.v[2];
-        tv2 = (float)local_pos[1] * (float)local_pos[1] + (float)local_pos[0] * (float)local_pos[0] + tv1 * tv1;
+        local_pos[0] = (float)(gHeadup_map_half_width + gINT_0068d890 + gINT_0074ab8c) - map_pos.v[0];
+        local_pos[1] = (float)(gHeadup_map_half_height + gINT_0068c858 + gINT_0074ab88) - map_pos.v[1];
+        tv1 = -map_pos.v[2];
+        tv2 = local_pos[1] * local_pos[1] + local_pos[0] * local_pos[0] + tv1 * tv1;
         if (((gTarget_lock_car_2 == NULL
                 || (!gTarget_lock_enabled && tv2 < gFLOAT_0074ab90)
                 || (gTarget_lock_enabled && pCar == gTarget_lock_car_2)))
                         && !pCar->knackered) {
 
-            gVector2_0068d6d8.v[0] = (float)local_pos[0];
-            gVector2_0068d6d8.v[1] = (float)local_pos[1];
+            gVector2_0068d6d8.v[0] = local_pos[0];
+            gVector2_0068d6d8.v[1] = local_pos[1];
             gFLOAT_0068d6e0 = tv1;
             gTarget_lock_car_2 = pCar;
             gFLOAT_0074ab90 = tv2;
@@ -6102,8 +6102,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
     if (gMini_map_visible || gMap_view == 2) {
         BrMatrix34Mul(&gCar_in_map_space, pTrans, &gCurrent_race.map_transformation);
         bearing = FastScalarArcTan2(gCar_in_map_space.m[2][0], gCar_in_map_space.m[2][1]);
-        bearing = (360.f - bearing + 12.25f) / 22.5f;
-        arrow_index = ((int)bearing) % 16;
+        arrow_index = (int)((int)(360.f - bearing + 11.25) / 22.5) % 16;
         if (pCar == NULL || pCar->driver != eDriver_local_human || (pTime & 0x100)) {
             DrawArrow(pScreen, arrow_index, &map_pos, pColour);
         }
@@ -6113,7 +6112,8 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
             colours[0] = PaletteEntry16Bit(gRender_palette, pColour);
             colours[1] = PaletteEntry16Bit(gRender_palette, colours[1]);
         }
-        colour = colours[pTime & 0x100];
+        /* The original uses pTime & 0x100 itself as the index and reads past the array */
+        colour = colours[(pTime & 0x100) != 0];
         if (gNet_mode != eNet_mode_none
                 && gCurrent_net_game->type == eNet_game_type_foxy
                 && pCar == gNet_players[gIt_or_fox].car) {
@@ -6151,7 +6151,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
                 (int)(map_pos.v[0] - 0.5f) - size,
                 (int)(map_pos.v[1] - 0.5f) - size,
                 (int)(map_pos.v[0] + 0.5f) + size,
-                (int)(map_pos.v[1] - 0.5f) + size,
+                (int)(map_pos.v[1] - 0.5f) - size,
                 colour);
             BrPixelmapLine(pScreen,
                 (int)(map_pos.v[0] - 0.5f) - size,
@@ -6845,8 +6845,8 @@ void C2_NAKED C2_HOOK_FASTCALL DR16BitPixelmapRotatedAndFeatheredCopy(br_matrix2
     int dy;
     int dx;
     tU16 *ptr_write;
-    float src_f_x;
-    float src_f_y;
+    double src_f_x;
+    double src_f_y;
 
     width_div_2 = pSrc_width / 2;
     height_div_2 = pSrc_height / 2;
