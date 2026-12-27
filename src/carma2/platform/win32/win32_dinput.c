@@ -1146,7 +1146,7 @@ C2_NAKED tDirectInputJoystickInfo* C2_HOOK_FASTCALL JoystickDInputGetInfo(int pJ
 }
 
 // FUNCTION: CARMA2_HW 0x00459c70
-BOOL C2_NAKED C2_HOOK_STDCALL Win32DInputJoystickEnum(const DIDEVICEINSTANCEA* pDeviceInstance, void *pContext) {
+BOOL C2_NAKED CALLBACK Win32DInputJoystickEnum(const DIDEVICEINSTANCEA* pDeviceInstance, void *pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
     HRESULT hResult;
     IDirectInputDeviceA *device;

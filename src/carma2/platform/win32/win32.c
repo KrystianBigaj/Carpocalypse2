@@ -877,7 +877,7 @@ void DeActivateApp(void) {
 }
 
 // FUNCTION: CARMA2_HW 0x0051b0c0
-LRESULT C2_NAKED C2_HOOK_STDCALL Carma2MainWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+LRESULT C2_NAKED CALLBACK Carma2MainWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 #ifndef CARPOCALYPSE2_MATCHING
     PAINTSTRUCT paint;
     POINT point;

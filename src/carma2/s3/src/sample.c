@@ -796,9 +796,9 @@ int C2_NAKED C2_HOOK_FASTCALL S3PlaySample(tS3_channel* pChannel, tS3_descriptor
             if (pChannel->repetitions == 0) {
                 looping = 1;
             }
-            ((int (C2_HOOK_STDCALL *)(void*, unsigned int, int, unsigned int))(*(void***)sound_buffer)[12])(sound_buffer, 0, 0, looping);
+            ((int (__stdcall *)(void*, unsigned int, int, unsigned int))(*(void***)sound_buffer)[12])(sound_buffer, 0, 0, looping);
             if (looping == 0) {
-                ((int (C2_HOOK_STDCALL *)(void*, unsigned int))(*(void***)sound_buffer)[13])(sound_buffer, 0);
+                ((int (__stdcall *)(void*, unsigned int))(*(void***)sound_buffer)[13])(sound_buffer, 0);
             }
         }
     }
