@@ -3044,6 +3044,7 @@ void C2_NAKED C2_HOOK_FASTCALL TotallyRepairACar(tCar_spec* pCar_spec) {
     for (i = 0; i < car_crush->field_0x2b0; i++) {
         ReAttachBit(pCar_spec, car_crush->field_0x2b4[i].field_0x4, car_crush->field_0x2b4[i].field_0x0, NULL);
     }
+    car_crush->field_0x2b0 = 0;
     for (i = 0; i < car_crush->field_0x270; i++) {
         ReAttachBit(pCar_spec, car_crush->field_0x274[i].field_0x4, car_crush->field_0x274[i].field_0x0, car_crush->field_0x274[i].field_0x8);
     }
@@ -3060,7 +3061,7 @@ void C2_NAKED C2_HOOK_FASTCALL TotallyRepairACar(tCar_spec* pCar_spec) {
     TotallyRepairCarCollisionShapes(pCar_spec);
     dr_dprintf("TotallyRepairACar() - Point 8");
     PhysicsObjectRecurse(pCar_spec->collision_info, BattenDownTheObjects, pCar_spec);
-    dr_dprintf("TotallyRepairACar() - Point 19");
+    dr_dprintf("TotallyRepairACar() - Point 9");
     if (gProgram_state.prog_status != eProg_idling) {
         dr_dprintf("TotallyRepairACar() - Point 10");
         SwapShapesIfPossible(pCar_spec);

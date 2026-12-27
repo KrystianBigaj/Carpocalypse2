@@ -1803,6 +1803,8 @@ void C2_NAKED C2_HOOK_FASTCALL InitPowerups(void) {
             vertex->map.v[1] = 0.f;
             vertex++;
         }
+        /* Sic: the original starts at the number of faces, one vertex early */
+        vertex = &model->vertices[model->nfaces / 2];
         for (j = model->nvertices / 2; j < model->nvertices; j++) {
             vertex->map.v[0] = (float) (j & 1);
             vertex->map.v[1] = 1.f;
