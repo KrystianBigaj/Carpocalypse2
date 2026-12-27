@@ -1921,7 +1921,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeClipPlane(br_vector3* pLight, tCar_spec* pCa
 }
 
 // FUNCTION: CARMA2_HW 0x0047b910
-br_scalar C2_NAKED C2_HOOK_FASTCALL DistanceFromPlane(br_vector3* pPos, br_scalar arg2, br_scalar pA, br_scalar pB, br_scalar pC, br_scalar pD) {
+br_scalar C2_NAKED C2_HOOK_FASTCALL DistanceFromPlane(br_vector3* pPos, br_scalar pA, br_scalar pB, br_scalar pC, br_scalar pD) {
 #ifndef CARPOCALYPSE2_MATCHING
 
     return fabsf((pPos->v[0] * pA + pPos->v[1] * pB + pPos->v[2] * pC + pD) / (pA * pA + pB * pB + pC * pC));
@@ -2168,7 +2168,7 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessShadow(tCar_spec* pCar, br_actor* pWorld, 
         shadow_scaling_factor = 0.4f + (2.2f - highest_underneath) * 0.52f / 2.2f;
         for (i = 0; i < gShadow_clip_plane_count; i++) {
             clip_normal = gShadow_clip_planes[i].clip->type_data;
-            distance = DistanceFromPlane(&pCar->car_master_actor->t.t.translate.t, clip_normal->v[2], clip_normal->v[0], clip_normal->v[1], clip_normal->v[2], clip_normal->v[3]);
+            distance = DistanceFromPlane(&pCar->car_master_actor->t.t.translate.t, clip_normal->v[0], clip_normal->v[1], clip_normal->v[2], clip_normal->v[3]);
             BrVector3Set(&gShadow_clip_planes[i].clip->t.t.translate.t,
                 (1.f - shadow_scaling_factor) * distance * clip_normal->v[0],
                 (1.f - shadow_scaling_factor) * distance * clip_normal->v[1],
