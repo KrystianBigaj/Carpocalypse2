@@ -401,11 +401,8 @@ int C2_HOOK_FASTCALL OKToSpillOil(tOil_spill_info* pOil) {
     face_count = FindFacesInBox(&kev_bounds, the_list, CARPOCALYPSE2_ASIZE(the_list), NULL);
     BrVector3Set(&v, .0f, .2f, .0f);
     BrVector3Add(&ray_pos, &pOil->car_actor->t.t.translate.t, &v);
-    if (ray_dir.v[1] * ray_dir.v[1] <= 2 * BR_SCALAR_EPSILON) {
-        BrVector3Set(&ray_dir, 1.f, 0.f, 0.f);
-    } else {
-        BrVector3Set(&ray_dir, 0.f, 1.f, 0.f);
-    }
+    BrVector3Set(&ray_dir, 0.f, kev_bounds.original_bounds.min.v[1] - kev_bounds.original_bounds.max.v[1], 0.f);
+    BrVector3Normalise(&ray_dir, &ray_dir);
     if (face_count == 0) {
         return 0;
     }
@@ -523,10 +520,11 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessOilSpills(tU32 pFrame_period) {
                     if (oil->car != NULL) {
                         BrVector3Sub(&v, &oil->original_pos, &oil->car->pos);
                         grow_amount = BrVector3LengthSquared(&v);
-                        grow = oil->stop_time == 0 || grow_amount <= 0.2f;
+                        /* Stop growing when the car has left the spill */
+                        grow = oil->stop_time != 0 || grow_amount <= 0.2f;
                     }
                     if (grow) {
-                        this_size = oil->field_0x20 + (time - oil->spill_time) * oil->grow_rate;
+                        this_size = oil->field_0x20 + (int)(time - oil->spill_time) * oil->grow_rate;
                         if (this_size >= oil->field_0x20) {
                             oil->actor->render_style = BR_RSTYLE_FACES;
                             if (this_size <= oil->full_size) {
