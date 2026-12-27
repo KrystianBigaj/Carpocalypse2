@@ -10954,86 +10954,25 @@ void C2_NAKED C2_HOOK_FASTCALL RestoreCarPixelmaps(tCar_spec* pCar_spec) {
 // FUNCTION: CARMA2_HW 0x004f9fc0
 void C2_NAKED C2_HOOK_FASTCALL InitSmokeStuff(void) {
 #ifndef CARPOCALYPSE2_MATCHING
-#ifndef CARPOCALYPSE2_MATCHING
     br_pixelmap* pm;
-    tPath_name path;
+    char name[] = "SMOKE.PIX";
+    float max_u;
+    float max_v;
     int i;
 
-    gBlend_model = BrModelAllocate("BlendModel", 4, 2);
-    gBlend_model->flags |= BR_MODF_UPDATEABLE;
-    BrVector3SetFloat(&gBlend_model->vertices[0].p, -0.5f, 0.f, 0.f);
-    BrVector3SetFloat(&gBlend_model->vertices[1].p, 0.5f, 0.f, 0.f);
-    BrVector3SetFloat(&gBlend_model->vertices[2].p, 0.5f, 1.f, 0.f);
-    BrVector3SetFloat(&gBlend_model->vertices[3].p, -0.5f, 1.f, 0.f);
-    BrVector2Set(&gBlend_model->vertices[0].map, 0.f, 1.f);
-    BrVector2Set(&gBlend_model->vertices[1].map, 1.f, 1.f);
-    BrVector2Set(&gBlend_model->vertices[2].map, 1.f, 0.f);
-    BrVector2Set(&gBlend_model->vertices[3].map, 0.f, 0.f);
-    gBlend_model->faces[0].vertices[0] = 0;
-    gBlend_model->faces[0].vertices[1] = 1;
-    gBlend_model->faces[0].vertices[2] = 2;
-    gBlend_model->faces[1].vertices[0] = 0;
-    gBlend_model->faces[1].vertices[1] = 2;
-    gBlend_model->faces[1].vertices[2] = 3;
-    BrModelAdd(gBlend_model);
-
-    gBlend_model2 = BrModelAllocate("BlendModel2", 4, 2);
-    gBlend_model2->flags |= BR_MODF_UPDATEABLE;
-    BrVector3SetFloat(&gBlend_model2->vertices[0].p, -0.5f, 0.f, 0.f);
-    BrVector3SetFloat(&gBlend_model2->vertices[1].p, 0.5f, 0.f, 0.f);
-    BrVector3SetFloat(&gBlend_model2->vertices[2].p, 0.5f, 1.f, 0.f);
-    BrVector3SetFloat(&gBlend_model2->vertices[3].p, -0.5f, 1.f, 0.f);
-    BrVector2Set(&gBlend_model2->vertices[0].map, 0.f, 1.f);
-    BrVector2Set(&gBlend_model2->vertices[1].map, 1.f, 1.f);
-    BrVector2Set(&gBlend_model2->vertices[2].map, 1.f, 0.f);
-    BrVector2Set(&gBlend_model2->vertices[3].map, 0.f, 0.f);
-    gBlend_model2->faces[0].vertices[0] = 0;
-    gBlend_model2->faces[0].vertices[1] = 1;
-    gBlend_model2->faces[0].vertices[2] = 2;
-    gBlend_model2->faces[1].vertices[0] = 0;
-    gBlend_model2->faces[1].vertices[1] = 2;
-    gBlend_model2->faces[1].vertices[2] = 3;
-    BrModelAdd(gBlend_model2);
-
-    gBlend_actor = BrActorAllocate(BR_ACTOR_MODEL, NULL);
-    gBlend_actor->render_style = BR_RSTYLE_FACES;
-    gBlend_actor->model = gBlend_model;
-
-    memcpy(path, "SMOKE.PIX", sizeof("SMOKE.PIX"));
-    pm = LoadPixelmap(path);
-    if (pm == NULL) {
-        FatalError(kFatalError_CantLoadPixelmapFile_S, path);
-    }
-    pm->map = gRender_palette;
-    BrMapAdd(pm);
-
-    for (i = 0; i < CARPOCALYPSE2_ASIZE(gBR_smoke_structs); i++) {
-        gBR_smoke_structs[i].material = BrMaterialAllocate(NULL);
-        gBR_smoke_structs[i].material->flags = BR_MATF_LIGHT | BR_MATF_PRELIT | BR_MATF_SMOOTH | BR_MATF_PERSPECTIVE;
-        gBR_smoke_structs[i].material->extra_prim = gSmoke_extra_prim;
-        gBR_smoke_structs[i].material->colour_map = pm;
-        BrMaterialAdd(gBR_smoke_structs[i].material);
-    }
-#else
-    br_pixelmap* pm;
-    tPath_name path;
-    int i;
-
+    /* A square, and one of which the lower part is squashed for smoke near the ground */
     gBlend_model = BrModelAllocate("gBlend_model", 4, 2);
     gBlend_model2 = BrModelAllocate("gBlend_model2", 6, 4);
     gBlend_actor = BrActorAllocate(BR_ACTOR_MODEL, NULL);
-
-    for (i = 0; i < 35; i++) {
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gBR_smoke_structs); i++) {
         gBR_smoke_structs[i].material = BrMaterialAllocate("some smoke");
         if (gBR_smoke_structs[i].material == NULL) {
             break;
         }
     }
-
-    if (gBlend_model == NULL || i != 35 || gBlend_actor == NULL) {
+    if (gBlend_model == NULL || i != (int)CARPOCALYPSE2_ASIZE(gBR_smoke_structs) || gBlend_actor == NULL) {
         FatalError(kFatalError_OOM_S);
     }
-
     gBlend_actor->identifier = "gBlend_actor";
     gBlend_actor->model = gBlend_model;
 
@@ -11043,7 +10982,6 @@ void C2_NAKED C2_HOOK_FASTCALL InitSmokeStuff(void) {
     gBlend_model->faces[1].vertices[0] = 2;
     gBlend_model->faces[1].vertices[1] = 3;
     gBlend_model->faces[1].vertices[2] = 0;
-
     gBlend_model2->faces[0].vertices[0] = 0;
     gBlend_model2->faces[0].vertices[1] = 1;
     gBlend_model2->faces[0].vertices[2] = 2;
@@ -11057,83 +10995,48 @@ void C2_NAKED C2_HOOK_FASTCALL InitSmokeStuff(void) {
     gBlend_model2->faces[3].vertices[1] = 4;
     gBlend_model2->faces[3].vertices[2] = 5;
 
-    gBlend_model->vertices[0].p.v[0] = -1.0f;
-    gBlend_model->vertices[0].p.v[1] = 1.0f;
-    gBlend_model->vertices[0].p.v[2] = 0.0f;
-    gBlend_model->vertices[1].p.v[0] = -1.0f;
-    gBlend_model->vertices[1].p.v[1] = -1.0f;
-    gBlend_model->vertices[1].p.v[2] = 0.0f;
-    gBlend_model->vertices[2].p.v[0] = 1.0f;
-    gBlend_model->vertices[2].p.v[1] = -1.0f;
-    gBlend_model->vertices[2].p.v[2] = 0.0f;
-    gBlend_model->vertices[3].p.v[0] = 1.0f;
-    gBlend_model->vertices[3].p.v[1] = 1.0f;
-    gBlend_model->vertices[3].p.v[2] = 0.0f;
-
-    gBlend_model2->vertices[0].p.v[0] = -1.0f;
-    gBlend_model2->vertices[0].p.v[1] = 1.0f;
-    gBlend_model2->vertices[0].p.v[2] = 0.0f;
-    gBlend_model2->vertices[1].p.v[0] = -1.0f;
-    gBlend_model2->vertices[1].p.v[1] = 0.0f;
-    gBlend_model2->vertices[1].p.v[2] = 0.0f;
-    gBlend_model2->vertices[2].p.v[0] = 1.0f;
-    gBlend_model2->vertices[2].p.v[1] = 0.0f;
-    gBlend_model2->vertices[2].p.v[2] = 0.0f;
-    gBlend_model2->vertices[3].p.v[0] = 1.0f;
-    gBlend_model2->vertices[3].p.v[1] = 1.0f;
-    gBlend_model2->vertices[3].p.v[2] = 0.0f;
-    gBlend_model2->vertices[4].p.v[0] = -1.0f;
-    gBlend_model2->vertices[4].p.v[1] = -0.25f;
-    gBlend_model2->vertices[4].p.v[2] = 0.0f;
-    gBlend_model2->vertices[5].p.v[0] = 1.0f;
-    gBlend_model2->vertices[5].p.v[1] = -0.25f;
-    gBlend_model2->vertices[5].p.v[2] = 0.0f;
-
+    BrVector3Set(&gBlend_model->vertices[0].p, -1.f, 1.f, 0.f);
+    BrVector3Set(&gBlend_model->vertices[1].p, -1.f, -1.f, 0.f);
+    BrVector3Set(&gBlend_model->vertices[2].p, 1.f, -1.f, 0.f);
+    BrVector3Set(&gBlend_model->vertices[3].p, 1.f, 1.f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[0].p, -1.f, 1.f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[1].p, -1.f, 0.f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[2].p, 1.f, 0.f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[3].p, 1.f, 1.f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[4].p, -1.f, -.25f, 0.f);
+    BrVector3Set(&gBlend_model2->vertices[5].p, 1.f, -.25f, 0.f);
     gBlend_model->flags |= BR_MODF_KEEP_ORIGINAL;
     gBlend_model2->flags |= BR_MODF_KEEP_ORIGINAL;
 
-    memcpy(path, "SMOKE.PIX", sizeof("SMOKE.PIX"));
-    pm = LoadPixelmap(path);
+    pm = LoadPixelmap(name);
     if (pm == NULL) {
-        FatalError(kFatalError_CantLoadPixelmapFile_S, path);
+        FatalError(kFatalError_CantLoadPixelmapFile_S, name);
     }
-
     pm->map = gRender_palette;
     BrMapAdd(pm);
-
-    for (i = 0; i < 35; i++) {
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gBR_smoke_structs); i++) {
         gBR_smoke_structs[i].material->flags = BR_MATF_LIGHT | BR_MATF_PRELIT | BR_MATF_SMOOTH | BR_MATF_PERSPECTIVE;
-        gBR_smoke_structs[i].material->extra_prim = (br_token_value*)&gDAT_00660148;
+        gBR_smoke_structs[i].material->extra_prim = gSmoke_extra_prim;
         gBR_smoke_structs[i].material->colour_map = pm;
         BrMaterialAdd(gBR_smoke_structs[i].material);
     }
 
-    gBlend_model->vertices[0].map.v[0] = 0.0f;
-    gBlend_model->vertices[0].map.v[1] = 100.0f - 100.0f / (br_scalar)pm->height;
-    gBlend_model->vertices[1].map.v[0] = 0.0f;
-    gBlend_model->vertices[1].map.v[1] = 0.0f;
-    gBlend_model->vertices[2].map.v[0] = 100.0f - 100.0f / (br_scalar)pm->width;
-    gBlend_model->vertices[2].map.v[1] = 0.0f;
-    gBlend_model->vertices[3].map.v[0] = 100.0f - 100.0f / (br_scalar)pm->width;
-    gBlend_model->vertices[3].map.v[1] = 100.0f - 100.0f / (br_scalar)pm->height;
-
-    gBlend_model2->vertices[0].map.v[0] = 0.0f;
-    gBlend_model2->vertices[0].map.v[1] = 100.0f - 100.0f / (br_scalar)pm->height;
-    gBlend_model2->vertices[1].map.v[0] = 0.0f;
-    gBlend_model2->vertices[1].map.v[1] = 0.5f;
-    gBlend_model2->vertices[2].map.v[0] = 100.0f - 100.0f / (br_scalar)pm->width;
-    gBlend_model2->vertices[2].map.v[1] = 0.5f;
-    gBlend_model2->vertices[3].map.v[0] = 100.0f - 100.0f / (br_scalar)pm->width;
-    gBlend_model2->vertices[3].map.v[1] = 100.0f - 100.0f / (br_scalar)pm->height;
-    gBlend_model2->vertices[4].map.v[0] = 0.0f;
-    gBlend_model2->vertices[4].map.v[1] = 0.0f;
-    gBlend_model2->vertices[5].map.v[0] = 100.0f - 100.0f / (br_scalar)pm->width;
-    gBlend_model2->vertices[5].map.v[1] = 0.0f;
+    max_u = 1.f - 1.f / pm->width;
+    max_v = 1.f - 1.f / pm->height;
+    BrVector2Set(&gBlend_model->vertices[0].map, 0.f, max_v);
+    BrVector2Set(&gBlend_model->vertices[1].map, 0.f, 0.f);
+    BrVector2Set(&gBlend_model->vertices[2].map, max_u, 0.f);
+    BrVector2Set(&gBlend_model->vertices[3].map, max_u, max_v);
+    BrVector2Set(&gBlend_model2->vertices[0].map, 0.f, max_v);
+    BrVector2Set(&gBlend_model2->vertices[1].map, 0.f, .5f);
+    BrVector2Set(&gBlend_model2->vertices[2].map, max_u, .5f);
+    BrVector2Set(&gBlend_model2->vertices[3].map, max_u, max_v);
+    BrVector2Set(&gBlend_model2->vertices[4].map, 0.f, 0.f);
+    BrVector2Set(&gBlend_model2->vertices[5].map, max_u, 0.f);
 
     BrModelAdd(gBlend_model);
     BrModelAdd(gBlend_model2);
     BrActorAdd(gDont_render_actor, gBlend_actor);
-#endif
 #else
     __asm {
             sub esp, 0x104
