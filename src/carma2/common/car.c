@@ -27515,8 +27515,10 @@ void C2_NAKED C2_HOOK_FASTCALL SkidNoise(tCar_spec* pCar, int pSide, br_scalar p
     br_vector3 wvw;
     br_vector3 tv;
     br_scalar ts;
+    // GLOBAL: CARMA2_HW 0x00679408
     static tS3_volume last_skid_vol[2];
     int i;
+    int pitch;
 
     i = IRandomBetween(0, 1);
     if (pV < 5.0f) {
@@ -27537,13 +27539,15 @@ void C2_NAKED C2_HOOK_FASTCALL SkidNoise(tCar_spec* pCar, int pSide, br_scalar p
     BrVector3InvScale(&world_pos, &world_pos, WORLD_SCALE);
     if (!DRS3SoundStillPlaying(gSkid_tag[i])
             || (pCar != NULL && pCar->driver == eDriver_local_human && gLast_car_to_skid[i] != pCar)) {
+        /* The original draws the pitch first */
+        pitch = IRandomBetween(49152, 81920);
         gSkid_tag[i] = DRS3StartSound3D(gXXX_outlet,
             IRandomBetween(0, 4) + 9000,
             &world_pos,
             &pCar->vel,
             1,
             last_skid_vol[i],
-            IRandomBetween(49152, 81920),
+            pitch,
             0x10000);
         gLast_car_to_skid[i] = pCar;
     }

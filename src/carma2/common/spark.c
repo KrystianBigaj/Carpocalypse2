@@ -4450,7 +4450,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeSmokeColumn(tU32 pTime) {
                     if (gSmoke_column[i].whiter > 0) {
                         gSmoke_column[i].whiter = 2;
                     } else {
-                        gSmoke_column[i].whiter = -2;
+                        gSmoke_column[i].whiter = -1;
                     }
                 } else {
                     gSmoke_column[i].whiter &= 0x1;
@@ -4465,7 +4465,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeSmokeColumn(tU32 pTime) {
                     BrVector3Cross(&v, &object->omega, &car_pos);
                     BrMatrix34ApplyV(&car_pos, &v, &object->actor->t.t.mat);
                     v.v[0] = car_pos.v[0] + WORLD_SCALE * object->v.v[0];
-                    v.v[1] = car_pos.v[1] + WORLD_SCALE * object->v.v[1];
+                    v.v[1] = car_pos.v[1] + WORLD_SCALE * object->v.v[1] + 20.f / WORLD_SCALE;
                     v.v[2] = car_pos.v[2] + WORLD_SCALE * object->v.v[2];
                 }
                 CreatePuffOfSmoke(&pos, &v, decay_factor, decay_factor, gSmoke_column[i].colour + 16);
@@ -8187,7 +8187,7 @@ void C2_NAKED C2_HOOK_FASTCALL RenderSparks(br_pixelmap* pRender_screen, br_pixe
             ts /= 2.0;
         }
         BrVector3Scale(&gSparks[i].length, &gSparks[i].v, ts);
-        ts = pTime * 10.f / (WORLD_SCALE * 100.f);
+        ts = pTime * 10.f / (WORLD_SCALE * 1000.f);
         if (gSparks[i].car != NULL) {
             BrMatrix34ApplyV(&tv, &gSparks[i].length, &gSparks[i].car->car_master_actor->t.t.mat);
             BrVector3Copy(&gSparks[i].length, &tv);
@@ -8213,7 +8213,9 @@ void C2_NAKED C2_HOOK_FASTCALL RenderSparks(br_pixelmap* pRender_screen, br_pixe
             BrVector3Sub(&tv, &o, (br_vector3*)gCamera_to_world.m[3]);
             BrMatrix34TApplyV(&p, &tv, &gCamera_to_world);
         }
-        BrVector3SetFloat(&tv, FRandomBetween(-0.1f, 0.1f), FRandomBetween(-0.1f, 0.1f), FRandomBetween(-0.1f, 0.1f));
+        tv.v[2] = FRandomBetween(-0.1f, 0.1f);
+        tv.v[1] = FRandomBetween(-0.1f, 0.1f);
+        tv.v[0] = FRandomBetween(-0.1f, 0.1f);
         BrVector3Accumulate(&gSparks[i].v, &tv);
         ts = 1.0f - BrVector3Length(&gSparks[i].v) / 1.4f * pTime / 1000.0f;
         if (ts < 0.1f) {
@@ -9147,9 +9149,9 @@ void C2_NAKED C2_HOOK_FASTCALL RenderSmoke(br_pixelmap* pRender_screen, br_pixel
             }
             aspect = 1.f + (gSmoke[i].radius - .05f) * 4.f / 2.f;
             if ((gSmoke[i].type & 0x10)) {
-                SmokeCircle3D(&gSmoke[i].pos, gSmoke[i].radius / aspect, gBR_smoke_structs[i].strength, 1.0, pRender_screen, pDepth_buffer, gShade_list[gSmoke[i].type & 0xf], pCamera);
+                SmokeCircle3D(&gSmoke[i].pos, gSmoke[i].radius / aspect, gSmoke[i].strength, 1.0, pRender_screen, pDepth_buffer, gShade_list[gSmoke[i].type & 0xf], pCamera);
             } else {
-                SmokeCircle3D(&gSmoke[i].pos, gSmoke[i].radius, gBR_smoke_structs[i].strength, aspect, pRender_screen, pDepth_buffer, gShade_list[gSmoke[i].type & 0xf], pCamera);
+                SmokeCircle3D(&gSmoke[i].pos, gSmoke[i].radius, gSmoke[i].strength, aspect, pRender_screen, pDepth_buffer, gShade_list[gSmoke[i].type & 0xf], pCamera);
             }
             if (gSmoke[i].pipe_me) {
                 AddSmokeToPipingSession(i, gSmoke[i].type, &gSmoke[i].pos, gSmoke[i].radius, gSmoke[i].strength);
@@ -12658,7 +12660,9 @@ void C2_NAKED C2_HOOK_FASTCALL CreateShrapnelShower(const br_vector3* pPosition,
             }
             gShrapnel_flags |= 1 << gShrapnel_index;
             BrVector3Copy(&gShrapnel[gShrapnel_index].actor->t.t.translate.t, pPosition);
-            BrVector3SetFloat(&random_vector, FRandomBetween(-fVar10, fVar10), FRandomBetween((float)(gDOUBLE_0058b048 - fVar8), fVar10), FRandomBetween(-fVar10, fVar10));
+            random_vector.v[2] = FRandomBetween(-fVar10, fVar10);
+            random_vector.v[1] = FRandomBetween((float)(gDOUBLE_0058b048 - fVar8), fVar10);
+            random_vector.v[0] = FRandomBetween(-fVar10, fVar10);
             fVar7 = BrVector3Dot(pDirection, &random_vector);
             BrVector3Scale(&scaled_direction, pDirection, fVar7);
             BrVector3Sub(&gShrapnel[gShrapnel_index].v, &random_vector, &scaled_direction);
