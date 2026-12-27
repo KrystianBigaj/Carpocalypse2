@@ -10338,9 +10338,6 @@ intptr_t C2_HOOK_CDECL ActorFunks(br_actor* pActor, void* pCallback);
 // FUNCTION: CARMA2_HW 0x004f8ca0
 void C2_NAKED C2_HOOK_FASTCALL MasterDisableCarFunks(tCar_spec* pCar) {
 #ifndef CARPOCALYPSE2_MATCHING
-#ifndef CARPOCALYPSE2_MATCHING
-    /* stub: no-op for Linux boot */
-#else
     int i;
     int j;
     tCar_crush_spec* spec = pCar->car_crush_spec;
@@ -10389,7 +10386,6 @@ void C2_NAKED C2_HOOK_FASTCALL MasterDisableCarFunks(tCar_spec* pCar) {
             }
         }
     }
-#endif
 #else
     __asm {
             sub esp, 8
@@ -10516,9 +10512,6 @@ void C2_NAKED C2_HOOK_FASTCALL MasterDisableCarFunks(tCar_spec* pCar) {
 // FUNCTION: CARMA2_HW 0x004f8e10
 void C2_NAKED C2_HOOK_FASTCALL MasterEnableCarFunks(tCar_spec* pCar) {
 #ifndef CARPOCALYPSE2_MATCHING
-#ifndef CARPOCALYPSE2_MATCHING
-    /* stub: no-op for Linux boot */
-#else
     int i;
     int j;
     tCar_crush_spec* spec = pCar->car_crush_spec;
@@ -10568,7 +10561,6 @@ void C2_NAKED C2_HOOK_FASTCALL MasterEnableCarFunks(tCar_spec* pCar) {
             }
         }
     }
-#endif
 #else
     __asm {
             sub esp, 8
@@ -10766,9 +10758,6 @@ int C2_HOOK_FASTCALL ResetFoxLighting(br_material* pMaterial) {
 // FUNCTION: CARMA2_HW 0x004f9620
 void C2_NAKED C2_HOOK_FASTCALL RestoreCarPixelmaps(tCar_spec* pCar_spec) {
 #ifndef CARPOCALYPSE2_MATCHING
-#ifndef CARPOCALYPSE2_MATCHING
-    UnBlendifyCar(pCar_spec);
-#else
     tCarFunks_master* funks;
     int i;
     int j;
@@ -10818,7 +10807,6 @@ void C2_NAKED C2_HOOK_FASTCALL RestoreCarPixelmaps(tCar_spec* pCar_spec) {
 
     ForEveryCarMaterial(pCar_spec, RestorePixelmap, 1);
     pCar_spec->field_0x1960 = NULL;
-#endif
 #else
     __asm {
             sub esp, 0xc
