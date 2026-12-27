@@ -25890,7 +25890,7 @@ void C2_NAKED C2_HOOK_FASTCALL ChangedObjectsCallbacks(tPhysics_object* pObjects
             if (!(owner->field_0x04 & 0x4)) {
                 continue;
             }
-            for (child = pObject->child; child != NULL; child = child->next) {
+            for (child = pObject; child != NULL; child = child->child) {
                 PipeSinglePHILObject(child);
             }
         }
