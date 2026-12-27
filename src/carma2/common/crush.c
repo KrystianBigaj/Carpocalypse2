@@ -11302,11 +11302,13 @@ int C2_NAKED C2_HOOK_FASTCALL SwapShapesIfPossible(tCar_spec *pCar_spec) {
             shape->field_0x0 = shape->field_0x4;
             shape->field_0x4 = poly;
             for (j = 0; j < shape->count_points; j++) {
-                BrVector3Copy(&shape->field_0x18->field_0xc,
-                    &shape->field_0x18->field_0x18);
+                BrVector3Copy(&shape->field_0x18[j].field_0xc,
+                    &shape->field_0x18[j].field_0x18);
             }
         }
     }
+    car_crush->field_0x28 = 1;
+    SetCollisionInfoChildsDoNothing(pCar_spec->collision_info, 0);
     return 0;
 #else
     __asm {
