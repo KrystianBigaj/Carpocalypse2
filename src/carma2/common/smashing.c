@@ -2495,7 +2495,7 @@ void C2_NAKED C2_HOOK_FASTCALL SmashItIntoVerySmallPiecesIndeed(tPhysics_object*
     }
     special_effects = &pConnotations->special_effects;
     pDistance = gYon_squared;
-    if (gAction_replay_mode != 0 || !((int (C2_HOOK_FASTCALL*)(const br_vector3*, br_scalar))PointOutOfSight)(&pActor->t.t.translate.t, pDistance)) {
+    if (gAction_replay_mode != 0 || !PointOutOfSight(&pActor->t.t.translate.t, 0, pDistance)) {
         actor = pActor;
         if (special_effects->explosion_animation.count_groups != 0) {
             Explode(&special_effects->explosion_animation, actor, pBounds, NULL);

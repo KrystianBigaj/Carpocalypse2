@@ -1552,7 +1552,11 @@ void C2_HOOK_FASTCALL PHILRemoveFromParentChain(tPhysics_object* pObject) {
 // FUNCTION: CARMA2_HW 0x004b9750
 void C2_HOOK_FASTCALL PHILDetachObjectState(tPhysics_object* pObject) {
     pObject->field_0x218 = 0;
+#ifdef CARPOCALYPSE2_MATCHING
     ((void (C2_HOOK_FASTCALL *)(tPhysics_object*, float))MoveJointedObject)(pObject, 0.f);
+#else
+    MoveJointedObject(pObject, 0, 0.f);
+#endif
     gINT_00692dc8 = 1;
 }
 
@@ -10882,7 +10886,7 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b8ee0(tPhysics_object* pObject, undef
         return;
     }
     child = changed_object;
-    ((void (C2_HOOK_FAKE_THISCALL *)(tPhysics_object*, float))FUN_004b8fe0)(child, pDelta_time);
+    FUN_004b8fe0(child, pDelta_time);
     matrix_parent = child->field_0x230;
     do {
         BrMatrix34ApplyP(&child_joint_pos, &child->physics_joint1->field_0x08, &child->actor->t.t.mat);
