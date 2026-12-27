@@ -26539,7 +26539,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00432b80(br_model* pModel, int pCrush_count, 
         float dist_sq;
 
         max_dist_sq = gMax_crush_dist_sq;
-        dist_sq = CrushShapeDistSq((float*)&pModel->vertices[vertex_index].p, crush_count_for_distance, crush_points);
+        dist_sq = DistSq((const br_vector3*)&pModel->vertices[vertex_index].p, crush_count_for_distance, (const br_vector3*)crush_points);
         if (dist_sq <= gMax_crush_dist_sq) {
             bend[vertex_index] = gFLOAT_00589a54 - (float)sqrt(dist_sq / max_dist_sq);
         } else {
@@ -26981,13 +26981,6 @@ intptr_t C2_NAKED C2_HOOK_FASTCALL CrushCarModelCbfn(br_actor* pActor, br_matrix
 #endif
 }
 
-// CrushShapeDistSq
-float C2_HOOK_FASTCALL CrushShapeDistSq(br_vector3* pPoint, int pCount, br_vector3* pVectors) {
-
-    NOT_IMPLEMENTED();
-    return 0.0f;
-}
-
 // FUNCTION: CARMA2_HW 0x00436850
 float C2_HOOK_FASTCALL CrushShapeBendFactor(br_vector3* pVertexPos, int pCount, br_vector3* pVectors, br_scalar pMaxDistSq) {
     float dist_sq;
@@ -27010,7 +27003,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0043c7a0(br_vector3* pVertex, int pCount, flo
     br_vector3 displacement;
 
     fVar1 = gMax_crush_dist_sq;
-    fVar5 = CrushShapeDistSq((float*)pVertex, pCount, pVectors);
+    fVar5 = DistSq(pVertex, pCount, (const br_vector3*)pVectors);
     if (fVar5 > fVar1) {
         fVar5 = gCrushZero;
     } else {
@@ -28468,12 +28461,8 @@ void C2_NAKED C2_HOOK_FASTCALL CrushDroneObject(undefined4* pArg1, int pArg2, un
 
     crush_data = GetDroneCrushData((tPhysics_object*)pArg1);
     if (crush_data != NULL && pArg2 >= 1) {
-        SimpleCrushModel(crush_data->model, pArg2, (float*)pArg3,
-            (direction.v[0] = pArg4->v[0] * crush_data->crushability,
-             direction.v[1] = pArg4->v[2] * crush_data->crushability,
-             direction.v[2] = pArg4->v[1] * crush_data->crushability,
-             direction.v),
-            (float*)&crush_data->bounds);
+        BrVector3Scale(&direction, pArg4, crush_data->crushability);
+        SimpleCrushModel(crush_data->model, pArg2, (float*)pArg3, direction.v, (float*)&crush_data->bounds);
     }
 #else
     __asm {
