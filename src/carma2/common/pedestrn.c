@@ -31708,9 +31708,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoSpurt(br_matrix34* pTransform, br_vector3* pPos
     tU32 time;
     uintptr_t spurt_id;
     int saved_random_seed;
-    int random_seed_x;
-    int random_seed_y;
-    int random_seed_z;
+    int seed;
     int i;
     float scale;
     br_vector3 world_position;
@@ -31724,12 +31722,10 @@ void C2_NAKED C2_HOOK_FASTCALL DoSpurt(br_matrix34* pTransform, br_vector3* pPos
     scaled_random_direction.v[0] = pRandom_direction->v[0] * gPed_spurt_seed_scale;
     scaled_random_direction.v[1] = pRandom_direction->v[1] * gPed_spurt_seed_scale;
     scaled_random_direction.v[2] = pRandom_direction->v[2] * gPed_spurt_seed_scale;
-    random_seed_x = (int)world_position.v[0];
-    random_seed_y = (int)world_position.v[1];
-    random_seed_z = (int)world_position.v[2];
+    seed = (int)world_position.v[0] ^ (int)world_position.v[1] ^ (int)world_position.v[2] ^ time;
     spurt_id = gPed_spurt_id;
     saved_random_seed = rand();
-    srand(random_seed_x ^ random_seed_y ^ random_seed_z ^ time);
+    srand(seed);
     for (i = 0; i < gPed_spurty_lumps_count; i++) {
         fragment = FindShrapnelFragment(gPed_spurt_model, spurt_id, 1);
         if (fragment == NULL) {
@@ -31739,7 +31735,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoSpurt(br_matrix34* pTransform, br_vector3* pPos
         InitFragmentSpeed(fragment, &gPed_spurt_initial_speed, &scaled_random_direction, scale, gPed_spurt_min_max_time, time, &world_direction, NULL, NULL);
     }
     srand(saved_random_seed);
-    PipeSingleBloodSpurt(gPed_spurt_id, time, saved_random_seed, &world_position, &scaled_random_direction, &world_direction);
+    PipeSingleBloodSpurt(gPed_spurt_id, time, seed, &world_position, &scaled_random_direction, &world_direction);
     gPed_spurt_id--;
 #else
     __asm {
