@@ -157,14 +157,74 @@ extern char gMatchFloat_0058acdc[];
 extern char gMatchFloat_0058ace0[];
 extern char gMatchFloat_0058ace4[];
 #endif
+
+#ifndef CARPOCALYPSE2_MATCHING
+/* Tells whether a powerup makes no sense in the current race. The original has this inline. */
+static int ExcludedPowerup(const tPowerup* pPowerup, int pIndex) {
+    const tRace_list_spec* race_spec;
+    int i;
+
+    race_spec = gCurrent_race.race_spec;
+    if (GetPedCount() < 1 && (pPowerup->net_type & 0x40)) {
+        return 1;
+    }
+    if (gNet_mode != eNet_mode_none ? (pPowerup->net_type & eNet_powerup_inappropriate) != 0 : pIndex == 97) {
+        return 1;
+    }
+    if (pIndex == 91
+            && !IsItOkayToFireHorribleBallsOfNastyNapalmDeathAtPerfectlyInnocentPassersByAndByInnocentIDoMeanInTheBiblicalSense()) {
+        return 1;
+    }
+    if ((pIndex == 52 || pIndex == 96)
+            && !IsItReallyOKThatWeDontMakeAnyEffortToProtectAnySadFuckersOutThereThatDontWishToSeeInnocentPeopleBlownToBitsByHighExplosiveMinesAndShells()) {
+        return 1;
+    }
+    if ((pIndex == 4 || pIndex == 57) && GetHowMuchBloodAndSnotToSmearAbout() > 0) {
+        return 1;
+    }
+    for (i = 0; i < race_spec->count_powerup_exclusions; i++) {
+        if (race_spec->powerup_exclusions[i] == pIndex) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The original has this inline too. pMessage 2 marks a goody that the game gives away on its own. */
+static void DoPowerupTextHeadup(const tPowerup* pPowerup, int pMessage) {
+    char s[256];
+    char* s2;
+
+    s2 = s;
+    if (pMessage == 2) {
+        sprintf(s, "%s %s", GetMiscString(190), pPowerup->message);
+    } else {
+        strcpy(s, pPowerup->message);
+    }
+    if (pPowerup->got_proc == FreezeTimer) {
+        /* "on/off" */
+        s2 = strtok(s, "/");
+        if (gFreeze_timer) {
+            s2 = strtok(NULL, "/");
+        }
+    }
+    NewTextHeadupSlot(4, 0, 3000, -4, s2);
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x004d9150
 int C2_NAKED C2_HOOK_FASTCALL GotPowerupX(tCar_spec* pCar, int pIndex, int pArg3, int pMessage, tU32 pTime) {
 #ifndef CARPOCALYPSE2_MATCHING
+    static const br_token_value icon_extra_prim[3] = {
+        { BRT_BLEND_B, { 1 } },
+        { BRT_OPACITY_X, { 0x640000 } },
+        { BR_NULL_TOKEN, { 0 } },
+    };
     tPowerup* the_powerup;
-    int i;
+    tNet_message* message;
+    int original_index;
     int ps_power;
-    char s[256];
-    char* s2;
+    int i;
 
     if (pIndex >= gNumber_of_powerups || pIndex < 0) {
         return -1;
@@ -173,47 +233,36 @@ int C2_NAKED C2_HOOK_FASTCALL GotPowerupX(tCar_spec* pCar, int pIndex, int pArg3
     if (the_powerup->type == ePowerup_dummy) {
         return -1;
     }
-    if (the_powerup->got_proc == NULL) {
-        return -1;
-    }
-    while (((gProgram_state.sausage_eater_mode || gCount_active_peds < 2)
-            && (strstr(the_powerup->message, "Ped") != NULL
-                || strstr(the_powerup->message, "ped") != NULL
-                || strstr(the_powerup->message, "corpses") != NULL))
-        || (gNet_mode != eNet_mode_none && the_powerup->net_type == eNet_powerup_inappropriate)) {
+    if (ExcludedPowerup(the_powerup, pIndex)) {
         pIndex = 0;
         the_powerup = &gPowerup_array[pIndex];
     }
     the_powerup->current_value = -1;
     LoseAllSimilarPowerups(the_powerup);
     ps_power = gNet_mode != eNet_mode_none && the_powerup->got_proc == GotTimeOrPower;
-    if (the_powerup->message[0] != '\0' && pMessage && !ps_power) {
-        s2 = s;
-        strcpy(s2, the_powerup->message);
-        if (the_powerup->got_proc == FreezeTimer) {
-            s2 = strtok(s, "/");
-            if (gFreeze_timer) {
-                s2 = strtok(NULL, "/");
-            }
-        }
-        NewTextHeadupSlot(4, 0, 3000, -4, s2);
-    }
+    original_index = pIndex;
     the_powerup->car = pCar;
     if (the_powerup->got_proc != NULL) {
         pIndex = the_powerup->got_proc(the_powerup, pCar);
     }
-    if (pCar->driver <= 5) {
-        return pIndex;
+    if (pIndex < 0) {
+        return -1;
+    }
+    /* Some powerups turn into another one */
+    the_powerup = &gPowerup_array[pIndex];
+    if (the_powerup->message[0] != '\0' && pMessage && the_powerup->initial_value == 0 && !ps_power) {
+        DoPowerupTextHeadup(the_powerup, pMessage);
+    }
+    if ((the_powerup->net_type & 0x80) && gProgram_state.current_car.powerups[pIndex] == 0) {
+        ARPowerupGot(the_powerup, pCar);
     }
     switch (the_powerup->type) {
-    case ePowerup_instantaneous:
-        break;
     case ePowerup_timed:
         the_powerup->got_time = GetTotalTime();
-        if (pArg3) {
-            the_powerup->lose_time = the_powerup->got_time + the_powerup->duration;
-        } else {
+        if (!pArg3 && gNet_mode != eNet_mode_none) {
             the_powerup->lose_time = the_powerup->got_time + pTime;
+        } else {
+            the_powerup->lose_time = the_powerup->got_time + the_powerup->duration;
         }
         gProgram_state.current_car.powerups[pIndex] = the_powerup->lose_time;
         break;
@@ -227,23 +276,36 @@ int C2_NAKED C2_HOOK_FASTCALL GotPowerupX(tCar_spec* pCar, int pIndex, int pArg3
     if (the_powerup->prat_cam_event >= 0) {
         PratcamEvent(the_powerup->prat_cam_event);
     }
-    /* NOTE: retail also broadcasts a guaranteed "powerup gained" net message
-     * here; omitted like the rest of the netcode (cf. CloseDownPowerUps). */
-    if (the_powerup->type != ePowerup_instantaneous && the_powerup->icon != NULL) {
+    if (gNet_mode != eNet_mode_none && pArg3 && original_index == pIndex && !ps_power && the_powerup->got_proc != RepulseOpponents) {
+        message = NetBuildGuaranteedMessage(0x16, 0);
+        message->guaranteed.contents.powerup.field_0x10 = 0;
+        message->guaranteed.contents.powerup.player_id = gLocal_net_ID;
+        message->guaranteed.contents.powerup.powerup_index = pIndex;
+        message->guaranteed.contents.powerup.time_remaining = the_powerup->type == ePowerup_timed ? the_powerup->duration : 0;
+        NetGuaranteedSendMessageToAllPlayers(gCurrent_net_game, message, NULL);
+    }
+    if (the_powerup->type != ePowerup_instantaneous && the_powerup->icon != NULL && the_powerup->initial_value == 0) {
         for (i = 0; i < gNumber_of_icons; i++) {
             if (gPickedup_powerups[i].powerup == the_powerup) {
                 gPickedup_powerups[i].fizzle_stage = 4;
                 return pIndex;
             }
         }
-        if (gNumber_of_icons == CARPOCALYPSE2_ASIZE(gPickedup_powerups)) {
-            return pIndex;
+        if (gNumber_of_icons != CARPOCALYPSE2_ASIZE(gPickedup_powerups)) {
+            gPickedup_powerups[gNumber_of_icons].powerup = the_powerup;
+            gPickedup_powerups[gNumber_of_icons].fizzle_stage = 0;
+            gPickedup_powerups[gNumber_of_icons].fizzle_direction = 1;
+            gPickedup_powerups[gNumber_of_icons].fizzle_start = GetTotalTime();
+            if (the_powerup->icon_actor != NULL) {
+                gPickedup_powerups[gNumber_of_icons].icon_actor = the_powerup->icon_actor;
+                memcpy(the_powerup->material_prims, icon_extra_prim, sizeof(icon_extra_prim));
+                the_powerup->icon_actor->material->extra_prim[1].v.x = BR_FIXED_INT(255);
+                BrMaterialUpdate(the_powerup->icon_actor->material, BR_MATU_EXTRA_PRIM);
+                the_powerup->icon_actor->render_style = BR_RSTYLE_NONE;
+                RenderThisHeadup(the_powerup->icon_actor);
+            }
+            gNumber_of_icons++;
         }
-        gPickedup_powerups[gNumber_of_icons].powerup = the_powerup;
-        gPickedup_powerups[gNumber_of_icons].fizzle_stage = 0;
-        gPickedup_powerups[gNumber_of_icons].fizzle_direction = 1;
-        gPickedup_powerups[gNumber_of_icons].fizzle_start = GetTotalTime();
-        gNumber_of_icons++;
     }
     return pIndex;
 #else
@@ -695,20 +757,58 @@ int C2_NAKED C2_HOOK_FASTCALL GotPowerupX(tCar_spec* pCar, int pIndex, int pArg3
 // FUNCTION: CARMA2_HW 0x004d8d40
 void C2_NAKED C2_HOOK_FASTCALL GotPowerupEarwig(tCar_spec* pCar, int pIndex, int pMessage, int pSelect_inventory) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tPowerup* the_powerup;
+    tPowerup* previous;
+    int slot;
     int i;
 
-    GotPowerupX(pCar, pIndex, 0, pMessage, 0);
-    if (pSelect_inventory) {
-        for (i = 0; i < CARPOCALYPSE2_ASIZE(gInventory); i++) {
+    if (pIndex >= gNumber_of_powerups) {
+        return;
+    }
+    the_powerup = &gPowerup_array[pIndex];
+    if (the_powerup->initial_value == 0 || ExcludedPowerup(the_powerup, pIndex)) {
+        /* Not one to keep, or not one for this race */
+        GotPowerupX(pCar, the_powerup->initial_value == 0 ? pIndex : 0,
+            gNet_mode != eNet_mode_none && pCar != NULL && pCar->driver == eDriver_local_human, pMessage, 0);
+        return;
+    }
+    if (pMessage) {
+        DoPowerupTextHeadup(the_powerup, pMessage);
+    }
+
+    /* Add it to the ones that we have already, or put it in the first free slot */
+    slot = -1;
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
+        if (gInventory[i] == pIndex) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
             if (gInventory[i] < 0) {
+                slot = i;
+                the_powerup->value = 0;
                 break;
             }
         }
-        if (i < CARPOCALYPSE2_ASIZE(gInventory)) {
-            gInventory[i] = pIndex;
-            gInventory_selected = i;
+        if (slot < 0) {
+            return;
         }
     }
+
+    if (slot != gInventory_selected && gInventory_selected >= 0) {
+        previous = &gPowerup_array[gInventory[gInventory_selected]];
+        if (previous->initial_value < 0 || gINT_006a0a6c != 0) {
+            LosePowerup(previous);
+        }
+        gINT_006a0a5c = 1;
+    }
+    if (pSelect_inventory || gInventory_selected < 0) {
+        gInventory_selected = slot;
+    }
+    the_powerup->value += the_powerup->initial_value;
+    gInventory[slot] = pIndex;
 #else
     __asm {
             sub esp, 0x108
