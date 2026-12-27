@@ -3831,6 +3831,10 @@ void C2_NAKED C2_HOOK_FASTCALL MungeDelayedSideEffects(void) {
 #endif
 }
 
+extern tSmashable_item_spec gPowerup_respawn_smashable;
+
+#ifdef CARPOCALYPSE2_MATCHING
+/* Names for members of gPowerup_respawn_smashable, used by the assembly below. */
 // GLOBAL: CARMA2_HW 0x006a7cf8
 int gPowerup_respawn_sound_count;
 
@@ -3875,16 +3879,22 @@ br_material* gPowerup_respawn_material;
 
 // GLOBAL: CARMA2_HW 0x006a7f50
 int gPowerup_respawn_field_0x50;
+#endif
 
 // FUNCTION: CARMA2_HW 0x004ecea0
 void C2_NAKED C2_HOOK_FASTCALL DoPowerupRespawnSmash(br_actor *pActor) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_bounds3* pBounds;
+    tConnotations* connotations;
+    tSpecial_effects_spec* special_effects;
+    int pitch;
 
-    if (gPowerup_respawn_sound_count != 0) {
-        DRS3StartSound3D(gXXX_outlet, gPowerup_respawn_sound_ids[IRandomBetween(0, gPowerup_respawn_sound_count - 1)],
-            (br_vector3*)((tU8*)pActor + 0x50), &gZero_v__car,
-            1, 0xff, IRandomBetween(0xe000, 0x12000), 0x10000);
+    connotations = &gPowerup_respawn_smashable.mode_data.shrapnel.connotations;
+    special_effects = &connotations->special_effects;
+    if (connotations->count_sounds != 0) {
+        pitch = IRandomBetween(0xe000, 0x12000);
+        DRS3StartSound3D(gXXX_outlet,
+            connotations->sounds[IRandomBetween(0, connotations->count_sounds - 1)],
+            &pActor->t.t.translate.t, &gZero_v__car, 1, 255, pitch, 0x10000);
     }
     pBounds = &pActor->model->bounds;
     if (gPed_676914 == 0) {
@@ -3892,24 +3902,8 @@ void C2_NAKED C2_HOOK_FASTCALL DoPowerupRespawnSmash(br_actor *pActor) {
             goto check_spill;
         }
     }
-    if (*(int*)&gPowerup_respawn_explosion != 0) {
-        Explode(&gPowerup_respawn_explosion, pActor, pBounds, NULL);
-    }
-check_spill:
-    if (gPowerup_respawn_material != NULL) {
-        QueueOilSpill2(NULL, pActor, pActor->model,
-            gPowerup_respawn_spill_time_offset,
-            gPowerup_respawn_full_size_min,
-            gPowerup_respawn_full_size_max,
-            gPowerup_respawn_grow_size_min,
-            gPowerup_respawn_grow_size_max,
-            gPowerup_respawn_size,
-            gPowerup_respawn_field_0x48,
-            gPowerup_respawn_field_0x4c,
-            gPowerup_respawn_field_0x40,
-            gPowerup_respawn_field_0x44,
-            gPowerup_respawn_material,
-            gPowerup_respawn_field_0x50);
+    if (special_effects->slick.material != NULL) {
+        DoSpillage(&special_effects->slick, pActor);
     }
 #else
     __asm {
