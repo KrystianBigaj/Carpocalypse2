@@ -22628,7 +22628,45 @@ void C2_NAKED C2_HOOK_FASTCALL CalcEngineForce(tCar_spec* pCar, br_scalar pDt) {
 // FUNCTION: CARMA2_HW 0x0041bd40
 void C2_NAKED C2_HOOK_FASTCALL ConditionallyNoteSkid(tCar_spec* pCar, tFace_ref** faces, int pIndex) {
 #ifndef CARPOCALYPSE2_MATCHING
-    NOT_IMPLEMENTED();
+    tFace_ref* face;
+    br_vector3 pos;
+    br_vector3* skid_pos;
+    br_scalar distance;
+
+    face = faces[pIndex];
+    if (face == NULL) {
+        return;
+    }
+    if (face->material != NULL) {
+        if (face->material->colour_map != NULL && face->material->colour_map->type == BR_PMT_RGBA_4444) {
+            return;
+        }
+        if (face->material->identifier != NULL
+                && strlen(face->material->identifier) == 0xb
+                && face->material->identifier[5] == '|') {
+            return;
+        }
+    }
+    if (pCar->new_skidding & (1 << pIndex)) {
+        return;
+    }
+    pCar->new_skidding |= 1 << pIndex;
+
+    /* The middle of the tyre, where it touches the ground */
+    if (pIndex & 1) {
+        pos.v[0] = (pCar->wpos[pIndex].v[0] - gFloat_005897fc) * gFloat_005896d4;
+    } else {
+        pos.v[0] = (pCar->wpos[pIndex].v[0] - gFloat_00589800) * gFloat_005896d4;
+    }
+    pos.v[1] = (pCar->wpos[pIndex].v[1] - pCar->oldd[pIndex]) * gFloat_005896d4;
+    pos.v[2] = pCar->wpos[pIndex].v[2] * gFloat_005896d4;
+    skid_pos = &pCar->special_start[pIndex];
+    BrMatrix34ApplyP(skid_pos, &pos, &pCar->collision_info->transform_matrix);
+    distance = (face->v[0].v[1] * face->normal.v[1] + face->v[0].v[2] * face->normal.v[2] + face->v[0].v[0] * face->normal.v[0])
+        - (skid_pos->v[2] * face->normal.v[2] + skid_pos->v[0] * face->normal.v[0] + skid_pos->v[1] * face->normal.v[1]);
+    skid_pos->v[0] += face->normal.v[0] * distance;
+    skid_pos->v[1] += face->normal.v[1] * distance;
+    skid_pos->v[2] += face->normal.v[2] * distance;
 #else
     __asm {
             sub esp, 0x10
