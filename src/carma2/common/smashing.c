@@ -2432,11 +2432,14 @@ void C2_NAKED C2_HOOK_FASTCALL SmashItIntoVerySmallPiecesIndeed(tPhysics_object*
     tSmash_run_time_variable_change* variable_change;
     br_actor* actor;
     int value;
+    int pitch;
 
     if (pConnotations->count_sounds != 0) {
+        /* The original draws the pitch first */
+        pitch = IRandomBetween(0xe000, 0x12000);
         DRS3StartSound3D(gXXX_outlet,
             pConnotations->sounds[IRandomBetween(0, pConnotations->count_sounds - 1)],
-            pSound_position, &gZero_v__car, 1, 255, IRandomBetween(0xe000, 0x12000), 0x10000);
+            pSound_position, &gZero_v__car, 1, 255, pitch, 0x10000);
     }
     if (pFlag == 0) {
         side_effects = &pConnotations->side_effects;
