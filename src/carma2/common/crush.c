@@ -85,7 +85,7 @@ extern int gMin_split_damage;
 extern int gMax_split_damage;
 extern br_actor* gSmashable_noncar_shrapnel_actors[100];
 extern intptr_t C2_HOOK_CDECL MakeCarModelsMaterialsDoubleSided(br_actor* pActor, void* pArg);
-int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, int pArg2, tCar_spec** ppCar);
+int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, const br_vector3* pOffset, tCar_spec** ppCar);
 int C2_HOOK_CDECL PredicateSpamPanel(br_actor* pActor, tCar_spec* pCar);
 
 // GLOBAL: CARMA2_HW 0x006796bc
@@ -190,9 +190,9 @@ extern tCrush_info* C2_HOOK_FASTCALL FUN_0042f170(tCrush_info_buffer* pInfo_buff
 extern void C2_HOOK_FASTCALL FUN_0042f5d0(br_model* pSource_model, br_model** pModel_out1, br_model** pModel_out2, float* pPlane, int pArg5);
 extern void C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, const br_vector3* pImpact_direction, br_scalar pImpact_distance, tU32 pVertex_index, tU32 pRandom_seed);
 extern void C2_HOOK_FASTCALL FUN_00432b80(br_model* pModel, int pCrush_count, float* pCrush_points, const br_vector3* pDirection, float pForce, const float* pLimits, int pAxis, int pLimit, float* pMax_bend, float* pMax_distance, tU16* pMax_vertex);
-extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, void* pArg2);
-extern void C2_HOOK_FASTCALL FUN_0043aa20(void* pThis, void* pArg2);
-extern void C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, void* pArg2);
+extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, tCar_bend_context* pContext);
+extern void C2_HOOK_FASTCALL FUN_0043aa20(tCar_crush_shape_info* pShape, tCar_bend_context* pContext);
+extern void C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, tCar_bend_context* pContext);
 extern void C2_HOOK_FASTCALL FUN_004c86b0(tU32 pArg1, br_actor* pActor);
 extern void C2_HOOK_FASTCALL FUN_004c86f0(int pOwner, void* pData, tU32 pArg3);
 extern void C2_HOOK_FASTCALL FUN_004c89f0(uintptr_t pOwner);
@@ -444,112 +444,58 @@ extern char gMatchString_0058fd74[];
 extern char gMatchString_00660084[];
 #endif
 // FUNCTION: CARMA2_HW 0x00435110
-void C2_NAKED C2_HOOK_FASTCALL FUN_00435110(int* param_1, int param_2) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_00435110(tCar_crush_shape_info* pShape, tCar_bend_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
-    float* pfVar1;
-    float* pfVar2;
-    volatile float fVar3;
-    volatile float fVar4;
-    volatile float fVar5;
-    volatile float fVar6;
-    float fVar8;
-    int iVar7;
-    int iVar10;
-    int iVar12;
-    int iVar13;
-    int iVar15;
-    int bVar9;
-    tU8* pbVar14;
-    float* pfVar11;
-    float* pfVar16;
-    int local_74;
-    float local_5c_buf[25];
-    float* local_5c = local_5c_buf + 1;
+    const tCollision_shape_polyhedron_data* polyhedron;
+    const br_vector3* p1;
+    const br_vector3* p2;
+    br_vector3 cuts[8];
+    float pivot_z;
+    float t;
+    int count;
+    int i;
 
-    iVar13 = param_1[4];
-    if (param_1[3] != iVar13) {
-        iVar10 = param_1[0];
-        iVar15 = 0;
-        fVar6 = *(float*)(*(int*)(param_2 + 0x34) + 0x20);
-        local_74 = 0;
-        iVar12 = *(int*)(iVar10 + 0x3c);
-        if (0 < iVar12) {
-            iVar7 = *(int*)(iVar10 + 0x44);
-            pbVar14 = *(tU8**)(iVar10 + 0x48);
-            pfVar11 = local_5c;
-            do {
-                pfVar1 = (float*)(iVar7 + (tU32)*pbVar14 * 0xc);
-                pfVar2 = (float*)(iVar7 + (tU32)pbVar14[1] * 0xc);
-                if (fVar6 <= *(float*)(iVar7 + 8 + (tU32)pbVar14[1] * 0xc)) {
-                    if (fVar6 <= pfVar1[2]) {
-                        goto LAB_004351ac;
-                    }
-                    bVar9 = 1;
-                } else if (pfVar1[2] <= fVar6) {
-LAB_004351ac:
-                    bVar9 = 0;
-                } else {
-                    bVar9 = 1;
-                }
-                pfVar16 = pfVar11;
-                if (bVar9 && gUNK_00589a44 <= (pfVar1[2] - fVar6 < 0 ? fVar6 - pfVar1[2] : pfVar1[2] - fVar6) &&
-                    gUNK_00589a44 <= (pfVar2[2] - fVar6 < 0 ? fVar6 - pfVar2[2] : pfVar2[2] - fVar6)) {
-                    fVar8 = (fVar6 - pfVar1[2]) / (pfVar1[2] - pfVar2[2]);
-                    iVar15++;
-                    pfVar16 = pfVar11 + 3;
-                    fVar3 = pfVar1[1];
-                    fVar4 = pfVar2[1];
-                    fVar5 = pfVar1[1];
-                    pfVar11[-1] = *pfVar1 + (*pfVar1 - *pfVar2) * fVar8;
-                    pfVar11[0] = fVar5 + (fVar3 - fVar4) * fVar8;
-                    pfVar11[1] = fVar6;
-                    if (iVar15 == 8) {
-                        break;
-                    }
-                }
-                local_74++;
-                pbVar14 += 2;
-                pfVar11 = pfVar16;
-            } while (local_74 < iVar12);
+    if (pShape->count_points == pShape->count_points_add_8) {
+        return;
+    }
+
+    /* Add a point wherever the plane of the pivot cuts an edge */
+    polyhedron = &pShape->field_0x0->polyhedron;
+    pivot_z = pContext->bend->pivot.v[2];
+    count = 0;
+    for (i = 0; i < polyhedron->count_edges; i++) {
+        p1 = &polyhedron->points[polyhedron->edges[i].index1];
+        p2 = &polyhedron->points[polyhedron->edges[i].index2];
+        if (!(p2->v[2] < pivot_z ? p1->v[2] > pivot_z : p1->v[2] < pivot_z)) {
+            continue;
         }
-        if (iVar13 < param_1[3] + iVar15) {
-            iVar15 = iVar13 - param_1[3];
+        if (fabsf(p1->v[2] - pivot_z) < gUNK_00589a44 || fabsf(p2->v[2] - pivot_z) < gUNK_00589a44) {
+            continue;
         }
-        if (0 < iVar15) {
-            iVar10 = param_1[3] * 0x38;
-            pfVar11 = local_5c;
-            iVar13 = iVar15;
-            do {
-                *(float*)(iVar10 + 0x18 + param_1[6]) = pfVar11[-1];
-                *(float*)(iVar10 + 0x1c + param_1[6]) = pfVar11[0];
-                *(float*)(iVar10 + 0x20 + param_1[6]) = pfVar11[1];
-                iVar10 += 0x38;
-                iVar13--;
-                pfVar11 += 3;
-            } while (iVar13 != 0);
+        t = (pivot_z - p1->v[2]) / (p1->v[2] - p2->v[2]);
+        cuts[count].v[0] = (p1->v[0] - p2->v[0]) * t + p1->v[0];
+        cuts[count].v[1] = (p1->v[1] - p2->v[1]) * t + p1->v[1];
+        cuts[count].v[2] = pivot_z;
+        count++;
+        if (count == (int)CARPOCALYPSE2_ASIZE(cuts)) {
+            break;
         }
-        iVar13 = 0;
-        param_1[5] = param_1[3];
-        iVar15 = param_1[3] + iVar15;
-        param_1[3] = iVar15;
-        if (0 < iVar15) {
-            iVar10 = 0;
-            do {
-                *(int*)(param_1[6] + iVar10 + 0x2c) = *(int*)(param_1[6] + iVar10 + 0x18);
-                *(int*)(param_1[6] + iVar10 + 0x30) = *(int*)(param_1[6] + iVar10 + 0x1c);
-                iVar12 = param_1[6] + iVar10;
-                iVar13++;
-                iVar10 += 0x38;
-                *(int*)(iVar12 + 0x34) = *(int*)(iVar12 + 0x20);
-            } while (iVar13 < param_1[3]);
-        }
-        iVar13 = 0;
-        if (0 < param_1[3]) {
-            do {
-                FUN_00434f60((br_vector3*)((tU8*)param_1[6] + iVar13 * 0x38 + 0x18), (void*)param_2);
-                iVar13++;
-            } while (iVar13 < param_1[3]);
-        }
+    }
+    if (pShape->count_points + count > pShape->count_points_add_8) {
+        count = pShape->count_points_add_8 - pShape->count_points;
+    }
+    for (i = 0; i < count; i++) {
+        BrVector3Copy(&pShape->field_0x18[pShape->count_points + i].field_0x18, &cuts[i]);
+    }
+    pShape->original_count_points = pShape->count_points;
+    pShape->count_points += count;
+
+    /* Remember the straight shape, then bend it */
+    for (i = 0; i < pShape->count_points; i++) {
+        BrVector3Copy(&pShape->field_0x18[i].field_0x2c, &pShape->field_0x18[i].field_0x18);
+    }
+    for (i = 0; i < pShape->count_points; i++) {
+        FUN_00434f60(&pShape->field_0x18[i].field_0x18, pContext);
     }
 #else
     __asm {
@@ -764,64 +710,51 @@ LAB_004351ac:
 }
 
 // FUNCTION: CARMA2_HW 0x00435310
-void C2_NAKED C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, void* pTransform_context) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, tCar_bend_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
     tGroovidelic_spec* groove;
     br_actor* wheel_actor;
     br_vector3* centre;
     br_vector3 delta;
     br_vector3 vector;
-    float fVar2;
-    float fVar3;
-    float fVar4;
     float angle;
     int i;
 
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(pCar->wheel_actors); i++) {
         wheel_actor = pCar->pivot_actors[i];
         if (wheel_actor == NULL) {
             wheel_actor = pCar->wheel_actors[i];
         }
-        if (wheel_actor != NULL) {
-            groove = ActorsGroove(wheel_actor);
-            if (groove != NULL && groove->path_type == eGroove_path_straight) {
-                centre = &groove->path_data.straight_info.centre;
-                pCar->car_crush_spec->field_0x1ec[i].v[0] = centre->v[0];
-                pCar->car_crush_spec->field_0x1ec[i].v[1] = centre->v[1];
-                pCar->car_crush_spec->field_0x1ec[i].v[2] = centre->v[2];
-                delta.v[0] = -centre->v[0];
-                delta.v[1] = -centre->v[1];
-                delta.v[2] = -centre->v[2];
-                FUN_00434f60(centre, pTransform_context);
-                centre->v[1] = pCar->car_crush_spec->field_0x1ec[i].v[1];
-                delta.v[0] += centre->v[0];
-                delta.v[1] += centre->v[1];
-                delta.v[2] += centre->v[2];
-                PipeSingleVector3(centre, &delta);
-            }
+        if (wheel_actor == NULL) {
+            continue;
+        }
+        groove = ActorsGroove(wheel_actor);
+        if (groove != NULL && groove->path_type == eGroove_path_straight) {
+            centre = &groove->path_data.straight_info.centre;
+            BrVector3Copy(&pCar->car_crush_spec->field_0x1ec[i], centre);
+            BrVector3Negate(&delta, centre);
+            FUN_00434f60(centre, pContext);
+            centre->v[1] = pCar->car_crush_spec->field_0x1ec[i].v[1];
+            BrVector3Accumulate(&delta, centre);
+            PipeSingleVector3(centre, &delta);
         }
     }
 
-    for (i = 0; i < 4; i++) {
-        fVar2 = pCar->wpos[i].v[0];
-        fVar3 = pCar->wpos[i].v[1];
-        fVar4 = pCar->wpos[i].v[2];
-        pCar->car_crush_spec->field_0x234[i].v[0] = fVar2;
-        pCar->car_crush_spec->field_0x234[i].v[1] = fVar3;
-        pCar->car_crush_spec->field_0x234[i].v[2] = fVar4;
-        vector.v[0] = (br_scalar)(fVar2 * gDOUBLE_00589a38);
-        vector.v[1] = (br_scalar)(fVar3 * gDOUBLE_00589a38);
-        vector.v[2] = (br_scalar)(fVar4 * gDOUBLE_00589a38);
-        FUN_00434f60(&vector, pTransform_context);
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(pCar->wpos); i++) {
+        BrVector3Copy(&pCar->car_crush_spec->field_0x234[i], &pCar->wpos[i]);
+        vector.v[0] = (br_scalar)(pCar->wpos[i].v[0] * gDOUBLE_00589a38);
+        vector.v[1] = (br_scalar)(pCar->wpos[i].v[1] * gDOUBLE_00589a38);
+        vector.v[2] = (br_scalar)(pCar->wpos[i].v[2] * gDOUBLE_00589a38);
+        FUN_00434f60(&vector, pContext);
         pCar->wpos[i].v[0] = (br_scalar)(vector.v[0] * gDOUBLE_00589af8);
         pCar->wpos[i].v[1] = (br_scalar)(vector.v[1] * gDOUBLE_00589af8);
         pCar->wpos[i].v[2] = (br_scalar)(vector.v[2] * gDOUBLE_00589af8);
     }
 
     SetCarSuspGiveAndHeight(pCar, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f);
-    if (*(float*)(*(int*)((tU8*)pTransform_context + 0x34) + 0x20) == pCar->car_crush_spec->bend_z_min) {
-        angle = (float)*(tU16*)((tU8*)*(int*)((tU8*)pTransform_context + 0x34) + 0x3e) * (float)gDOUBLE_00589b00;
-        if (!(angle < gFLOAT_00589b08)) {
+    if (pContext->bend->pivot.v[2] == pCar->car_crush_spec->bend_z_min) {
+        angle = (float)(pContext->bend->angle_y * gDOUBLE_00589b00);
+        if (angle >= gFLOAT_00589b08) {
             angle -= gFLOAT_00589b0c;
         }
         pCar->field_0x1260 = angle * gFLOAT_00589b10;
@@ -998,17 +931,14 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, void* pTransform_co
 }
 
 // FUNCTION: CARMA2_HW 0x00435550
-void C2_NAKED C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pArg6, float pArg7, float* pArg8) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pPivot, float pCorner_z, tCar_bend* pBend) {
 #ifndef CARPOCALYPSE2_MATCHING
-    struct {
-        tCar_spec* car;
-        br_matrix34 matrix;
-        float* bounds;
-    } context;
+    tCar_bend_context context;
     br_vector3 transformed;
-    float* pBounds;
+    br_vector3* factor;
+    int i;
 
-    BrMatrix34Translate(&context.matrix, -pArg6->v[0], -pArg6->v[1], -pArg6->v[2]);
+    BrMatrix34Translate(&context.matrix, -pPivot->v[0], -pPivot->v[1], -pPivot->v[2]);
     if (pAngle_y != 0) {
         BrMatrix34PostRotateY(&context.matrix, pAngle_y);
     }
@@ -1018,69 +948,39 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, b
     if (pAngle_z != 0) {
         BrMatrix34PostRotateZ(&context.matrix, pAngle_z);
     }
-    BrMatrix34PostTranslate(&context.matrix, pArg6->v[0], pArg6->v[1], pArg6->v[2]);
+    BrMatrix34PostTranslate(&context.matrix, pPivot->v[0], pPivot->v[1], pPivot->v[2]);
 
-    BrActorToBounds((br_bounds*)pArg8, pActor);
-    pBounds = pArg8;
-    pBounds[0x11] = pBounds[3];
-    pBounds[0x12] = pBounds[4];
-    pBounds[0x13] = pArg6->v[2];
-    pBounds[0x14] = pBounds[3];
-    pBounds[0x15] = pBounds[1];
-    pBounds[0x16] = pArg6->v[2];
-    pBounds[0x17] = pBounds[0];
-    pBounds[0x18] = pBounds[4];
-    pBounds[0x19] = pArg6->v[2];
-    pBounds[0x1a] = pBounds[0];
-    pBounds[0x1b] = pBounds[1];
-    pBounds[0x1c] = pArg6->v[2];
-    pBounds[9] = pBounds[0];
-    pBounds[10] = pBounds[1];
-    pBounds[0xb] = pArg7;
-    pBounds[0xc] = pBounds[0x11] - pBounds[0];
-    pBounds[0xd] = pBounds[0x12] - pBounds[1];
-    pBounds[0xe] = pBounds[0x13] - pArg7;
+    BrActorToBounds((br_bounds*)&pBend->bounds, pActor);
+    BrVector3Set(&pBend->factor_xy, pBend->bounds.max.v[0], pBend->bounds.max.v[1], pPivot->v[2]);
+    BrVector3Set(&pBend->factor_x, pBend->bounds.max.v[0], pBend->bounds.min.v[1], pPivot->v[2]);
+    BrVector3Set(&pBend->factor_y, pBend->bounds.min.v[0], pBend->bounds.max.v[1], pPivot->v[2]);
+    BrVector3Set(&pBend->factor, pBend->bounds.min.v[0], pBend->bounds.min.v[1], pPivot->v[2]);
+    BrVector3Set(&pBend->corner, pBend->bounds.min.v[0], pBend->bounds.min.v[1], pCorner_z);
+    BrVector3Set(&pBend->size, pBend->bounds.max.v[0] - pBend->bounds.min.v[0], pBend->bounds.max.v[1] - pBend->bounds.min.v[1], pPivot->v[2] - pCorner_z);
 
-    BrMatrix34ApplyP(&transformed, (br_vector3*)&pBounds[0x11], &context.matrix);
-    pBounds[0x11] = transformed.v[0] - pBounds[0x11];
-    pBounds[0x12] = transformed.v[1] - pBounds[0x12];
-    pBounds[0x13] = transformed.v[2] - pBounds[0x13];
-    BrMatrix34ApplyP(&transformed, (br_vector3*)&pBounds[0x14], &context.matrix);
-    pBounds[0x14] = transformed.v[0] - pBounds[0x14];
-    pBounds[0x15] = transformed.v[1] - pBounds[0x15];
-    pBounds[0x16] = transformed.v[2] - pBounds[0x16];
-    BrMatrix34ApplyP(&transformed, (br_vector3*)&pBounds[0x17], &context.matrix);
-    pBounds[0x17] = transformed.v[0] - pBounds[0x17];
-    pBounds[0x18] = transformed.v[1] - pBounds[0x18];
-    pBounds[0x19] = transformed.v[2] - pBounds[0x19];
-    BrMatrix34ApplyP(&transformed, (br_vector3*)&pBounds[0x1a], &context.matrix);
-    pBounds[0x1a] = transformed.v[0] - pBounds[0x1a];
-    pBounds[0x1b] = transformed.v[1] - pBounds[0x1b];
-    pBounds[0x1c] = transformed.v[2] - pBounds[0x1c];
-
-    pBounds[0x11] = ((pBounds[0x11] - pBounds[0x14]) - pBounds[0x17]) + pBounds[0x1a];
-    pBounds[0x12] = ((pBounds[0x12] - pBounds[0x15]) - pBounds[0x18]) + pBounds[0x1b];
-    pBounds[0x13] = ((pBounds[0x13] - pBounds[0x16]) - pBounds[0x19]) + pBounds[0x1c];
-    pBounds[0x14] -= pBounds[0x1a];
-    pBounds[0x15] -= pBounds[0x1b];
-    pBounds[0x16] -= pBounds[0x1c];
-    pBounds[0x17] -= pBounds[0x1a];
-    pBounds[0x18] -= pBounds[0x1b];
-    pBounds[0x19] -= pBounds[0x1c];
-    *(int*)&pBounds[0x1d] = pArg6->v[2] < pArg7;
-    pBounds[6] = pArg6->v[0];
-    pBounds[7] = pArg6->v[1];
-    pBounds[8] = pArg6->v[2];
+    /* How far the four corners at the pivot move, as a bilinear function of the position between them */
+    factor = &pBend->factor_xy;
+    for (i = 0; i < 4; i++) {
+        BrMatrix34ApplyP(&transformed, &factor[i], &context.matrix);
+        BrVector3Sub(&factor[i], &transformed, &factor[i]);
+    }
+    for (i = 0; i < 3; i++) {
+        pBend->factor_xy.v[i] = pBend->factor_xy.v[i] - pBend->factor_x.v[i] - pBend->factor_y.v[i] + pBend->factor.v[i];
+        pBend->factor_x.v[i] -= pBend->factor.v[i];
+        pBend->factor_y.v[i] -= pBend->factor.v[i];
+    }
+    pBend->pivot_before_corner = pPivot->v[2] < pCorner_z;
+    BrVector3Copy(&pBend->pivot, pPivot);
 
     gCrush_vertex_compression_index = 0;
     context.car = pCar;
-    context.bounds = pBounds;
+    context.bend = pBend;
     ARStartPipingSession(ePipe_model_mash);
     DRActorEnumRecurseWithTranslation(pActor, NULL, (tDRActorEnumRecurseWithTranslation_cbfn*)FUN_004358a0, &context.car);
     AREndPipingSession();
-    *(br_angle*)((tU8*)pBounds + 0x3c) = pAngle_x;
-    *(br_angle*)((tU8*)pBounds + 0x3e) = pAngle_y;
-    *(br_angle*)((tU8*)pBounds + 0x40) = pAngle_z;
+    pBend->angle_x = pAngle_x;
+    pBend->angle_y = pAngle_y;
+    pBend->angle_z = pAngle_z;
 #else
     __asm {
             sub esp, 0x4c
@@ -6816,7 +6716,7 @@ void C2_HOOK_FASTCALL InitModelMasterCrushData(tCar_spec* pCar_spec) {
     tCar_crush_spec* car_crush;
 
     C2_HOOK_BUG_ON(sizeof(tCar_crush_vertex_data) != 0x6);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, field_0x1cc, 0x1cc);
+    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, bend.vertices, 0x1cc);
 
     car_crush = pCar_spec->car_crush_spec;
     if (car_crush != NULL) {
@@ -6825,7 +6725,7 @@ void C2_HOOK_FASTCALL InitModelMasterCrushData(tCar_spec* pCar_spec) {
         data.bens_z_min = car_crush->bend_z_min;
         data.bens_z_max = car_crush->bend_z_max;
         DRActorEnumRecurse(pCar_spec->car_model_actor, AccumulateSquashVertices, &data);
-        car_crush->field_0x1cc = BrMemAllocate(data.count_vertices * sizeof(tCar_crush_vertex_data), kMem_crush_data);
+        car_crush->bend.vertices = BrMemAllocate(data.count_vertices * sizeof(tCompressed_vector3), kMem_crush_data);
         BrMatrix34Copy(&car_crush->model_actor->t.t.mat ,&pCar_spec->car_model_actor->t.t.mat);
     }
 }
@@ -8860,53 +8760,34 @@ void C2_HOOK_FASTCALL InitNetworkShapesStuff(tCar_crush_spec* pCar_crush) {
 }
 
 // FUNCTION: CARMA2_HW 0x00434f60
-void C2_NAKED C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, void* pArg2) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, tCar_bend_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tU8* curve;
-    int mode;
-    float z_delta;
-    float x_norm;
-    float y_norm;
-    float z_norm;
-    float cross_norm;
-    float x_correction;
-    float y_correction;
-    float z_correction;
+    const tCar_bend* bend;
     br_vector3 transformed;
+    float x;
+    float y;
+    float z;
+    float xy;
 
-    curve = *(tU8**)((tU8*)pArg2 + 0x34);
-    mode = *(int*)(curve + 0x74);
-    z_delta = pVec->v[2] - *(float*)(curve + 0x20);
-    if ((mode != 0 && z_delta <= gCrushZero) || (mode == 0 && z_delta >= gCrushZero)) {
-        BrMatrix34ApplyP(&transformed, pVec, (br_matrix34*)((tU8*)pArg2 + 4));
-        pVec->v[0] = transformed.v[0];
-        pVec->v[1] = transformed.v[1];
-        pVec->v[2] = transformed.v[2];
+    bend = pContext->bend;
+    z = pVec->v[2] - bend->pivot.v[2];
+    if (bend->pivot_before_corner ? z <= 0.f : z >= 0.f) {
+        /* Turned as a whole */
+        BrMatrix34ApplyP(&transformed, pVec, &pContext->matrix);
+        BrVector3Copy(pVec, &transformed);
         return;
     }
-    z_delta = pVec->v[2] - *(float*)(curve + 0x2c);
-    if (!((mode != 0 && z_delta <= gCrushZero) || (mode == 0 && z_delta >= gCrushZero))) {
-        return;
+    z = pVec->v[2] - bend->corner.v[2];
+    if (bend->pivot_before_corner ? z <= 0.f : z >= 0.f) {
+        /* Distorted between the pivot and the corner */
+        x = (pVec->v[0] - bend->corner.v[0]) / bend->size.v[0];
+        y = (pVec->v[1] - bend->corner.v[1]) / bend->size.v[1];
+        z /= bend->size.v[2];
+        xy = y * x;
+        pVec->v[0] += (bend->factor_xy.v[0] * xy + bend->factor_x.v[0] * x + bend->factor_y.v[0] * y + bend->factor.v[0]) * z;
+        pVec->v[1] += (bend->factor_xy.v[1] * xy + bend->factor_x.v[1] * x + bend->factor_y.v[1] * y + bend->factor.v[1]) * z;
+        pVec->v[2] += (bend->factor_xy.v[2] * xy + bend->factor_x.v[2] * x + bend->factor_y.v[2] * y + bend->factor.v[2]) * z;
     }
-    x_norm = (pVec->v[0] - *(float*)(curve + 0x24)) / *(float*)(curve + 0x30);
-    y_norm = (pVec->v[1] - *(float*)(curve + 0x28)) / *(float*)(curve + 0x34);
-    z_norm = z_delta / *(float*)(curve + 0x38);
-    cross_norm = y_norm * x_norm;
-    x_correction = *(float*)(curve + 0x44) * cross_norm;
-    x_correction += *(float*)(curve + 0x50) * x_norm;
-    x_correction += *(float*)(curve + 0x5c) * y_norm;
-    x_correction += *(float*)(curve + 0x68);
-    y_correction = *(float*)(curve + 0x48) * cross_norm;
-    y_correction += *(float*)(curve + 0x54) * x_norm;
-    y_correction += *(float*)(curve + 0x60) * y_norm;
-    y_correction += *(float*)(curve + 0x6c);
-    z_correction = *(float*)(curve + 0x4c) * cross_norm;
-    z_correction += *(float*)(curve + 0x58) * x_norm;
-    z_correction += *(float*)(curve + 0x64) * y_norm;
-    z_correction += *(float*)(curve + 0x70);
-    pVec->v[0] += x_correction * z_norm;
-    pVec->v[1] += y_correction * z_norm;
-    pVec->v[2] += z_correction * z_norm;
 #else
     __asm {
             sub esp, 0x18
@@ -11869,7 +11750,7 @@ void C2_HOOK_FASTCALL FUN_0043b250(tCar_spec* pCar, tPhysics_object* pObject) {
 #pragma auto_inline(off)
 
 // FUNCTION: CARMA2_HW 0x004358a0
-int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, int pArg2, tCar_spec** ppCar) {
+int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, const br_vector3* pOffset, tCar_spec** ppCar) {
     tUser_crush_data* user_crush_data;
     br_actor** piVar2;
     int i;
@@ -11896,7 +11777,7 @@ int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, int pArg2, tCar_spec** 
             i = 0;
             if (0 < (*ppCar)->count_detail_levels) {
                 do {
-                    FUN_00435960(((void**)user_crush_data)[i], (const br_vector3*)pArg2, ppCar, pActor);
+                    FUN_00435960(((void**)user_crush_data)[i], pOffset, (tCar_bend_context*)ppCar, pActor);
                     i++;
                 } while (i < (*ppCar)->count_detail_levels);
             }
@@ -11907,124 +11788,83 @@ int C2_HOOK_FAKE_THISCALL FUN_004358a0(br_actor* pActor, int pArg2, tCar_spec** 
 }
 
 // FUNCTION: CARMA2_HW 0x00435960
-void C2_NAKED C2_HOOK_FASTCALL FUN_00435960(br_model* pModel, const br_vector3* pOffset, tCar_spec** ppCar, br_actor* pActor) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_00435960(br_model* pModel, const br_vector3* pOffset, tCar_bend_context* pContext, br_actor* pActor) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tUser_detail_level_model* model_user_data;
-    tModel_detail_vertex_data* original_vertices;
-    tU8* curve;
-    tU16 vertex_index;
+    tUser_detail_level_model* user;
+    tModel_detail_vertex_data* detail;
+    const tCar_bend* bend;
+    br_vertex* vertex;
+    br_vector3 mash[1024];
+    br_vector3 position;
+    br_vector3 transformed;
+    br_vector3 delta;
+    float x;
+    float y;
+    float z;
+    float xy;
     int changed;
-    float work[3074];
-    float* mash;
+    int i;
 
-    (void)pActor;
     if (pModel == NULL || pModel->user == NULL) {
         return;
     }
-    model_user_data = pModel->user;
-    original_vertices = model_user_data->field_0x4;
-    if (original_vertices == NULL) {
+    user = pModel->user;
+    detail = user->field_0x4;
+    if (detail == NULL) {
         return;
     }
-    if (pModel->nvertices > 0x400) {
+    if (pModel->nvertices > CARPOCALYPSE2_ASIZE(mash)) {
         PDFatalError("Alas, there's a lot of vertices on that model.");
     }
 
-    curve = *(tU8**)((tU8*)ppCar + 0x34);
-    *(tU16*)model_user_data->field_0x8 = gCrush_vertex_compression_index;
-    mash = work + 2;
+    bend = pContext->bend;
+    *(tU16*)user->field_0x8 = gCrush_vertex_compression_index;
     changed = 0;
-    for (vertex_index = 0; vertex_index < pModel->nvertices; vertex_index++) {
-        br_vertex* vertex;
-        br_vector3 position;
-        br_vector3 transformed;
-        tU8* vertex_flags;
-        int mode;
-        float z_delta;
-
-        vertex = &pModel->vertices[vertex_index];
-        position.v[0] = vertex->p.v[0] + pOffset->v[0];
-        position.v[1] = vertex->p.v[1] + pOffset->v[1];
-        position.v[2] = vertex->p.v[2] + pOffset->v[2];
-        mode = *(int*)(curve + 0x74);
-        z_delta = position.v[2] - *(float*)(curve + 0x20);
-        vertex_flags = (tU8*)original_vertices + vertex_index * 10 + 6;
-        if ((mode != 0 && z_delta <= gCrushZero) || (mode == 0 && z_delta >= gCrushZero)) {
-            BrMatrix34ApplyP(&transformed, &position, (br_matrix34*)((tU8*)ppCar + 4));
-            mash[vertex_index * 3] = -vertex->p.v[0];
-            mash[vertex_index * 3 + 1] = -vertex->p.v[1];
-            mash[vertex_index * 3 + 2] = -vertex->p.v[2];
-            vertex->p.v[0] = transformed.v[0] - pOffset->v[0];
-            vertex->p.v[1] = transformed.v[1] - pOffset->v[1];
-            vertex->p.v[2] = transformed.v[2] - pOffset->v[2];
-            mash[vertex_index * 3] += vertex->p.v[0];
-            mash[vertex_index * 3 + 1] += vertex->p.v[1];
-            mash[vertex_index * 3 + 2] += vertex->p.v[2];
-            *vertex_flags |= 0x18;
+    for (i = 0; i < pModel->nvertices; i++) {
+        vertex = &pModel->vertices[i];
+        BrVector3Add(&position, &vertex->p, pOffset);
+        z = position.v[2] - bend->pivot.v[2];
+        if (bend->pivot_before_corner ? z <= 0.f : z >= 0.f) {
+            /* Turned as a whole */
+            BrMatrix34ApplyP(&transformed, &position, &pContext->matrix);
+            BrVector3Negate(&mash[i], &vertex->p);
+            BrVector3Sub(&vertex->p, &transformed, pOffset);
+            BrVector3Accumulate(&mash[i], &vertex->p);
+            detail[i].flags |= 0x18;
+            changed = 1;
+            continue;
+        }
+        z = position.v[2] - bend->corner.v[2];
+        if (bend->pivot_before_corner ? z <= 0.f : z >= 0.f) {
+            /* Distorted between the pivot and the corner. Keep where it was for the way back. */
+            detail[i].flags = (detail[i].flags & ~0x10) | 0x8;
+            CompressVector3(&bend->vertices[(tU16)gCrush_vertex_compression_index], &position, -10.f, 10.f);
+            gCrush_vertex_compression_index++;
+            x = (position.v[0] - bend->corner.v[0]) / bend->size.v[0];
+            y = (position.v[1] - bend->corner.v[1]) / bend->size.v[1];
+            z /= bend->size.v[2];
+            xy = y * x;
+            delta.v[0] = (bend->factor_xy.v[0] * xy + bend->factor_x.v[0] * x + bend->factor_y.v[0] * y + bend->factor.v[0]) * z;
+            delta.v[1] = (bend->factor_xy.v[1] * xy + bend->factor_x.v[1] * x + bend->factor_y.v[1] * y + bend->factor.v[1]) * z;
+            delta.v[2] = (bend->factor_xy.v[2] * xy + bend->factor_x.v[2] * x + bend->factor_y.v[2] * y + bend->factor.v[2]) * z;
+            BrVector3Copy(&mash[i], &delta);
+            BrVector3Accumulate(&position, &delta);
+            BrVector3Sub(&vertex->p, &position, pOffset);
             changed = 1;
         } else {
-            float x_delta;
-            float y_delta;
-
-            x_delta = position.v[0] - *(float*)(curve + 0x24);
-            y_delta = position.v[1] - *(float*)(curve + 0x28);
-            z_delta = position.v[2] - *(float*)(curve + 0x2c);
-            if ((mode != 0 && z_delta <= gCrushZero) || (mode == 0 && z_delta >= gCrushZero)) {
-                float x_norm;
-                float y_norm;
-                float z_norm;
-                float cross_norm;
-                float x_correction;
-                float y_correction;
-                float z_correction;
-                tCompressed_vector3* compressed_position;
-                int compression_index;
-
-                *vertex_flags = (*vertex_flags & 0xef) | 8;
-                compression_index = gCrush_vertex_compression_index;
-                compressed_position = *(tCompressed_vector3**)(curve + 0x78) + (compression_index & 0xffff);
-                CompressVector3(compressed_position, &position, -10.f, 10.f);
-                gCrush_vertex_compression_index++;
-                x_norm = x_delta / *(float*)(curve + 0x30);
-                y_norm = y_delta / *(float*)(curve + 0x34);
-                z_norm = z_delta / *(float*)(curve + 0x38);
-                cross_norm = y_norm * x_norm;
-                x_correction = *(float*)(curve + 0x44) * cross_norm;
-                x_correction += *(float*)(curve + 0x50) * x_norm;
-                x_correction += *(float*)(curve + 0x5c) * y_norm;
-                x_correction += *(float*)(curve + 0x68);
-                y_correction = *(float*)(curve + 0x48) * cross_norm;
-                y_correction += *(float*)(curve + 0x54) * x_norm;
-                y_correction += *(float*)(curve + 0x60) * y_norm;
-                y_correction += *(float*)(curve + 0x6c);
-                z_correction = *(float*)(curve + 0x4c) * cross_norm;
-                z_correction += *(float*)(curve + 0x58) * x_norm;
-                z_correction += *(float*)(curve + 0x64) * y_norm;
-                z_correction += *(float*)(curve + 0x70);
-                mash[vertex_index * 3] = x_correction * z_norm;
-                mash[vertex_index * 3 + 1] = y_correction * z_norm;
-                mash[vertex_index * 3 + 2] = z_correction * z_norm;
-                vertex->p.v[0] = (position.v[0] + x_correction * z_norm) - pOffset->v[0];
-                vertex->p.v[1] = (position.v[1] + y_correction * z_norm) - pOffset->v[1];
-                vertex->p.v[2] = (position.v[2] + z_correction * z_norm) - pOffset->v[2];
-                changed = 1;
-            } else {
-                mash[vertex_index * 3] = 0.f;
-                mash[vertex_index * 3 + 1] = 0.f;
-                mash[vertex_index * 3 + 2] = 0.f;
-                *vertex_flags &= 0xf7;
-            }
+            BrVector3Set(&mash[i], 0.f, 0.f, 0.f);
+            detail[i].flags &= ~0x8;
         }
     }
 
     if (changed) {
-        if ((pModel->flags & BR_MODF_CUSTOM) == 0 || pModel->user == NULL) {
+        if ((pModel->flags & BR_MODF_CUSTOM) != 0 && pModel->user != NULL) {
+            *(tU32*)pModel->user = 1;
+        } else {
             pModel->custom = JitModelUpdate;
             pModel->flags |= BR_MODF_CUSTOM;
-        } else {
-            *(tU32*)pModel->user = 1;
         }
-        AddModelMashToPipingSession(pModel, (br_vector3*)mash);
+        AddModelMashToPipingSession(pModel, mash);
     }
 #else
     __asm {
@@ -12442,7 +12282,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00435fa0(tCar_spec* pCar) {
         }
         pPanel_id++;
     } while (pPanel_id < &gCrush_panel_ids[CARPOCALYPSE2_ASIZE(gCrush_panel_ids)]);
-    if (found && (pDetached = DetachBit(pCar, pModel_actor, NULL)) != NULL) {
+    if (found && (pDetached = DetachBit(pCar, pCar->car_model_actor, NULL)) != NULL) {
         BrMatrix34ApplyP(&world_position, (br_vector3*)(*(tU8**)((tU8*)pCar + 8) + 0x14),
             (br_matrix34*)(*(tU8**)(*(tU8**)((tU8*)pCar + 8)) + 0x2c));
         BrMatrix34ApplyP(&detached_position, (br_vector3*)((tU8*)pDetached + 0x14),
@@ -30140,121 +29980,83 @@ void C2_HOOK_FASTCALL SetSmokeLastDamageLevel(tCar_spec* pCar) {
 }
 
 // FUNCTION: CARMA2_HW 0x0043a5b0
-void C2_NAKED C2_HOOK_FASTCALL FUN_0043a5b0(void* pElement, void* pArg2, void* pArg3) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_0043a5b0(br_model* pModel, const br_vector3* pOffset, tCrushNetworkTransformContext* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_model* pModel = (br_model*)pElement;
-    br_vector3* pOffset = (br_vector3*)pArg2;
-    tU8* pFrame = (tU8*)pArg3;
-    tU8* pLattice;
-    tCompressed_vector3* pCompressed;
-    tModel_detail_vertex_data* pDetail;
-    int vector_index;
-    int dirty = 0;
+    tUser_detail_level_model* user;
+    tModel_detail_vertex_data* detail;
+    const tCar_bend* bend;
+    const br_vector3* factor;
+    br_vertex* vertex;
+    br_vector3 mash[1024];
+    br_vector3 position;
+    br_vector3 transformed;
+    br_vector3 rest;
+    float x;
+    float y;
+    float z;
+    float xy;
+    float old_delta;
+    float new_delta;
+    int index;
+    int changed;
     int i;
-    float mash[1024 * 3];
+    int j;
 
     if (pModel == NULL || pModel->user == NULL) {
         return;
     }
-    pDetail = ((tUser_detail_level_model*)pModel->user)->field_0x4;
-    if (pDetail == NULL) {
+    user = pModel->user;
+    detail = user->field_0x4;
+    if (detail == NULL) {
         return;
     }
-    if (pModel->nvertices > 0x400) {
+    if (pModel->nvertices > CARPOCALYPSE2_ASIZE(mash)) {
         PDFatalError("My Lord! There's a lot of vertices on that model.");
     }
-    pLattice = *(tU8**)(pFrame + 0x60);
-    vector_index = *(tU16*)((tU8*)pModel->user + 8);
-    pCompressed = *(tCompressed_vector3**)(pLattice + 0x78);
 
+    bend = pContext->bend;
+    factor = pContext->factors;
+    index = *(tU16*)user->field_0x8;
+    changed = 0;
     for (i = 0; i < pModel->nvertices; i++) {
-        tU8 flags = pDetail[i].flags;
-        br_vector3* pVert = &pModel->vertices[i].p;
-
-        if ((flags & 0x8) == 0) {
-            mash[i * 3 + 0] = 0.f;
-            mash[i * 3 + 1] = 0.f;
-            mash[i * 3 + 2] = 0.f;
+        vertex = &pModel->vertices[i];
+        if (!(detail[i].flags & 0x8)) {
+            BrVector3Set(&mash[i], 0.f, 0.f, 0.f);
             continue;
         }
-        dirty = 1;
-        if ((flags & 0x10) == 0) {
-            br_vector3 e;
-            float s;
-            float t;
-            float u;
-            float st;
-            float oldx;
-            float oldy;
-            float oldz;
-            float dx;
-            float dy;
-            float dz;
-            float nx;
-            float ny;
-            float nz;
-            float fx;
-            float fy;
-            float fz;
-
-            ExpandVector3(&e, &pCompressed[vector_index], -10.f, 10.f);
-            vector_index++;
-            s = (e.v[0] - *(float*)(pLattice + 0x24)) / *(float*)(pLattice + 0x30);
-            t = (e.v[1] - *(float*)(pLattice + 0x28)) / *(float*)(pLattice + 0x34);
-            u = (e.v[2] - *(float*)(pLattice + 0x2c)) / *(float*)(pLattice + 0x38);
-            st = s * t;
-            oldx = pVert->v[0];
-            oldy = pVert->v[1];
-            oldz = pVert->v[2];
-            mash[i * 3 + 0] = -oldx;
-            mash[i * 3 + 1] = -oldy;
-            mash[i * 3 + 2] = -oldz;
-            dx = e.v[0] - pOffset->v[0];
-            dy = e.v[1] - pOffset->v[1];
-            dz = e.v[2] - pOffset->v[2];
-            nx = dx + (*(float*)(pFrame + 0x54) + *(float*)(pFrame + 0x48) * t + *(float*)(pFrame + 0x3c) * s + *(float*)(pFrame + 0x30) * st) * u;
-            pVert->v[0] = nx;
-            ny = dy + (*(float*)(pFrame + 0x58) + *(float*)(pFrame + 0x4c) * t + *(float*)(pFrame + 0x40) * s + *(float*)(pFrame + 0x34) * st) * u;
-            pVert->v[1] = ny;
-            fx = ((oldx - dx) - (*(float*)(pLattice + 0x68) + *(float*)(pLattice + 0x5c) * t + *(float*)(pLattice + 0x50) * s + *(float*)(pLattice + 0x44) * st) * u) + pVert->v[0];
-            nz = dz + (*(float*)(pFrame + 0x5c) + *(float*)(pFrame + 0x50) * t + *(float*)(pFrame + 0x44) * s + *(float*)(pFrame + 0x38) * st) * u;
-            pVert->v[2] = nz;
-            pVert->v[0] = fx;
-            fy = ((oldy - dy) - (*(float*)(pLattice + 0x6c) + *(float*)(pLattice + 0x60) * t + *(float*)(pLattice + 0x54) * s + *(float*)(pLattice + 0x48) * st) * u) + pVert->v[1];
-            fz = ((oldz - dz) - (*(float*)(pLattice + 0x70) + *(float*)(pLattice + 0x64) * t + *(float*)(pLattice + 0x58) * s + *(float*)(pLattice + 0x4c) * st) * u) + pVert->v[2];
-            pVert->v[1] = fy;
-            pVert->v[2] = fz;
-            mash[i * 3 + 0] = fx + mash[i * 3 + 0];
-            mash[i * 3 + 1] = mash[i * 3 + 1] + fy;
-            mash[i * 3 + 2] = mash[i * 3 + 2] + fz;
+        BrVector3Negate(&mash[i], &vertex->p);
+        if (detail[i].flags & 0x10) {
+            /* Turned as a whole */
+            BrVector3Add(&position, &vertex->p, pOffset);
+            BrMatrix34ApplyP(&transformed, &position, &pContext->matrix);
+            BrVector3Sub(&vertex->p, &transformed, pOffset);
         } else {
-            br_vector3 b;
-            br_vector3 out;
-
-            mash[i * 3 + 0] = -pVert->v[0];
-            mash[i * 3 + 1] = -pVert->v[1];
-            mash[i * 3 + 2] = -pVert->v[2];
-            b.v[0] = pVert->v[0] + pOffset->v[0];
-            b.v[1] = pVert->v[1] + pOffset->v[1];
-            b.v[2] = pVert->v[2] + pOffset->v[2];
-            BrMatrix34ApplyP(&out, &b, (br_matrix34*)pFrame);
-            pVert->v[0] = out.v[0] - pOffset->v[0];
-            pVert->v[1] = out.v[1] - pOffset->v[1];
-            pVert->v[2] = out.v[2] - pOffset->v[2];
-            mash[i * 3 + 0] = mash[i * 3 + 0] + pVert->v[0];
-            mash[i * 3 + 1] = mash[i * 3 + 1] + pVert->v[1];
-            mash[i * 3 + 2] = mash[i * 3 + 2] + pVert->v[2];
+            /* Replace the old distortion with the new one, but keep all other damage */
+            ExpandVector3(&position, &bend->vertices[(tU16)index], -10.f, 10.f);
+            index++;
+            x = (position.v[0] - bend->corner.v[0]) / bend->size.v[0];
+            y = (position.v[1] - bend->corner.v[1]) / bend->size.v[1];
+            z = (position.v[2] - bend->corner.v[2]) / bend->size.v[2];
+            xy = x * y;
+            BrVector3Sub(&rest, &position, pOffset);
+            for (j = 0; j < 3; j++) {
+                new_delta = (factor[0].v[j] * xy + factor[1].v[j] * x + factor[2].v[j] * y + factor[3].v[j]) * z;
+                old_delta = (bend->factor_xy.v[j] * xy + bend->factor_x.v[j] * x + bend->factor_y.v[j] * y + bend->factor.v[j]) * z;
+                vertex->p.v[j] = ((vertex->p.v[j] - rest.v[j]) - old_delta) + (rest.v[j] + new_delta);
+            }
         }
+        BrVector3Accumulate(&mash[i], &vertex->p);
+        changed = 1;
     }
 
-    if (dirty) {
-        if ((pModel->flags & BR_MODF_CUSTOM) == 0 || pModel->user == NULL) {
+    if (changed) {
+        if ((pModel->flags & BR_MODF_CUSTOM) != 0 && pModel->user != NULL) {
+            *(tU32*)pModel->user = 1;
+        } else {
             pModel->custom = JitModelUpdate;
             pModel->flags |= BR_MODF_CUSTOM;
-        } else {
-            *(tU32*)pModel->user = 1;
         }
-        AddModelMashToPipingSession(pModel, (br_vector3*)mash);
+        AddModelMashToPipingSession(pModel, mash);
     }
 #else
     __asm {
@@ -30669,25 +30471,15 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0043a5b0(void* pElement, void* pArg2, void* p
 }
 
 // FUNCTION: CARMA2_HW 0x0043a560
-int C2_NAKED C2_HOOK_FASTCALL FUN_0043a560(void* pThis, void* pArg2, void* pArg3) {
+int C2_NAKED C2_HOOK_FASTCALL FUN_0043a560(br_actor* pActor, const br_vector3* pOffset, tCrushNetworkTransformContext* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tUser_crush_data* user;
     int i;
-    int count;
-    int** elem;
 
-    elem = *(int***)((tU8*)pThis + 0x60);
-    if (elem == NULL) {
-        return 0;
-    }
-    if ((int)elem[2] != 0) {
-        i = 0;
-        if (0 < *(int*)(*(int*)((tU8*)pArg3 + 0x64) + 0xe14)) {
-            do {
-                FUN_0043a5b0(*elem, pArg2, pArg3);
-                i++;
-                elem++;
-                count = *(int*)(*(int*)((tU8*)pArg3 + 0x64) + 0xe14);
-            } while (i < count);
+    user = pActor->user;
+    if (user != NULL && user->crush_data != NULL) {
+        for (i = 0; i < pContext->car->count_detail_levels; i++) {
+            FUN_0043a5b0(user->models[i], pOffset, pContext);
         }
     }
     return 0;
@@ -31505,93 +31297,66 @@ int C2_NAKED C2_HOOK_FASTCALL SelectCrushNetwork(undefined4* pField, tPhysics_ob
 }
 
 // FUNCTION: CARMA2_HW 0x0043a150
-void C2_NAKED C2_HOOK_FASTCALL FUN_0043a150(br_actor* pActor, float* pCrush_data, short pAngle_x, short pAngle_y, short pAngle_z, tCar_spec* pCar) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_0043a150(br_actor* pActor, tCar_bend* pBend, short pAngle_x, short pAngle_y, short pAngle_z, tCar_spec* pCar) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_vector3 local_74;
-    tCrushNetworkTransformContext local_68;
-    *(short*)((tU8*)pCrush_data + 0x3c) += pAngle_x;
-    *(short*)((tU8*)pCrush_data + 0x3e) += pAngle_y;
-    *(short*)((tU8*)pCrush_data + 0x40) += pAngle_z;
-    local_68.crush_data = pCrush_data;
-    local_68.car = pCar;
-    BrMatrix34Translate(&local_68.matrix, -pCrush_data[6], -pCrush_data[7], -pCrush_data[8]);
-    if (*(short*)((tU8*)pCrush_data + 0x3e) != 0) {
-        BrMatrix34PostRotateY(&local_68.matrix, *(short*)((tU8*)pCrush_data + 0x3e));
-    }
-    if (*(short*)((tU8*)pCrush_data + 0x3c) != 0) {
-        BrMatrix34PostRotateX(&local_68.matrix, *(short*)((tU8*)pCrush_data + 0x3c));
-    }
-    if (*(short*)((tU8*)pCrush_data + 0x40) != 0) {
-        BrMatrix34PostRotateZ(&local_68.matrix, *(short*)((tU8*)pCrush_data + 0x40));
-    }
-    BrMatrix34PostTranslate(&local_68.matrix, pCrush_data[6], pCrush_data[7], pCrush_data[8]);
+    tCrushNetworkTransformContext context;
+    br_vector3 transformed;
+    br_vector3* factor;
+    int i;
 
-    local_68.corner_0_x = pCrush_data[3];
-    local_68.corner_0_y = pCrush_data[4];
-    local_68.corner_0_z = pCrush_data[8];
-    local_68.corner_1_x = pCrush_data[3];
-    local_68.corner_1_y = pCrush_data[1];
-    local_68.corner_1_z = pCrush_data[8];
-    local_68.corner_2_x = pCrush_data[0];
-    local_68.corner_2_y = pCrush_data[4];
-    local_68.corner_2_z = pCrush_data[8];
-    local_68.corner_3_x = pCrush_data[0];
-    local_68.corner_3_y = pCrush_data[1];
-    local_68.corner_3_z = pCrush_data[8];
-    BrMatrix34ApplyP(&local_74, (br_vector3*)&local_68.corner_0_x, &local_68.matrix);
-    local_68.corner_0_x = local_74.v[0] - local_68.corner_0_x;
-    local_68.corner_0_y = local_74.v[1] - local_68.corner_0_y;
-    local_68.corner_0_z = local_74.v[2] - local_68.corner_0_z;
-    BrMatrix34ApplyP(&local_74, (br_vector3*)&local_68.corner_1_x, &local_68.matrix);
-    local_68.corner_1_x = local_74.v[0] - local_68.corner_1_x;
-    local_68.corner_1_y = local_74.v[1] - local_68.corner_1_y;
-    local_68.corner_1_z = local_74.v[2] - local_68.corner_1_z;
-    BrMatrix34ApplyP(&local_74, (br_vector3*)&local_68.corner_2_x, &local_68.matrix);
-    local_68.corner_2_x = local_74.v[0] - local_68.corner_2_x;
-    local_68.corner_2_y = local_74.v[1] - local_68.corner_2_y;
-    local_68.corner_2_z = local_74.v[2] - local_68.corner_2_z;
-    BrMatrix34ApplyP(&local_74, (br_vector3*)&local_68.corner_3_x, &local_68.matrix);
-    local_68.corner_3_x = local_74.v[0] - local_68.corner_3_x;
-    local_68.corner_3_y = local_74.v[1] - local_68.corner_3_y;
-    local_68.corner_3_z = local_74.v[2] - local_68.corner_3_z;
+    pBend->angle_x += pAngle_x;
+    pBend->angle_y += pAngle_y;
+    pBend->angle_z += pAngle_z;
+    context.bend = pBend;
+    context.car = pCar;
 
-    local_68.corner_0_x = ((local_68.corner_0_x - local_68.corner_1_x) - local_68.corner_2_x) + local_68.corner_3_x;
-    local_68.corner_0_y = ((local_68.corner_0_y - local_68.corner_1_y) - local_68.corner_2_y) + local_68.corner_3_y;
-    local_68.corner_0_z = ((local_68.corner_0_z - local_68.corner_1_z) - local_68.corner_2_z) + local_68.corner_3_z;
-    local_68.corner_1_x = local_68.corner_1_x - local_68.corner_3_x;
-    local_68.corner_1_y = local_68.corner_1_y - local_68.corner_3_y;
-    local_68.corner_1_z = local_68.corner_1_z - local_68.corner_3_z;
-    local_68.corner_2_x = local_68.corner_2_x - local_68.corner_3_x;
-    local_68.corner_2_y = local_68.corner_2_y - local_68.corner_3_y;
-    local_68.corner_2_z = local_68.corner_2_z - local_68.corner_3_z;
+    /* The factors of the new total bend, see FUN_00435550 */
+    BrMatrix34Translate(&context.matrix, -pBend->pivot.v[0], -pBend->pivot.v[1], -pBend->pivot.v[2]);
+    if (pBend->angle_y != 0) {
+        BrMatrix34PostRotateY(&context.matrix, pBend->angle_y);
+    }
+    if (pBend->angle_x != 0) {
+        BrMatrix34PostRotateX(&context.matrix, pBend->angle_x);
+    }
+    if (pBend->angle_z != 0) {
+        BrMatrix34PostRotateZ(&context.matrix, pBend->angle_z);
+    }
+    BrMatrix34PostTranslate(&context.matrix, pBend->pivot.v[0], pBend->pivot.v[1], pBend->pivot.v[2]);
+    factor = context.factors;
+    BrVector3Set(&factor[0], pBend->bounds.max.v[0], pBend->bounds.max.v[1], pBend->pivot.v[2]);
+    BrVector3Set(&factor[1], pBend->bounds.max.v[0], pBend->bounds.min.v[1], pBend->pivot.v[2]);
+    BrVector3Set(&factor[2], pBend->bounds.min.v[0], pBend->bounds.max.v[1], pBend->pivot.v[2]);
+    BrVector3Set(&factor[3], pBend->bounds.min.v[0], pBend->bounds.min.v[1], pBend->pivot.v[2]);
+    for (i = 0; i < 4; i++) {
+        BrMatrix34ApplyP(&transformed, &factor[i], &context.matrix);
+        BrVector3Sub(&factor[i], &transformed, &factor[i]);
+    }
+    for (i = 0; i < 3; i++) {
+        factor[0].v[i] = factor[0].v[i] - factor[1].v[i] - factor[2].v[i] + factor[3].v[i];
+        factor[1].v[i] -= factor[3].v[i];
+        factor[2].v[i] -= factor[3].v[i];
+    }
 
-    BrMatrix34Translate(&local_68.matrix, -pCrush_data[6], -pCrush_data[7], -pCrush_data[8]);
+    /* The parts that turn as a whole only need the difference */
+    BrMatrix34Translate(&context.matrix, -pBend->pivot.v[0], -pBend->pivot.v[1], -pBend->pivot.v[2]);
     if (pAngle_y != 0) {
-        BrMatrix34PostRotateY(&local_68.matrix, pAngle_y);
+        BrMatrix34PostRotateY(&context.matrix, pAngle_y);
     }
     if (pAngle_x != 0) {
-        BrMatrix34PostRotateX(&local_68.matrix, pAngle_x);
+        BrMatrix34PostRotateX(&context.matrix, pAngle_x);
     }
     if (pAngle_z != 0) {
-        BrMatrix34PostRotateZ(&local_68.matrix, pAngle_z);
+        BrMatrix34PostRotateZ(&context.matrix, pAngle_z);
     }
-    BrMatrix34PostTranslate(&local_68.matrix, pCrush_data[6], pCrush_data[7], pCrush_data[8]);
+    BrMatrix34PostTranslate(&context.matrix, pBend->pivot.v[0], pBend->pivot.v[1], pBend->pivot.v[2]);
     ARStartPipingSession(ePipe_model_mash);
-    DRActorEnumRecurseWithTranslation(pActor, NULL, (tDRActorEnumRecurseWithTranslation_cbfn*)FUN_0043a560, &local_68);
+    DRActorEnumRecurseWithTranslation(pActor, NULL, (tDRActorEnumRecurseWithTranslation_cbfn*)FUN_0043a560, &context);
     AREndPipingSession();
 
-    pCrush_data[0x11] = local_68.corner_0_x;
-    pCrush_data[0x12] = local_68.corner_0_y;
-    pCrush_data[0x13] = local_68.corner_0_z;
-    pCrush_data[0x14] = local_68.corner_1_x;
-    pCrush_data[0x15] = local_68.corner_1_y;
-    pCrush_data[0x16] = local_68.corner_1_z;
-    pCrush_data[0x17] = local_68.corner_2_x;
-    pCrush_data[0x18] = local_68.corner_2_y;
-    pCrush_data[0x19] = local_68.corner_2_z;
-    pCrush_data[0x1a] = local_68.corner_3_x;
-    pCrush_data[0x1b] = local_68.corner_3_y;
-    pCrush_data[0x1c] = local_68.corner_3_z;
+    BrVector3Copy(&pBend->factor_xy, &factor[0]);
+    BrVector3Copy(&pBend->factor_x, &factor[1]);
+    BrVector3Copy(&pBend->factor_y, &factor[2]);
+    BrVector3Copy(&pBend->factor, &factor[3]);
 #else
     __asm {
             sub esp, 0x78
@@ -31959,16 +31724,16 @@ float C2_NAKED C2_HOOK_FASTCALL DoCrushNetwork(tCar_spec* pCar, int pAmount, flo
     int delta_amount;
     int i;
     tCar_crush_spec* pCrush;
-    float* pCrush_data;
-    br_matrix34 matrix;
+    tCar_bend* bend;
+    tCar_bend_context context;
 
     pCrush = pCar->car_crush_spec;
-    pCrush_data = (float*)((tU8*)pCrush + 0x154);
+    bend = &pCrush->bend;
     delta_amount = pAmount * 8;
     amount = (tU16)delta_amount;
-    value_x = pCrush->field_0x190;
-    value_y = pCrush->field_0x192;
-    value_z = pCrush->field_0x194;
+    value_x = bend->angle_x;
+    value_y = bend->angle_y;
+    value_z = bend->angle_z;
 
     if (value_x < 0x3ffc) {
         if (value_x < amount) {
@@ -32016,29 +31781,31 @@ float C2_NAKED C2_HOOK_FASTCALL DoCrushNetwork(tCar_spec* pCar, int pAmount, flo
     delta_y_value = NormalizedAngle((tU16)delta_y);
     delta_z_value = NormalizedAngle((tU16)delta_z);
     *pOut = total + total;
-    FUN_0043a150(pCar->car_master_actor, pCrush_data, (short)delta_x, (short)delta_y, (short)delta_z, pCar);
+    FUN_0043a150(pCar->car_master_actor, bend, (short)delta_x, (short)delta_y, (short)delta_z, pCar);
 
-    BrMatrix34Translate(&matrix, -pCrush_data[6], -pCrush_data[7], -pCrush_data[8]);
-    if (pCrush->field_0x192 != 0) {
-        BrMatrix34PostRotateY(&matrix, pCrush->field_0x192);
+    context.car = pCar;
+    context.bend = bend;
+    BrMatrix34Translate(&context.matrix, -bend->pivot.v[0], -bend->pivot.v[1], -bend->pivot.v[2]);
+    if (bend->angle_y != 0) {
+        BrMatrix34PostRotateY(&context.matrix, bend->angle_y);
     }
-    if (pCrush->field_0x190 != 0) {
-        BrMatrix34PostRotateX(&matrix, pCrush->field_0x190);
+    if (bend->angle_x != 0) {
+        BrMatrix34PostRotateX(&context.matrix, bend->angle_x);
     }
-    if (pCrush->field_0x194 != 0) {
-        BrMatrix34PostRotateZ(&matrix, pCrush->field_0x194);
+    if (bend->angle_z != 0) {
+        BrMatrix34PostRotateZ(&context.matrix, bend->angle_z);
     }
-    BrMatrix34PostTranslate(&matrix, pCrush_data[6], pCrush_data[7], pCrush_data[8]);
+    BrMatrix34PostTranslate(&context.matrix, bend->pivot.v[0], bend->pivot.v[1], bend->pivot.v[2]);
 
     for (i = 0; i < pCrush->count_shapes; i++) {
-        FUN_0043aa20(&pCrush->field_0x4[i], &matrix);
+        FUN_0043aa20(&pCrush->field_0x4[i], &context);
     }
     pCrush->expand_bounding_box = 3;
-    FUN_0043aa80(pCar, &matrix);
+    FUN_0043aa80(pCar, &context);
     BrVector3Copy(&pCar->collision_info->cmpos, &pCrush->field_0x264);
-    FUN_00434f60(&pCar->collision_info->cmpos, &matrix);
+    FUN_00434f60(&pCar->collision_info->cmpos, &context);
 
-    if (pCrush->field_0x190 == 0 && pCrush->field_0x192 == 0 && pCrush->field_0x194 == 0) {
+    if (bend->angle_x == 0 && bend->angle_y == 0 && bend->angle_z == 0) {
         pCrush->field_0x144 = 0;
         for (i = 0; i < pCrush->count_shapes; i++) {
             CompletelyUnBendCollisionShape(&pCrush->field_0x4[i]);
@@ -32378,22 +32145,13 @@ float C2_NAKED C2_HOOK_FASTCALL DoCrushNetwork(tCar_spec* pCar, int pAmount, flo
 }
 
 // FUNCTION: CARMA2_HW 0x0043aa20
-void C2_NAKED C2_HOOK_FASTCALL FUN_0043aa20(void* pThis, void* pArg2) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_0043aa20(tCar_crush_shape_info* pShape, tCar_bend_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
     int i;
-    int offset;
 
-    i = 0;
-    if (0 < *(int*)((tU8*)pThis + 0xc)) {
-        offset = 0;
-        do {
-            *(int*)(*(int*)((tU8*)pThis + 0x18) + offset + 0x18) = *(int*)(*(int*)((tU8*)pThis + 0x18) + offset + 0x2c);
-            *(int*)(*(int*)((tU8*)pThis + 0x18) + offset + 0x1c) = *(int*)(*(int*)((tU8*)pThis + 0x18) + 0x30 + offset);
-            *(int*)(*(int*)((tU8*)pThis + 0x18) + offset + 0x20) = *(int*)(*(int*)((tU8*)pThis + 0x18) + 0x34 + offset);
-            FUN_00434f60((void*)(*(int*)((tU8*)pThis + 0x18) + offset + 0x18), pArg2);
-            i++;
-            offset += 0x38;
-        } while (i < *(int*)((tU8*)pThis + 0xc));
+    for (i = 0; i < pShape->count_points; i++) {
+        BrVector3Copy(&pShape->field_0x18[i].field_0x18, &pShape->field_0x18[i].field_0x2c);
+        FUN_00434f60(&pShape->field_0x18[i].field_0x18, pContext);
     }
 #else
     __asm {
@@ -32480,13 +32238,13 @@ void C2_NAKED C2_HOOK_FASTCALL WeldCarByNetwork(tCar_spec* pCar) {
             int c1;
             int c2;
             if (f & 1) {
-                c1 = (spec->field_0x174 == spec->bend_z_min);
+                c1 = (spec->bend.pivot.v[2] == spec->bend_z_min);
             } else {
-                c1 = (spec->field_0x174 == spec->bend_z_max);
+                c1 = (spec->bend.pivot.v[2] == spec->bend_z_max);
             }
-            c2 = ((f & 2) != 0 && spec->field_0x190 == binfo->field_0x482)
-                    || ((f & 4) != 0 && spec->field_0x192 == binfo->field_0x482)
-                    || ((f & 8) != 0 && spec->field_0x194 == binfo->field_0x482);
+            c2 = ((f & 2) != 0 && spec->bend.angle_x == binfo->field_0x482)
+                    || ((f & 4) != 0 && spec->bend.angle_y == binfo->field_0x482)
+                    || ((f & 8) != 0 && spec->bend.angle_z == binfo->field_0x482);
             if (c1 & c2) {
                 return;
             }

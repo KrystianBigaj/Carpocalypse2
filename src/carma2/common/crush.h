@@ -86,28 +86,17 @@ extern float gWheel_circ_to_width;
 
 typedef struct tCrushNetworkTransformContext {
     br_matrix34 matrix;
-    br_scalar corner_0_x;
-    br_scalar corner_0_y;
-    br_scalar corner_0_z;
-    br_scalar corner_1_x;
-    br_scalar corner_1_y;
-    br_scalar corner_1_z;
-    br_scalar corner_2_x;
-    br_scalar corner_2_y;
-    br_scalar corner_2_z;
-    br_scalar corner_3_x;
-    br_scalar corner_3_y;
-    br_scalar corner_3_z;
-    float* crush_data;
+    br_vector3 factors[4];
+    tCar_bend* bend;
     tCar_spec* car;
 } tCrushNetworkTransformContext;
 
-void C2_HOOK_FASTCALL FUN_0043a150(br_actor* pActor, float* pCrush_data, short pAngle_x, short pAngle_y, short pAngle_z, tCar_spec* pCar);
-void C2_HOOK_FASTCALL FUN_0043aa20(void* pThis, void* pArg2);
+void C2_HOOK_FASTCALL FUN_0043a150(br_actor* pActor, tCar_bend* pBend, short pAngle_x, short pAngle_y, short pAngle_z, tCar_spec* pCar);
+void C2_HOOK_FASTCALL FUN_0043aa20(tCar_crush_shape_info* pShape, tCar_bend_context* pContext);
 
 void C2_HOOK_FASTCALL FUN_0043d810(tU8* pMessage);
 
-int C2_HOOK_FASTCALL FUN_0043a560(void* pThis, void* pArg2, void* pArg3);
+int C2_HOOK_FASTCALL FUN_0043a560(br_actor* pActor, const br_vector3* pOffset, tCrushNetworkTransformContext* pContext);
 
 int C2_HOOK_FASTCALL LineBoxColl(br_vector3* pRay_position, br_vector3* pRay_endpoint, br_bounds3* pBounds, br_vector3* pHit_position, float* pFactor);
 
@@ -282,11 +271,11 @@ void C2_HOOK_FASTCALL FUN_00435fa0(tCar_spec* pCar);
 void C2_HOOK_FASTCALL DoDamage(tCar_spec *pCar, tDamage_type pDamage_type, int pMagnitude);
 
 void C2_HOOK_FASTCALL ApplyRandomDamageToCar(tCar_spec* pCar, int pMinDamage, int pMaxDamage);
-void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, void* pArg2);
-void C2_HOOK_FASTCALL FUN_00435110(int* pShape, int pMatrix);
-void C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, void* pTransform_context);
-void C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pArg6, float pArg7, float* pArg8);
-void C2_HOOK_FASTCALL FUN_00435960(br_model* pModel, const br_vector3* pOffset, tCar_spec** ppCar, br_actor* pActor);
+void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, tCar_bend_context* pContext);
+void C2_HOOK_FASTCALL FUN_00435110(tCar_crush_shape_info* pShape, tCar_bend_context* pContext);
+void C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, tCar_bend_context* pContext);
+void C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pPivot, float pCorner_z, tCar_bend* pBend);
+void C2_HOOK_FASTCALL FUN_00435960(br_model* pModel, const br_vector3* pOffset, tCar_bend_context* pContext, br_actor* pActor);
 
 int C2_HOOK_FASTCALL DoCrashEarnings(tCar_spec* pCar1, tCar_spec* pCar2);
 

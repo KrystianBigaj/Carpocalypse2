@@ -168,10 +168,10 @@ extern void C2_HOOK_FASTCALL FUN_0042e2e0(tCar_spec* pCar, float* pPlane, int pF
 extern tCrush_info* C2_HOOK_FASTCALL FUN_0042f170(tCrush_info_buffer* pInfo_buffer, br_actor* pActor, tCar_spec* pCar);
 extern int C2_HOOK_FASTCALL FUN_00430e30(tPhysics_joint_data* pJoint_data, float* pForces, int pCount);
 extern void C2_HOOK_FASTCALL FUN_00433b90(br_model* pModel, const br_vector3* pOffset);
-extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, void* pArg2);
-extern void C2_HOOK_FASTCALL FUN_00435110(int* pShape, int pMatrix);
-extern void C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, void* pTransform_context);
-extern void C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pArg6, float pArg7, float* pArg8);
+extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, tCar_bend_context* pContext);
+extern void C2_HOOK_FASTCALL FUN_00435110(tCar_crush_shape_info* pShape, tCar_bend_context* pContext);
+extern void C2_HOOK_FASTCALL FUN_00435310(tCar_spec* pCar, tCar_bend_context* pContext);
+extern void C2_HOOK_FASTCALL FUN_00435550(tCar_spec* pCar, br_actor* pActor, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pPivot, float pCorner_z, tCar_bend* pBend);
 extern void C2_HOOK_FASTCALL FUN_00437480(tPhysics_joint* pJoint, tCar_crush_detach_data* pDetach_data, tCar_crush_flap_data* pFlap_data, br_model* pModel, tPhysics_object* pObject, br_vector3* pPoint);
 extern void C2_HOOK_FASTCALL FUN_004c86b0(tU32 pArg1, br_actor* pActor);
 extern void C2_HOOK_FASTCALL FUN_004f5a60(tCar_spec* pCar);
@@ -2191,8 +2191,8 @@ void C2_HOOK_FASTCALL SendDetachBit(tCar_spec* pCar, br_actor* pActor) {
 void C2_NAKED C2_HOOK_FASTCALL DoDetaching(void) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, field_0x174, 0x174);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, field_0x180, 0x180);
+    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, bend.pivot, 0x16c);
+    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, bend.corner, 0x178);
 
     if (gNet_mode == eNet_mode_none || gNet_mode == eNet_mode_host) {
         int new_count_crush_detach_list;
@@ -2212,8 +2212,8 @@ void C2_NAKED C2_HOOK_FASTCALL DoDetaching(void) {
 
                 if (!((detach_list_item->car->car_crush_spec->field_0x144
                             && BitIsInBentPartOfCar(detach_list_item->actor,
-                                   detach_list_item->car->car_crush_spec->field_0x174,
-                                   detach_list_item->car->car_crush_spec->field_0x180))
+                                   detach_list_item->car->car_crush_spec->bend.pivot.v[2],
+                                   detach_list_item->car->car_crush_spec->bend.corner.v[2]))
                         || detach_list_item->car->car_crush_spec->field_0x4b8)) {
 
                     if (gNet_mode == eNet_mode_none) {
@@ -6171,123 +6171,93 @@ void C2_NAKED C2_HOOK_FASTCALL DoFullyDetaching(void) {
 void C2_NAKED C2_HOOK_FASTCALL BendCar(tCar_spec* pCar, br_angle pAngle_x, br_angle pAngle_y, br_angle pAngle_z, const br_vector3* pArg5, float pArg6, int pArg7) {
 #ifndef CARPOCALYPSE2_MATCHING
     tCar_crush_spec* crush_spec;
-    undefined4* puVar7;
+    tCar_bend_context context;
+    tCar_bend* bend;
+    tCar_bit_spec* bit;
+    br_bounds3* bounds;
+    void** user;
+    br_bounds* bit_bounds;
+    float offset;
+    float size_x;
+    float size_y;
+    float size_z;
+    int keep;
     int i;
-    float fVar1;
-    float fVar2;
-    float fVar3;
-    float fVar4;
-    float matrix_storage[17];
-    br_matrix34* matrix;
-    float* crush_values;
 
     crush_spec = pCar->car_crush_spec;
-    if (crush_spec == NULL || *(int*)((tU8*)pCar + 0x1b4) != 0 || crush_spec->field_0x144 != 0) {
+    if (crush_spec == NULL || pCar->invulnerable_no_crushage != 0 || crush_spec->field_0x144 != 0) {
         return;
     }
-    matrix = (br_matrix34*)&matrix_storage[3];
 
-    i = 0;
-    fVar2 = pArg5->v[2];
-    if (0 < crush_spec->field_0x270) {
-        puVar7 = (undefined4*)&crush_spec->field_0x274[0].field_0x8;
-        do {
-            void** bit_object_ptr;
-
-            bit_object_ptr = *(void***)((tU8*)puVar7[-2] + 0x60);
-            if (bit_object_ptr == NULL || *bit_object_ptr == NULL) {
-                goto LAB_00433d12;
-            }
-            fVar1 = (fVar2 - pArg6) * gFloat_00589ae4;
-            fVar3 = fVar1 + pArg6;
-            if (fVar1 < gCrushZero) {
-                if (*(float*)((tU8*)*bit_object_ptr + 0x3c) < fVar3) {
-                    goto LAB_00433d12;
-                }
-            } else if (fVar3 < *(float*)((tU8*)*bit_object_ptr + 0x48)) {
-                goto LAB_00433d12;
-            }
-            goto LAB_00433d39;
-
-        LAB_00433d12:
-            if (BitObjectIsSufficientlyOutsideCarObjectToDetach((tPhysics_object*)*puVar7)) {
-                FullyDetachBit(pCar, (tPhysics_object*)*puVar7);
+    /* Bits that hang on beyond the bend cannot stay where they are */
+    for (i = 0; i < crush_spec->field_0x270; i++) {
+        bit = &crush_spec->field_0x274[i];
+        keep = 0;
+        user = (void**)bit->field_0x0->user;
+        if (user != NULL && user[0] != NULL) {
+            bit_bounds = &((br_model*)user[0])->bounds;
+            offset = (pArg5->v[2] - pArg6) * gFloat_00589ae4;
+            if (offset < 0.f) {
+                keep = bit_bounds->min.v[2] >= offset + pArg6;
             } else {
-                ReAttachBit(pCar, (br_actor*)puVar7[-1], (br_actor*)puVar7[-2], (tPhysics_object*)*puVar7);
+                keep = bit_bounds->max.v[2] <= offset + pArg6;
             }
-
-        LAB_00433d39:
-            i++;
-            puVar7 += 5;
-        } while (i < crush_spec->field_0x270);
+        }
+        if (!keep) {
+            if (BitObjectIsSufficientlyOutsideCarObjectToDetach(bit->field_0x8)) {
+                FullyDetachBit(pCar, bit->field_0x8);
+            } else {
+                ReAttachBit(pCar, bit->field_0x4, bit->field_0x0, bit->field_0x8);
+            }
+        }
     }
     MungeDetachLists(crush_spec);
 
-    FUN_00435550(pCar, pCar->car_master_actor, pAngle_x, pAngle_y, pAngle_z, pArg5, pArg6,
-            (float*)&crush_spec->field_0x154[0]);
-    crush_values = (float*)&crush_spec->field_0x154[0];
-    /* Retail keeps crush_values in the local right after the matrix (0x433d93); FUN_00435110
-     * reads it back as *(matrix + 0x34) to get the pivot z (crush_values[8]). */
-    *(float**)&matrix_storage[16] = crush_values;
-
-    BrMatrix34Translate(matrix,
-            -crush_values[6],
-            -crush_values[7],
-            -crush_values[8]);
-    if (crush_spec->field_0x192 != 0) {
-        BrMatrix34PostRotateY(matrix, crush_spec->field_0x192);
+    bend = &crush_spec->bend;
+    FUN_00435550(pCar, pCar->car_master_actor, pAngle_x, pAngle_y, pAngle_z, pArg5, pArg6, bend);
+    context.car = pCar;
+    context.bend = bend;
+    BrMatrix34Translate(&context.matrix, -bend->pivot.v[0], -bend->pivot.v[1], -bend->pivot.v[2]);
+    if (bend->angle_y != 0) {
+        BrMatrix34PostRotateY(&context.matrix, bend->angle_y);
     }
-    if (crush_spec->field_0x190 != 0) {
-        BrMatrix34PostRotateX(matrix, crush_spec->field_0x190);
+    if (bend->angle_x != 0) {
+        BrMatrix34PostRotateX(&context.matrix, bend->angle_x);
     }
-    if (crush_spec->field_0x194 != 0) {
-        BrMatrix34PostRotateZ(matrix, crush_spec->field_0x194);
+    if (bend->angle_z != 0) {
+        BrMatrix34PostRotateZ(&context.matrix, bend->angle_z);
     }
-    BrMatrix34PostTranslate(matrix,
-            crush_values[6],
-            crush_values[7],
-            crush_values[8]);
+    BrMatrix34PostTranslate(&context.matrix, bend->pivot.v[0], bend->pivot.v[1], bend->pivot.v[2]);
     LoseCarPowerups(pCar);
     if (crush_spec->expand_bounding_box != 0) {
         SwapShapesIfPossible(pCar);
     }
-    i = 0;
-    if (0 < crush_spec->count_shapes) {
-        do {
-            FUN_00435110((int*)&crush_spec->field_0x4[i], (int)matrix);
-            i++;
-        } while (i < crush_spec->count_shapes);
+    for (i = 0; i < crush_spec->count_shapes; i++) {
+        FUN_00435110(&crush_spec->field_0x4[i], &context);
     }
 
-    crush_spec->field_0x264.v[0] = *(float*)((tU8*)pCar->collision_info + 0x14);
-    crush_spec->field_0x264.v[1] = *(float*)((tU8*)pCar->collision_info + 0x18);
-    crush_spec->field_0x264.v[2] = *(float*)((tU8*)pCar->collision_info + 0x1c);
-    crush_spec->field_0x10.v[0] = *(float*)((tU8*)pCar->collision_info + 0x14);
-    crush_spec->field_0x10.v[1] = *(float*)((tU8*)pCar->collision_info + 0x18);
-    crush_spec->field_0x10.v[2] = *(float*)((tU8*)pCar->collision_info + 0x1c);
-    FUN_00434f60(&crush_spec->field_0x10, matrix);
+    BrVector3Copy(&crush_spec->field_0x264, &pCar->collision_info->cmpos);
+    BrVector3Copy(&crush_spec->field_0x10, &pCar->collision_info->cmpos);
+    FUN_00434f60(&crush_spec->field_0x10, &context);
     crush_spec->expand_bounding_box = 0xb;
     SwapShapesIfPossible(pCar);
-    FUN_00435310(pCar, matrix);
+    FUN_00435310(pCar, &context);
     FUN_004f5a60(pCar);
     if (pArg7 != 0) {
         ApplyRandomDamageToCar(pCar, gMin_bend_damage, gMax_bend_damage);
     }
+    pCar->use_shell_model = 0;
 
-    *(int*)((tU8*)pCar + 0xe24) = 0;
-    fVar3 = (pCar->collision_info->bb1.max.v[0] - pCar->collision_info->bb1.min.v[0]) * gFloat_00589ae8;
-    fVar2 = pCar->collision_info->bb1.max.v[2];
-    fVar4 = (pCar->collision_info->bb1.max.v[1] - pCar->collision_info->bb1.min.v[1]) * gFloat_00589ae8;
-    fVar1 = pCar->collision_info->bb1.min.v[2];
-    crush_spec->field_0x11c.min.v[0] = fVar3 + pCar->collision_info->bb1.min.v[0];
-    matrix_storage[1] = pCar->collision_info->bb1.min.v[1];
-    matrix_storage[2] = pCar->collision_info->bb1.min.v[2];
-    fVar2 = (fVar2 - fVar1) * gFloat_00589ae8;
-    crush_spec->field_0x11c.min.v[1] = matrix_storage[1] + fVar4;
-    crush_spec->field_0x11c.min.v[2] = matrix_storage[2] + fVar2;
-    crush_spec->field_0x11c.max.v[0] = pCar->collision_info->bb1.max.v[0] - fVar3;
-    crush_spec->field_0x11c.max.v[1] = pCar->collision_info->bb1.max.v[1] - fVar4;
-    crush_spec->field_0x11c.max.v[2] = pCar->collision_info->bb1.max.v[2] - fVar2;
+    bounds = &pCar->collision_info->bb1;
+    size_x = (bounds->max.v[0] - bounds->min.v[0]) * gFloat_00589ae8;
+    size_y = (bounds->max.v[1] - bounds->min.v[1]) * gFloat_00589ae8;
+    size_z = (bounds->max.v[2] - bounds->min.v[2]) * gFloat_00589ae8;
+    crush_spec->field_0x11c.min.v[0] = bounds->min.v[0] + size_x;
+    crush_spec->field_0x11c.min.v[1] = bounds->min.v[1] + size_y;
+    crush_spec->field_0x11c.min.v[2] = bounds->min.v[2] + size_z;
+    crush_spec->field_0x11c.max.v[0] = bounds->max.v[0] - size_x;
+    crush_spec->field_0x11c.max.v[1] = bounds->max.v[1] - size_y;
+    crush_spec->field_0x11c.max.v[2] = bounds->max.v[2] - size_z;
     crush_spec->field_0x1d0 = crush_spec->field_0x2b0;
     crush_spec->field_0x144 = 1;
     CrashEarnings(pCar, NULL);

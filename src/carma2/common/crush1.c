@@ -395,8 +395,8 @@ void C2_HOOK_FASTCALL DisposeMasterCrushData(tCar_crush_spec* pCar_crush, tCar_s
     if (pCar_crush->actor != NULL) {
         BrActorFree(pCar_crush->actor);
     }
-    if (pCar_crush->field_0x1cc != NULL) {
-        BrMemFree(pCar_crush->field_0x1cc);
+    if (pCar_crush->bend.vertices != NULL) {
+        BrMemFree(pCar_crush->bend.vertices);
     }
     for (i = 0; i < pCar_crush->count_shapes; i++) {
         BrMemFree(pCar_crush->field_0x4[i].field_0x18);
@@ -421,8 +421,8 @@ void C2_HOOK_FASTCALL DisposeMasterCrushData(tCar_crush_spec* pCar_crush, tCar_s
         return;
     }
     BrActorFree(pCar_crush->actor);
-    if (pCar_crush->field_0x1cc != NULL) {
-        BrMemFree(pCar_crush->field_0x1cc);
+    if (pCar_crush->bend.vertices != NULL) {
+        BrMemFree(pCar_crush->bend.vertices);
     }
     for (i = 0; i < pCar_crush->count_shapes; i++) {
         BrMemFree(pCar_crush->field_0x4[i].field_0x18);

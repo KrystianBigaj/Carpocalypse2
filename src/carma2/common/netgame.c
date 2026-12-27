@@ -4952,18 +4952,18 @@ void C2_NAKED C2_HOOK_FASTCALL SendLocalCarData(tU32 pNext_frame_time) {
         tU16 deformation_value;
 
         deformation_flags = 0;
-        if (gProgram_state.current_car.car_crush_spec->field_0x174 == gProgram_state.current_car.car_crush_spec->bend_z_min) {
+        if (gProgram_state.current_car.car_crush_spec->bend.pivot.v[2] == gProgram_state.current_car.car_crush_spec->bend_z_min) {
             deformation_flags |= 1;
         }
-        if (gProgram_state.current_car.car_crush_spec->field_0x190 != 0) {
+        if (gProgram_state.current_car.car_crush_spec->bend.angle_x != 0) {
             deformation_flags |= 2;
-            deformation_value = gProgram_state.current_car.car_crush_spec->field_0x190;
-        } else if (gProgram_state.current_car.car_crush_spec->field_0x192 != 0) {
+            deformation_value = gProgram_state.current_car.car_crush_spec->bend.angle_x;
+        } else if (gProgram_state.current_car.car_crush_spec->bend.angle_y != 0) {
             deformation_flags |= 4;
-            deformation_value = gProgram_state.current_car.car_crush_spec->field_0x192;
+            deformation_value = gProgram_state.current_car.car_crush_spec->bend.angle_y;
         } else {
             deformation_flags |= 8;
-            deformation_value = gProgram_state.current_car.car_crush_spec->field_0x194;
+            deformation_value = gProgram_state.current_car.car_crush_spec->bend.angle_z;
         }
         *pData++ = deformation_flags;
         *(tU16*)pData = deformation_value;

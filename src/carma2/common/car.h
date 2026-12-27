@@ -333,7 +333,7 @@ float C2_HOOK_FASTCALL GetCarOverallBoundsMinY(tCar_spec* pCar);
 
 void C2_HOOK_FAKE_THISCALL SetCarSuspGiveAndHeight(tCar_spec* pCar, float pFront_give_factor, float pRear_give_factor, float pDamping_factor, float pExtra_front_height, float pExtra_rear_height);
 
-void C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, void* pArg2);
+void C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, tCar_bend_context* pContext);
 
 int C2_HOOK_FASTCALL TestForCarInSensiblePlace(tCar_spec *pCar_spec, br_vector3 *pVec3);
 

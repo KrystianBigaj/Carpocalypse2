@@ -4362,6 +4362,31 @@ typedef struct tCar_bit_spec {
     tU32 field_0x10;
 } tCar_bit_spec;
 
+/* How a car is bent. Everything on one side of the pivot turns with the matrix of the bend,
+ * everything between the pivot and the corner is distorted, the rest stays as it is. */
+typedef struct {
+    br_bounds3 bounds;
+    br_vector3 pivot;
+    br_vector3 corner;
+    br_vector3 size;
+    br_angle angle_x;
+    br_angle angle_y;
+    br_angle angle_z;
+    undefined field_0x42[2];
+    br_vector3 factor_xy;
+    br_vector3 factor_x;
+    br_vector3 factor_y;
+    br_vector3 factor;
+    int pivot_before_corner;
+    tCompressed_vector3* vertices;
+} tCar_bend;
+
+typedef struct {
+    tCar_spec* car;
+    br_matrix34 matrix;
+    tCar_bend* bend;
+} tCar_bend_context;
+
 typedef struct tCar_crush_spec {
     int count_shapes;
     tCar_crush_shape_info* field_0x4;
@@ -4386,16 +4411,7 @@ typedef struct tCar_crush_spec {
     float bendability_factor;
     float bend_z_min;
     float bend_z_max;
-    undefined field_0x154[0x174 - 0x154];
-    float field_0x174;
-    undefined field_0x178[0x180 - 0x178];
-    float field_0x180;
-    undefined field_0x184[0x190 - 0x184];
-    tU16 field_0x190;
-    tU16 field_0x192;
-    tU16 field_0x194;
-    undefined field_0x196[0x1cc - 0x196];
-    tCar_crush_vertex_data* field_0x1cc;
+    tCar_bend bend;
     int field_0x1d0;
     undefined field_0x1d4[24];
     br_vector3 field_0x1ec[6];

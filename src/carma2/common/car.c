@@ -748,7 +748,7 @@ extern void C2_HOOK_FASTCALL DrMatrix34ApplyLPInverse(br_vector3* pDest, const b
 extern void C2_HOOK_FASTCALL FUN_0040e530(br_actor* pActor);
 extern void C2_HOOK_FASTCALL FUN_0042d1e0(tPhysics_object* pObject, int pCount, br_vector3* pArg3, br_vector3* pArg4);
 extern void C2_HOOK_FASTCALL FUN_0042d400(tCar_spec* pCar, int pPoint_count, const br_vector3* pPoints, const br_vector3* pForce, undefined4 pArg5);
-extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, void* pArg2);
+extern void C2_HOOK_FASTCALL FUN_00434f60(br_vector3* pVec, tCar_bend_context* pContext);
 extern void C2_HOOK_FASTCALL FUN_004d2320(tPhysics_object* pObject1, tPhysics_object* pObject2, void* pCollision_data, float pImpact, br_vector3* pPosition);
 extern void C2_HOOK_FASTCALL FindFace(br_vector3* pPosition, br_vector3* pDir, br_vector3* nor, br_scalar* t, br_material** material);
 extern void C2_HOOK_FASTCALL FlushSmashQueue(int pFlush_powerups);
@@ -17777,66 +17777,53 @@ int C2_HOOK_FASTCALL IsCarInTheSea(void) {
 }
 
 // FUNCTION: CARMA2_HW 0x0043aa80
-void C2_NAKED C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, void* pArg2) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_0043aa80(tCar_spec* pCar, tCar_bend_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
-    int i;
-    br_actor** wheel_actor;
+    tGroovidelic_spec* groove;
+    br_actor* wheel_actor;
+    br_vector3* centre;
+    br_vector3 delta;
     br_vector3 vector;
-    br_vector3 new_position;
+    float angle;
+    int i;
 
-    wheel_actor = pCar->wheel_actors;
-    i = 0;
-    do {
-        br_actor* actor;
-        tGroovidelic_spec* groove;
-
-        actor = wheel_actor[6];
-        if (actor == NULL) {
-            actor = wheel_actor[0];
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(pCar->wheel_actors); i++) {
+        wheel_actor = pCar->pivot_actors[i];
+        if (wheel_actor == NULL) {
+            wheel_actor = pCar->wheel_actors[i];
         }
-        if (actor != NULL) {
-            groove = ActorsGroove(actor);
-            if (groove != NULL && groove->path_type == eGroove_path_straight) {
-                br_vector3* centre;
-                br_vector3* crush_position;
-
-                centre = &groove->path_data.straight_info.centre;
-                crush_position = (br_vector3*)((tU8*)pCar->car_crush_spec->field_0x1ec + i);
-                BrVector3Negate(&vector, centre);
-                BrVector3Copy(centre, crush_position);
-                FUN_00434f60(centre, pArg2);
-                centre->v[1] = crush_position->v[1];
-                BrVector3Add(&vector, centre, &vector);
-                PipeSingleVector3(centre, &vector);
-            }
+        if (wheel_actor == NULL) {
+            continue;
         }
-        i += 0xc;
-        wheel_actor++;
-    } while (i < 0x48);
+        groove = ActorsGroove(wheel_actor);
+        if (groove != NULL && groove->path_type == eGroove_path_straight) {
+            centre = &groove->path_data.straight_info.centre;
+            BrVector3Negate(&delta, centre);
+            BrVector3Copy(centre, &pCar->car_crush_spec->field_0x1ec[i]);
+            FUN_00434f60(centre, pContext);
+            centre->v[1] = pCar->car_crush_spec->field_0x1ec[i].v[1];
+            BrVector3Accumulate(&delta, centre);
+            PipeSingleVector3(centre, &delta);
+        }
+    }
 
-    for (i = 0; i < CARPOCALYPSE2_ASIZE(pCar->wpos); i++) {
-        new_position.v[0] = pCar->car_crush_spec->field_0x234[i].v[0] * gDOUBLE_00589a38;
-        new_position.v[1] = pCar->car_crush_spec->field_0x234[i].v[1] * gDOUBLE_00589a38;
-        new_position.v[2] = pCar->car_crush_spec->field_0x234[i].v[2] * gDOUBLE_00589a38;
-        FUN_00434f60(&new_position, pArg2);
-        pCar->wpos[i].v[0] = new_position.v[0] * gDOUBLE_00589af8;
-        pCar->wpos[i].v[1] = new_position.v[1] * gDOUBLE_00589af8;
-        pCar->wpos[i].v[2] = new_position.v[2] * gDOUBLE_00589af8;
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(pCar->wpos); i++) {
+        vector.v[0] = (br_scalar)(pCar->car_crush_spec->field_0x234[i].v[0] * gDOUBLE_00589a38);
+        vector.v[1] = (br_scalar)(pCar->car_crush_spec->field_0x234[i].v[1] * gDOUBLE_00589a38);
+        vector.v[2] = (br_scalar)(pCar->car_crush_spec->field_0x234[i].v[2] * gDOUBLE_00589a38);
+        FUN_00434f60(&vector, pContext);
+        pCar->wpos[i].v[0] = (br_scalar)(vector.v[0] * gDOUBLE_00589af8);
+        pCar->wpos[i].v[1] = (br_scalar)(vector.v[1] * gDOUBLE_00589af8);
+        pCar->wpos[i].v[2] = (br_scalar)(vector.v[2] * gDOUBLE_00589af8);
     }
 
     SetCarSuspGiveAndHeight(pCar, 1.f, 1.f, 1.f, 0.f, 0.f);
-    {
-        tU8* model_data;
-        float angle;
-
-        model_data = *(tU8**)((tU8*)pArg2 + 0x34);
-        if (*(float*)(model_data + 0x20) == pCar->car_crush_spec->bend_z_min) {
-            angle = *(tU16*)(model_data + 0x3e) * gDOUBLE_00589b00;
-            if (angle >= gFLOAT_00589b08) {
-                angle -= gFLOAT_00589b0c;
-            }
-            pCar->field_0x1260 = angle * gFLOAT_00589b10;
+    if (pContext->bend->pivot.v[2] == pCar->car_crush_spec->bend_z_min) {
+        angle = (float)(pContext->bend->angle_y * gDOUBLE_00589b00);
+        if (angle >= gFLOAT_00589b08) {
+            angle -= gFLOAT_00589b0c;
         }
+        pCar->field_0x1260 = angle * gFLOAT_00589b10;
     }
 #else
     __asm {
