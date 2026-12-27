@@ -72,7 +72,7 @@ void BREND_FN(DevicePixelmap, DeleteResources)(br_device_pixelmap* self) {
         /* Offscreen pixelmaps are CPU locked buffers only (no per-pixelmap GPU
          * texture); their content reaches the GPU through the shared overlay
          * texture at flush time. */
-        if (hVideo->overlayTexture) { SDL3_ReleaseGPUTexture(hVideo->device, hVideo->overlayTexture); hVideo->overlayTexture = NULL; }
+        if (hVideo->overlayTexture) { SDL3GPUREND_DeferFreeImage(hVideo, hVideo->overlayTexture, NULL); hVideo->overlayTexture = NULL; }
         if (hVideo->lockedPixels) { BrMemFree(hVideo->lockedPixels); hVideo->lockedPixels = NULL; }
     }
 }
@@ -710,7 +710,7 @@ static SDL_GPUTexture* DeviceSDL3TextEnsureAtlas(HVIDEO hVideo, br_font* font, i
         slot = hVideo->textAtlasReplace;
         hVideo->textAtlasReplace = (hVideo->textAtlasReplace + 1) % TEXT_ATLAS_CACHE_MAX;
         if (hVideo->textAtlas[slot].texture) {
-            SDL3_ReleaseGPUTexture(hVideo->device, hVideo->textAtlas[slot].texture);
+            SDL3GPUREND_DeferFreeImage(hVideo, hVideo->textAtlas[slot].texture, NULL);
             hVideo->textAtlas[slot].texture = NULL;
         }
     }

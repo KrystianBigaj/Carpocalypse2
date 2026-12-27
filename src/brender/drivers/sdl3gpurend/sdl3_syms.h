@@ -85,6 +85,8 @@
     X(PushGPUVertexUniformData, void,                                       \
       (SDL_GPUCommandBuffer* command_buffer, Uint32 slot_index,             \
        const void* data, Uint32 length))                                    \
+    X(QueryGPUFence, bool,                                                  \
+      (SDL_GPUDevice* device, SDL_GPUFence* fence))                         \
     X(ReleaseGPUBuffer, void,                                               \
       (SDL_GPUDevice* device, SDL_GPUBuffer* buffer))                       \
     X(ReleaseGPUFence, void,                                                \

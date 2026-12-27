@@ -120,6 +120,17 @@ static br_error uploadRGBA(struct br_buffer_stored* self, HVIDEO hVideo, const v
     return BRE_OK;
 }
 
+/* The palette of a pixelmap (the movie player gives its textures the palette of the movie),
+ * or the one of the device when it has none. */
+static br_uint_32* pixelmapPalette(br_pixelmap* pm, br_device* dev_obj) {
+    if (pm->map != NULL && pm->map->pixels != NULL && pm->map->type == BR_PMT_RGBX_888
+            && pm->map->width * pm->map->height >= 256)
+        return (br_uint_32*)pm->map->pixels;
+    if (dev_obj && dev_obj->clut)
+        return dev_obj->clut->entries;
+    return NULL;
+}
+
 static br_error updateMemory(struct br_buffer_stored* self, br_pixelmap* pm) {
     HVIDEO hVideo = BufferStoredVideo(self);
     int w = pm->width;
@@ -142,10 +153,7 @@ static br_error updateMemory(struct br_buffer_stored* self, br_pixelmap* pm) {
             self->palette_revision = 0;
         }
 
-        if (dev_obj && dev_obj->clut && dev_obj->clut->entries)
-            palette = dev_obj->clut->entries;
-        else if (pm->map && pm->map->pixels)
-            palette = (br_uint_32*)pm->map->pixels;
+        palette = pixelmapPalette(pm, dev_obj);
     }
 
     if (BREND_FN(Pixelmap, ExpandToRGBA8888)(pm->pixels, w, h, pm->row_bytes, pm->type, rgba, palette) != BRE_OK) {
@@ -167,8 +175,6 @@ static br_error updateMemory(struct br_buffer_stored* self, br_pixelmap* pm) {
     self->source_flags = pm->flags;
     self->pixel_type = pm->type;
     self->paletted_source_dirty = BR_FALSE;
-    if (pm->type == BR_PMT_INDEX_8)
-        self->paletted_source_dirty = BR_TRUE;
 
     return BRE_OK;
 }
@@ -251,11 +257,7 @@ br_boolean BufferStoredSDL3GPURENDReupload(struct br_buffer_stored* self) {
 
     HVIDEO hVideo = BufferStoredVideo(self);
 
-    br_uint_32* palette = NULL;
-    if (dev_obj && dev_obj->clut && dev_obj->clut->entries)
-        palette = dev_obj->clut->entries;
-    else if (pm->map && pm->map->pixels)
-        palette = (br_uint_32*)pm->map->pixels;
+    br_uint_32* palette = pixelmapPalette(pm, dev_obj);
     if (!palette)
         return BR_FALSE;
 

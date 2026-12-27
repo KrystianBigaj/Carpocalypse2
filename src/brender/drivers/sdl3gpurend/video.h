@@ -64,6 +64,19 @@ typedef struct {
  * buffer, so pushes done outside a render pass persist for the whole frame.
  */
 
+/* Fences of submitted uploads that a frame slot can hold before it has to wait for them. */
+#define SDL3GPUREND_MAX_UPLOAD_FENCES 32
+
+/* A copy out of the staging buffer (into a texture, or into a buffer when texture is NULL)
+ * that has not been submitted yet. */
+typedef struct {
+    SDL_GPUTexture* texture;
+    SDL_GPUTextureRegion region;
+    SDL_GPUBuffer* buffer;
+    Uint32 offset;
+    Uint32 size;
+} sdl3_pending_upload;
+
 typedef struct _VIDEO {
     void* res;
 
@@ -132,16 +145,21 @@ typedef struct _VIDEO {
     SDL_GPUFence* ringUploadFence[MAX_FRAMES_IN_FLIGHT];
 
     /* Per-frame CPU->GPU staging for texture uploads. SDL3GPUREND_UploadBufferToImage
-     * memcpy's into the current slot's mapped transfer buffer, then records a
-     * copy pass into the slot's own upload command buffer and submits it
-     * immediately with uploadFence. The slot is never reused until that fence
-     * signals, so uploads are safe to record from anywhere (frame loop or
-     * out-of-frame asset loading). No manual barriers — SDL3 GPU inserts them. */
+     * memcpy's into free space of the current slot's transfer buffer and queues
+     * the copy. The queue is submitted in one go before the draws of the frame
+     * (or when the space runs out), so uploads are safe to record from anywhere
+     * (frame loop or out-of-frame asset loading). The space is used again when
+     * all uploadFences of the slot have signalled; a fence is released only
+     * then. No manual barriers: SDL3 GPU inserts them. */
     SDL_GPUTransferBuffer* stagingTransfer[MAX_FRAMES_IN_FLIGHT];
     void* stagingMapped[MAX_FRAMES_IN_FLIGHT];
     size_t stagingOffset[MAX_FRAMES_IN_FLIGHT];
-    size_t stagingSize;
-    SDL_GPUFence* uploadFence[MAX_FRAMES_IN_FLIGHT];
+    size_t stagingSize[MAX_FRAMES_IN_FLIGHT];
+    SDL_GPUFence* uploadFences[MAX_FRAMES_IN_FLIGHT][SDL3GPUREND_MAX_UPLOAD_FENCES];
+    Uint32 uploadFenceCount[MAX_FRAMES_IN_FLIGHT];
+    sdl3_pending_upload* pendingUploads;
+    int pendingUploadCount;
+    int pendingUploadCapacity;
 
     /* Shared persistent dynamic VBO/IBO rings for small models (electro-ray
      * segments, sparks, dim quads, pratcam quad), mirroring the sdl3gpurend
@@ -365,10 +383,9 @@ void SDL3GPUREND_DrawSceneBackground(HVIDEO hVideo, int gx, int gy, int gw, int 
 
 /* Uploads `hostDataSize` bytes of host memory into `texture` (width x height
  * at dstX,dstY) through the current frame slot's staging transfer buffer. The
- * data is memcpy'd synchronously, then a copy pass is recorded into the slot's
- * upload command buffer and submitted immediately with the slot's uploadFence.
- * The next call on this slot waits that fence before reusing the staging, so
- * uploads are safe from the frame loop or out-of-frame track/asset loading.
+ * data is memcpy'd synchronously; the copy is queued and submitted before the
+ * draws of the frame, so uploads are safe from the frame loop or out-of-frame
+ * track/asset loading.
  * SDL3 GPU handles the layout transitions. Returns 0 on success, nonzero on
  * failure. */
 int SDL3GPUREND_UploadBufferToImage(HVIDEO hVideo, SDL_GPUTexture* texture,
@@ -382,9 +399,13 @@ int SDL3GPUREND_UploadBufferToImage(HVIDEO hVideo, SDL_GPUTexture* texture,
 int SDL3GPUREND_UploadBufferToBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer,
     const void* hostData, size_t hostDataSize);
 
+/* Submits the queued uploads now. Returns 0 on success, nonzero on failure. */
+int SDL3GPUREND_FlushUploads(HVIDEO hVideo);
+
 /* Releases a texture/sampler/buffer/pipeline that may still be in use by the
  * GPU. SDL3 GPU resources are reference-counted and SDL_ReleaseGPU* schedules
- * the safe destruction, so this is just a direct release — no deferred-free
+ * the safe destruction, so this is just a direct release (after submitting the
+ * uploads into it that are still queued) — no deferred-free
  * lists needed (unlike the VK driver's manual memory management). */
 void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler);
 void SDL3GPUREND_DeferFreeBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer);

@@ -21,6 +21,8 @@
 #define SDL3GPUREND_DEFAULT_RING_VBO_CAPACITY (512 * 1024)
 #define SDL3GPUREND_DEFAULT_RING_IBO_CAPACITY (256 * 1024)
 #define SDL3GPUREND_DEFAULT_STAGING_CAPACITY  (16 * 1024 * 1024)
+/* D3D12 can copy straight out of the staging buffer only from such offsets. */
+#define SDL3GPUREND_STAGING_ALIGNMENT         512
 
 #define SDL3GPUREND_OVERLAY_QUAD_VERTS   4
 #define SDL3GPUREND_OVERLAY_QUAD_INDICES 6
@@ -147,8 +149,7 @@ static int CreateOverlayQuad(HVIDEO hVideo) {
         return 0;
     }
 
-    /* Static resources upload through the staging path (fills slot 0; its
-     * fence is waited in the first SDL3GPUREND_EnsureRecording). */
+    /* Static resources upload through the staging path. */
     if (SDL3GPUREND_UploadBufferToBuffer(hVideo, hVideo->overlayQuadVbo, quad, sizeof(quad)) != 0)
         return 0;
     if (SDL3GPUREND_UploadBufferToBuffer(hVideo, hVideo->overlayQuadIbo, quadIdx, sizeof(quadIdx)) != 0)
@@ -157,111 +158,151 @@ static int CreateOverlayQuad(HVIDEO hVideo) {
     return 1;
 }
 
-/*
- * Ensures the current frame slot has a mapped staging transfer buffer with at
- * least `need` free bytes. Grows (waits the slot's pending upload first) when
- * the current staging buffer is exhausted.
- */
-static int EnsureStagingCapacity(HVIDEO hVideo, size_t need) {
-    uint32_t f = hVideo->currentFrame;
+/* Waits until the GPU has done all submitted uploads of a frame slot. */
+static void WaitUploads(HVIDEO hVideo, uint32_t f) {
+    if (hVideo->uploadFenceCount[f] == 0)
+        return;
+    SDL3_WaitForGPUFences(hVideo->device, true, hVideo->uploadFences[f], hVideo->uploadFenceCount[f]);
+    for (Uint32 i = 0; i < hVideo->uploadFenceCount[f]; i++)
+        SDL3_ReleaseGPUFence(hVideo->device, hVideo->uploadFences[f][i]);
+    hVideo->uploadFenceCount[f] = 0;
+}
 
-    if (hVideo->stagingTransfer[f] &&
-        hVideo->stagingMapped[f] &&
-        hVideo->stagingOffset[f] + need <= hVideo->stagingSize) {
-        return 1;
-    }
-
-    if (hVideo->uploadFence[f]) {
-        WaitFence(hVideo->device, hVideo->uploadFence[f]);
-        hVideo->uploadFence[f] = NULL;
-    }
-    if (hVideo->stagingMapped[f]) {
-        SDL3_UnmapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
-        hVideo->stagingMapped[f] = NULL;
-    }
-
-    size_t newSize = hVideo->stagingSize ? hVideo->stagingSize * 2 : SDL3GPUREND_DEFAULT_STAGING_CAPACITY;
-    while (newSize < need) newSize *= 2;
-
-    SDL_GPUTransferBufferCreateInfo tci = {0};
-    tci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    tci.size = newSize;
-    SDL_GPUTransferBuffer* tb = SDL3_CreateGPUTransferBuffer(hVideo->device, &tci);
-    if (!tb) {
-        BR_FATAL("SDL3GPU: Failed to create staging transfer buffer.");
-        return 0;
-    }
-
-    if (hVideo->stagingTransfer[f])
-        SDL3_ReleaseGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
-    hVideo->stagingTransfer[f] = tb;
-    hVideo->stagingSize = newSize;
-    hVideo->stagingOffset[f] = 0;
-    hVideo->stagingMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, tb, false);
-    if (!hVideo->stagingMapped[f]) {
-        BR_FATAL("SDL3GPU: Failed to map staging transfer buffer.");
-        return 0;
+static int UploadsDone(HVIDEO hVideo, uint32_t f) {
+    for (Uint32 i = 0; i < hVideo->uploadFenceCount[f]; i++) {
+        if (!SDL3_QueryGPUFence(hVideo->device, hVideo->uploadFences[f][i]))
+            return 0;
     }
     return 1;
 }
 
-static int EnsureStagingMapped(HVIDEO hVideo, uint32_t f) {
-    if (hVideo->stagingMapped[f]) return 1;
-    if (!hVideo->stagingTransfer[f])
-        return EnsureStagingCapacity(hVideo, SDL3GPUREND_DEFAULT_STAGING_CAPACITY);
-    hVideo->stagingMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f], false);
-    return hVideo->stagingMapped[f] != NULL;
-}
-
-/*
- * Uploads host data into a GPU buffer through the current frame slot's staging
- * transfer buffer. Same staging/fence discipline as SDL3GPUREND_UploadBufferToImage.
- * Returns 0 on success, nonzero on failure.
- */
-int SDL3GPUREND_UploadBufferToBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer, const void* hostData, size_t size) {
-    if (!hostData || size == 0) return -1;
-
+/* Submits the queued uploads of the current frame slot in one command buffer. */
+int SDL3GPUREND_FlushUploads(HVIDEO hVideo) {
     uint32_t f = hVideo->currentFrame;
 
-    if (hVideo->uploadFence[f]) {
-        WaitFence(hVideo->device, hVideo->uploadFence[f]);
-        hVideo->uploadFence[f] = NULL;
+    if (hVideo->pendingUploadCount == 0)
+        return 0;
+    if (hVideo->stagingMapped[f]) {
+        SDL3_UnmapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
+        hVideo->stagingMapped[f] = NULL;
     }
-    if (!hVideo->stagingMapped[f]) {
-        if (!EnsureStagingMapped(hVideo, f))
-            return -1;
-        hVideo->stagingOffset[f] = 0;
-    }
-    if (hVideo->stagingOffset[f] + size > hVideo->stagingSize) {
-        if (!EnsureStagingCapacity(hVideo, size))
-            return -1;
-    }
-    if (!hVideo->stagingMapped[f])
-        return -1;
-
-    memcpy((char*)hVideo->stagingMapped[f] + hVideo->stagingOffset[f], hostData, size);
-    SDL3_UnmapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
-    hVideo->stagingMapped[f] = NULL;
+    if (hVideo->uploadFenceCount[f] == SDL3GPUREND_MAX_UPLOAD_FENCES)
+        WaitUploads(hVideo, f);
 
     SDL_GPUCommandBuffer* cmd = SDL3_AcquireGPUCommandBuffer(hVideo->device);
     if (!cmd) {
-        BR_FATAL("SDL3GPU: Failed to acquire upload command buffer.");
+        BR_FATAL1("SDL3GPU: Failed to acquire upload command buffer: %s", SDL3_GetError());
         return -1;
     }
-
     SDL_GPUCopyPass* copy = SDL3_BeginGPUCopyPass(cmd);
-    SDL_GPUTransferBufferLocation src = { hVideo->stagingTransfer[f], (Uint32)hVideo->stagingOffset[f] };
-    SDL_GPUBufferRegion dst = { buffer, 0, (Uint32)size };
-    SDL3_UploadToGPUBuffer(copy, &src, &dst, false);
+    for (int i = 0; i < hVideo->pendingUploadCount; i++) {
+        const sdl3_pending_upload* upload = &hVideo->pendingUploads[i];
+
+        if (upload->texture) {
+            SDL_GPUTextureTransferInfo src = {0};
+            src.transfer_buffer = hVideo->stagingTransfer[f];
+            src.offset = upload->offset;
+            SDL3_UploadToGPUTexture(copy, &src, &upload->region, false);
+        } else {
+            SDL_GPUTransferBufferLocation src = { hVideo->stagingTransfer[f], upload->offset };
+            SDL_GPUBufferRegion dst = { upload->buffer, 0, upload->size };
+            SDL3_UploadToGPUBuffer(copy, &src, &dst, false);
+        }
+    }
     SDL3_EndGPUCopyPass(copy);
+    hVideo->pendingUploadCount = 0;
 
     SDL_GPUFence* fence = SDL3_SubmitGPUCommandBufferAndAcquireFence(cmd);
     if (!fence) {
-        BR_FATAL("SDL3GPU: Failed to submit upload command buffer.");
+        BR_FATAL1("SDL3GPU: Failed to submit upload command buffer: %s", SDL3_GetError());
         return -1;
     }
-    hVideo->uploadFence[f] = fence;
-    hVideo->stagingOffset[f] += (Uint32)size;
+    hVideo->uploadFences[f][hVideo->uploadFenceCount[f]++] = fence;
+    return 0;
+}
+
+/*
+ * Copies `size` bytes into free space of the current slot's staging buffer and
+ * queues a copy out of it. Waits for the GPU only when the buffer is full, and
+ * grows it when the data does not fit at all. Returns NULL on failure.
+ */
+static sdl3_pending_upload* QueueUpload(HVIDEO hVideo, const void* hostData, size_t size) {
+    uint32_t f = hVideo->currentFrame;
+    size_t start;
+
+    if (hVideo->pendingUploadCount == 0 && UploadsDone(hVideo, f)) {
+        WaitUploads(hVideo, f);
+        hVideo->stagingOffset[f] = 0;
+    }
+    start = (hVideo->stagingOffset[f] + SDL3GPUREND_STAGING_ALIGNMENT - 1) & ~(size_t)(SDL3GPUREND_STAGING_ALIGNMENT - 1);
+    if (start + size > hVideo->stagingSize[f]) {
+        if (SDL3GPUREND_FlushUploads(hVideo) != 0)
+            return NULL;
+        WaitUploads(hVideo, f);
+        start = 0;
+    }
+    if (size > hVideo->stagingSize[f]) {
+        size_t newSize = hVideo->stagingSize[f] ? hVideo->stagingSize[f] : SDL3GPUREND_DEFAULT_STAGING_CAPACITY;
+        while (newSize < size) newSize *= 2;
+
+        SDL_GPUTransferBufferCreateInfo tci = {0};
+        tci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+        tci.size = newSize;
+        SDL_GPUTransferBuffer* tb = SDL3_CreateGPUTransferBuffer(hVideo->device, &tci);
+        if (!tb) {
+            BR_FATAL1("SDL3GPU: Failed to create staging transfer buffer: %s", SDL3_GetError());
+            return NULL;
+        }
+        if (hVideo->stagingMapped[f]) {
+            SDL3_UnmapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
+            hVideo->stagingMapped[f] = NULL;
+        }
+        if (hVideo->stagingTransfer[f])
+            SDL3_ReleaseGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
+        hVideo->stagingTransfer[f] = tb;
+        hVideo->stagingSize[f] = newSize;
+    }
+    if (!hVideo->stagingMapped[f]) {
+        hVideo->stagingMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f], false);
+        if (!hVideo->stagingMapped[f]) {
+            BR_FATAL1("SDL3GPU: Failed to map staging transfer buffer: %s", SDL3_GetError());
+            return NULL;
+        }
+    }
+    if (hVideo->pendingUploadCount == hVideo->pendingUploadCapacity) {
+        int capacity = hVideo->pendingUploadCapacity ? 2 * hVideo->pendingUploadCapacity : 64;
+        sdl3_pending_upload* uploads = BrMemAllocate(capacity * sizeof(sdl3_pending_upload), BR_MEMORY_DRIVER);
+        if (hVideo->pendingUploads) {
+            memcpy(uploads, hVideo->pendingUploads, hVideo->pendingUploadCount * sizeof(sdl3_pending_upload));
+            BrMemFree(hVideo->pendingUploads);
+        }
+        hVideo->pendingUploads = uploads;
+        hVideo->pendingUploadCapacity = capacity;
+    }
+
+    memcpy((char*)hVideo->stagingMapped[f] + start, hostData, size);
+    hVideo->stagingOffset[f] = start + size;
+
+    sdl3_pending_upload* upload = &hVideo->pendingUploads[hVideo->pendingUploadCount++];
+    memset(upload, 0, sizeof(*upload));
+    upload->offset = (Uint32)start;
+    upload->size = (Uint32)size;
+    return upload;
+}
+
+/*
+ * Copies host memory into a GPU buffer through the current slot's staging
+ * transfer buffer. Returns 0 on success, nonzero on failure.
+ */
+int SDL3GPUREND_UploadBufferToBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer, const void* hostData, size_t size) {
+    sdl3_pending_upload* upload;
+
+    if (!hostData || size == 0) return -1;
+
+    upload = QueueUpload(hVideo, hostData, size);
+    if (!upload)
+        return -1;
+    upload->buffer = buffer;
     return 0;
 }
 
@@ -319,12 +360,7 @@ static int CreateRings(HVIDEO hVideo) {
             BR_FATAL("SDL3GPU: Failed to create staging transfer buffer.");
             return 0;
         }
-        hVideo->stagingMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f], false);
-        if (!hVideo->stagingMapped[f]) {
-            BR_FATAL("SDL3GPU: Failed to map staging transfer buffer.");
-            return 0;
-        }
-        hVideo->stagingSize = SDL3GPUREND_DEFAULT_STAGING_CAPACITY;
+        hVideo->stagingSize[f] = SDL3GPUREND_DEFAULT_STAGING_CAPACITY;
     }
     return 1;
 }
@@ -766,18 +802,16 @@ cleanup:
 void SDL3GPUREND_VideoClose(HVIDEO hVideo) {
     if (!hVideo || !hVideo->device) return;
 
+    SDL3GPUREND_FlushUploads(hVideo);
     for (uint32_t f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) {
         WaitFence(hVideo->device, hVideo->frameFence[f]);
         hVideo->frameFence[f] = NULL;
         WaitFence(hVideo->device, hVideo->ringUploadFence[f]);
         hVideo->ringUploadFence[f] = NULL;
-        WaitFence(hVideo->device, hVideo->uploadFence[f]);
-        hVideo->uploadFence[f] = NULL;
+        WaitUploads(hVideo, f);
     }
+    if (hVideo->pendingUploads) { BrMemFree(hVideo->pendingUploads); hVideo->pendingUploads = NULL; hVideo->pendingUploadCapacity = 0; }
 
-    /* Drain any submitted command buffer whose fence we may no longer hold
-     * (e.g. an upload fence overwritten by a later upload) so every resource
-     * is released before the device is destroyed. */
     SDL3_WaitForGPUIdle(hVideo->device);
 
     ReleaseRings(hVideo);
@@ -876,21 +910,17 @@ void SDL3GPUREND_EnsureRecording(HVIDEO hVideo) {
 
     if (hVideo->frameFence[f]) { WaitFence(hVideo->device, hVideo->frameFence[f]); hVideo->frameFence[f] = NULL; }
     if (hVideo->ringUploadFence[f]) { WaitFence(hVideo->device, hVideo->ringUploadFence[f]); hVideo->ringUploadFence[f] = NULL; }
-    if (hVideo->uploadFence[f]) { WaitFence(hVideo->device, hVideo->uploadFence[f]); hVideo->uploadFence[f] = NULL; }
 
     /* Re-map the transfer buffers for this frame slot. */
     if (hVideo->dynVboTransfer[f] && !hVideo->dynVboMapped[f])
         hVideo->dynVboMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->dynVboTransfer[f], false);
     if (hVideo->dynIboTransfer[f] && !hVideo->dynIboMapped[f])
         hVideo->dynIboMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->dynIboTransfer[f], false);
-    if (hVideo->stagingTransfer[f] && !hVideo->stagingMapped[f])
-        hVideo->stagingMapped[f] = SDL3_MapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f], false);
 
     hVideo->dynVboOffset[f] = 0;
     hVideo->dynIboOffset[f] = 0;
     hVideo->dynVboWritten[f] = 0;
     hVideo->dynIboWritten[f] = 0;
-    hVideo->stagingOffset[f] = 0;
 
     hVideo->frameEpoch++;
 
@@ -1004,6 +1034,9 @@ int SDL3GPUREND_Present(HVIDEO hVideo) {
 
     if (hVideo->renderPassActive)
         SDL3GPUREND_EndRenderPass(hVideo);
+
+    /* The draws of this frame need them, and they belong to this frame slot. */
+    SDL3GPUREND_FlushUploads(hVideo);
 
     if (!hVideo->commandBuffer || !hVideo->isRecording) {
         hVideo->currentFrame = (f + 1) % MAX_FRAMES_IN_FLIGHT;
@@ -1319,70 +1352,42 @@ void SDL3GPUREND_DrawSceneBackground(HVIDEO hVideo, int gx, int gy, int gw, int 
 int SDL3GPUREND_UploadBufferToImage(HVIDEO hVideo, SDL_GPUTexture* texture,
     uint32_t width, uint32_t height, uint32_t dstX, uint32_t dstY,
     const void* hostData, size_t hostDataSize) {
+    sdl3_pending_upload* upload;
 
     if (!hostData || hostDataSize == 0) return -1;
 
-    uint32_t f = hVideo->currentFrame;
-
-    /* The slot is never reused while a copy it fed is still pending. */
-    if (hVideo->uploadFence[f]) {
-        WaitFence(hVideo->device, hVideo->uploadFence[f]);
-        hVideo->uploadFence[f] = NULL;
-    }
-
-    if (!hVideo->stagingMapped[f]) {
-        if (!EnsureStagingMapped(hVideo, f))
-            return -1;
-        hVideo->stagingOffset[f] = 0;
-    }
-
-    if (hVideo->stagingOffset[f] + hostDataSize > hVideo->stagingSize) {
-        if (!EnsureStagingCapacity(hVideo, hostDataSize))
-            return -1;
-    }
-    if (!hVideo->stagingMapped[f])
+    upload = QueueUpload(hVideo, hostData, hostDataSize);
+    if (!upload)
         return -1;
-
-    memcpy((char*)hVideo->stagingMapped[f] + hVideo->stagingOffset[f], hostData, hostDataSize);
-    SDL3_UnmapGPUTransferBuffer(hVideo->device, hVideo->stagingTransfer[f]);
-    hVideo->stagingMapped[f] = NULL;
-
-    SDL_GPUCommandBuffer* cmd = SDL3_AcquireGPUCommandBuffer(hVideo->device);
-    if (!cmd) {
-        BR_FATAL("SDL3GPU: Failed to acquire upload command buffer.");
-        return -1;
-    }
-
-    SDL_GPUCopyPass* copy = SDL3_BeginGPUCopyPass(cmd);
-    SDL_GPUTextureTransferInfo src = {0};
-    src.transfer_buffer = hVideo->stagingTransfer[f];
-    src.offset = (Uint32)hVideo->stagingOffset[f];
-    SDL_GPUTextureRegion dst = {0};
-    dst.texture = texture;
-    dst.w = width;
-    dst.h = height;
-    dst.d = 1;
-    dst.x = dstX;
-    dst.y = dstY;
-    SDL3_UploadToGPUTexture(copy, &src, &dst, false);
-    SDL3_EndGPUCopyPass(copy);
-
-    SDL_GPUFence* fence = SDL3_SubmitGPUCommandBufferAndAcquireFence(cmd);
-    if (!fence) {
-        BR_FATAL("SDL3GPU: Failed to submit upload command buffer.");
-        return -1;
-    }
-    hVideo->uploadFence[f] = fence;
-    hVideo->stagingOffset[f] += (Uint32)hostDataSize;
+    upload->texture = texture;
+    upload->region.texture = texture;
+    upload->region.w = width;
+    upload->region.h = height;
+    upload->region.d = 1;
+    upload->region.x = dstX;
+    upload->region.y = dstY;
     return 0;
 }
 
 void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
+    /* SDL keeps what a command buffer uses, but it does not know about the uploads in our queue. */
+    for (int i = 0; i < hVideo->pendingUploadCount; i++) {
+        if (texture && hVideo->pendingUploads[i].texture == texture) {
+            SDL3GPUREND_FlushUploads(hVideo);
+            break;
+        }
+    }
     if (texture) SDL3_ReleaseGPUTexture(hVideo->device, texture);
     if (sampler) SDL3_ReleaseGPUSampler(hVideo->device, sampler);
 }
 
 void SDL3GPUREND_DeferFreeBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer) {
+    for (int i = 0; i < hVideo->pendingUploadCount; i++) {
+        if (buffer && hVideo->pendingUploads[i].buffer == buffer) {
+            SDL3GPUREND_FlushUploads(hVideo);
+            break;
+        }
+    }
     if (buffer) SDL3_ReleaseGPUBuffer(hVideo->device, buffer);
 }
 
