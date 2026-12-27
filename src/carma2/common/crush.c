@@ -27732,11 +27732,10 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
 
     if (fabsf(crush.v[0]) > gCrushSqrtHalf) {
         axis = 0;
-    } else {
+    } else if (fabsf(crush.v[1]) > gCrushSqrtHalf) {
         axis = 1;
-        if (fabsf(crush.v[1]) > gCrushSqrtHalf) {
-            axis = 2;
-        }
+    } else {
+        axis = 2;
     }
 
     flip = (crush.v[axis] > gCrushZero) ? 1 : 0;
@@ -27768,11 +27767,11 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
 
             val = vertex_info->field_0x24 * crush_len;
             bend = CrushShapeBendFactor(&vertex_info->field_0x18, pCrush->count, pCrush->vectors, gMax_crush_dist_sq);
-            if (bend == gCrushZero) {
+            if (bend != 0.f) {
                 aux = gForce_to_movement_factor * val * bend;
                 new_axis = CrushShapeFindAxis(&crush);
-                CrushShapeMorphVertex(&aux, new_axis, vertex_info->field_0x18.v[new_axis], crush.v[new_axis + 1], (tU32)vertex_info->field_0x28, crush_limits, found);
-                if (aux == gCrushZero) {
+                CrushShapeMorphVertex(&aux, new_axis, vertex_info->field_0x18.v[new_axis], crush.v[new_axis], (tU32)vertex_info->field_0x28, crush_limits, found);
+                if (aux != 0.f) {
                     vertex_info->field_0x18.v[1] += crush.v[1] * aux;
                     vertex_info->field_0x18.v[2] += crush.v[2] * aux;
                     vertex_info->field_0x18.v[0] += crush.v[0] * aux;
