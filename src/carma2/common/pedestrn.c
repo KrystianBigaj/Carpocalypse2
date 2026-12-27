@@ -9460,9 +9460,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
         }
 
         bolt_hit_target = 0;
-        if (gAction_replay_mode) {
-            bolt_hit_target = 1;
-        } else {
+        if (!gAction_replay_mode) {
 
             if (!(bolt->ped->flags & 0x1)) {
                 bolt->ped->field_0x0c->field_0x98 = 0;
@@ -9474,8 +9472,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
                 br_vector3 delta_move;
                 float delta_length_sq;
 
-                delta_time = the_time - bolt->field_0x28;
-                if (the_time - bolt->field_0x24 > 50) {
+                delta_time = (int)(the_time - bolt->field_0x28);
+                if ((int)(the_time - bolt->field_0x24) > 50) {
 
                     C2_HOOK_BUG_ON((CARPOCALYPSE2_ASIZE(bolt->field_0x2c) - 1) * sizeof(br_vector3) != 0x30);
 
@@ -9487,7 +9485,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
                     bolt->field_0x2c[0].v[1] *= FRandomBetween(.8f, 1.25f);
                     bolt->field_0x2c[0].v[2] *= FRandomBetween(.8f, 1.25f);
                     if (delta_time < 500) {
-                        bolt->field_0x2c[0].v[1] += (float)(500 - delta_time) * 2.f / 1000.f;
+                        bolt->field_0x2c[0].v[1] += (500 - delta_time) * .002f;
                     }
                 }
                 dt = (float)gFrame_period * 2.f / 1000.f;
@@ -9545,7 +9543,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
         if (!bolt_hit_target) {
             br_vector3 flame_positions[7];
             int j;
-            tU32 time = the_time;
+            tU32 position_bits[3];
+            int time = (int)the_time;
 
             C2_HOOK_BUG_ON(CARPOCALYPSE2_ASIZE(flame_positions) != CARPOCALYPSE2_ASIZE(gFlamed_ped_flame_scales));
             memset(flame_positions, 0, sizeof(flame_positions));
@@ -9556,16 +9555,16 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
                     if (j != 0) {
                         int vert_index;
 
-                        if (time < bolt->field_0x28) {
+                        if (time < (int)bolt->field_0x28) {
                             break;
                         }
                         /* retail 0x4cee0c: signed divide (imul/sar); unsigned turned a negative
                          * difference into a huge index past field_0x2c (crash) */
                         vert_index = (int)(bolt->field_0x24 - time) / 50;
                         vert_index = vert_index >= 0 ? vert_index : 0;
-                        actor->t.t.translate.t.v[0] = bolt->actors[j - 1]->t.t.translate.t.v[0] - bolt->field_0x2c[vert_index].v[0] * .036f;
-                        actor->t.t.translate.t.v[1] = bolt->actors[j - 1]->t.t.translate.t.v[1] - bolt->field_0x2c[vert_index].v[1] * .036f;
-                        actor->t.t.translate.t.v[2] = bolt->actors[j - 1]->t.t.translate.t.v[2] - bolt->field_0x2c[vert_index].v[2] * .036f;
+                        actor->t.t.translate.t.v[0] = (br_scalar)(bolt->actors[j - 1]->t.t.translate.t.v[0] - bolt->field_0x2c[vert_index].v[0] * .036);
+                        actor->t.t.translate.t.v[1] = (br_scalar)(bolt->actors[j - 1]->t.t.translate.t.v[1] - bolt->field_0x2c[vert_index].v[1] * .036);
+                        actor->t.t.translate.t.v[2] = bolt->actors[j - 1]->t.t.translate.t.v[2] - (br_scalar)(bolt->field_0x2c[vert_index].v[2] * .036);
                         actor->render_style = BR_RSTYLE_FACES;
                     }
                 } else if (actor->render_style != BR_RSTYLE_FACES) {
@@ -9578,8 +9577,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
                     (float)actor->material->colour_map->width * gFlamed_ped_flame_scales[j] / 128.f,
                     (float)actor->material->colour_map->height * gFlamed_ped_flame_scales[j] / 128.f,
                     1.f);
-                BrMatrix34PreRotateZ(&actor->t.t.mat,
-                    (br_angle)actor->t.t.translate.t.v[0] ^ (br_angle)actor->t.t.translate.t.v[1] ^ (br_angle)actor->t.t.translate.t.v[2]);
+                /* The low halves of the coordinates serve as a random angle */
+                memcpy(position_bits, &actor->t.t.translate.t, sizeof(position_bits));
+                BrMatrix34PreRotateZ(&actor->t.t.mat, (br_angle)(position_bits[0] ^ position_bits[1] ^ position_bits[2]));
                 actor->render_style = BR_RSTYLE_FACES;
                 BrVector3Copy(&flame_positions[j], &actor->t.t.translate.t);
             }
