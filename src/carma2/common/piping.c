@@ -1082,43 +1082,45 @@ void C2_NAKED C2_HOOK_FASTCALL ARDoSingleSession(int pType, uintptr_t pOwner, vo
 // FUNCTION: CARMA2_HW 0x00402bd0
 void C2_NAKED C2_HOOK_CDECL ARDoSingleVariedSession(int pType, uintptr_t pOwner, int pCount, ...) {
 #ifndef CARPOCALYPSE2_MATCHING
-    char buffer[5000];
+    va_list ap;
+    int i;
+    int size;
+    int offset;
+    void* data;
+    tU8 buffer[5000];
 
     ARStartPipingSession(pType);
     if (gPipe_buffer_start != NULL && !gPed_676914 && gProgram_state.racing) {
-        int i;
-        va_list ap;
-
+        /* Same as ARAddVariedDataToSession */
         va_start(ap, pCount);
         for (i = 0; i < pCount; i++) {
-            int size;
-            int offset;
-
             size = va_arg(ap, int);
             offset = va_arg(ap, int);
             if (size < 0) {
-                uintptr_t pv = va_arg(ap, uintptr_t);
-                memcpy(buffer + sizeof(uintptr_t) + offset, &pv, sizeof(pv));
+                *(float*)&buffer[offset] = va_arg(ap, tFloat_u32_union).f;
             } else {
-                uintptr_t pv = va_arg(ap, uintptr_t);
-                if (size == 1) {
-                    tU8 b = (tU8)pv;
-                    memcpy(buffer + sizeof(uintptr_t) + offset, &b, sizeof(b));
-                } else if (size == 2) {
-                    tU16 s = (tU16)pv;
-                    memcpy(buffer + sizeof(uintptr_t) + offset, &s, sizeof(s));
-                } else if (size == 4) {
-                    tU32 i = (tU32)pv;
-                    memcpy(buffer + sizeof(uintptr_t) + offset, &i, sizeof(i));
-                } else if (pv != 0) {
-                    memcpy(buffer + sizeof(uintptr_t) + offset, (void*)pv, size);
+                data = va_arg(ap, void*);
+                switch (size) {
+                case 1:
+                    *(tU8*)&buffer[sizeof(uintptr_t) + offset] = (tU8)(uintptr_t)data;
+                    break;
+                case 2:
+                    *(tU16*)&buffer[sizeof(uintptr_t) + offset] = (tU16)(uintptr_t)data;
+                    break;
+                case 4:
+                    *(tU32*)&buffer[sizeof(uintptr_t) + offset] = (tU32)(uintptr_t)data;
+                    break;
+                default:
+                    if (data != NULL) {
+                        memcpy(&buffer[sizeof(uintptr_t) + offset], data, size);
+                    }
+                    break;
                 }
             }
         }
         va_end(ap);
-        memcpy(buffer, &pOwner, sizeof(uintptr_t));
-
-        ARAddDataToSession(pType, pOwner, buffer, LengthOfChunk(buffer, pType) - sizeof(void*));
+        *(uintptr_t*)buffer = pOwner;
+        ARAddDataToSession(pType, pOwner, &buffer[sizeof(uintptr_t)], LengthOfChunk(buffer, pType) - sizeof(uintptr_t));
     }
     AREndPipingSession();
 #else
@@ -1422,7 +1424,7 @@ void C2_HOOK_FASTCALL AddCarToPipingSession(int pCar_id, br_matrix34* pMatrix, b
         SIZE_OFFSET_PIPING(tPipe_car_chunk, v), pV,
         SIZE_OFFSET_PIPING(tPipe_car_chunk, speedo_speed), (int)(pSpeedo_speed * 468100.f),
         SIZE_OFFSET_PIPING(tPipe_car_chunk, flags), chunk.flags,
-        SIZE_OFFSET_PIPING(tPipe_car_chunk, field_0x40), chunk.flags);
+        SIZE_OFFSET_PIPING(tPipe_car_chunk, field_0x40), pArg7);
 }
 
 void C2_HOOK_FASTCALL AddDamageToPipingSession(int pCar_id, tU8 *pDamage_deltas) {

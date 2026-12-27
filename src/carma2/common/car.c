@@ -18482,7 +18482,7 @@ int C2_NAKED C2_HOOK_FASTCALL PipeNonCarObject(tPhysics_object* pCollision_info,
         if (actor != NULL) {
             non_car = (tNon_car_spec*)actor->type_data;
             if (non_car != NULL) {
-                PHILSendDetachBit(non_car->car_ID, actor);
+                AddNonCarActorToPipingSession((tU16)non_car->car_ID, actor);
             }
         }
     }

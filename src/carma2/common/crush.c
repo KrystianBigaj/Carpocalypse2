@@ -25510,7 +25510,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, c
                     gCount_toggled_doors++;
                 }
             }
-            FUN_004c6e40(model, &hinge_axis, moved);
+            FUN_004c6e40(model, &rotation_axis, moved);
         }
     }
 #else
