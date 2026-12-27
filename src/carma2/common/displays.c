@@ -5217,6 +5217,7 @@ int C2_NAKED C2_HOOK_FASTCALL NewTextHeadupSlot2(int pSlot_index, int pFlash_rat
     tHeadup* the_headup;
     tHeadup_slot* headup_slot;
     tU32 time;
+    int width;
 
     time = PDGetTotalTime();
     if (pQueue_it && pSlot_index == 4 && time - gLast_centre_headup < 1000) {
@@ -5261,7 +5262,9 @@ int C2_NAKED C2_HOOK_FASTCALL NewTextHeadupSlot2(int pSlot_index, int pFlash_rat
     the_headup->dim_right = headup_slot->dim_right;
     the_headup->dim_bottom = headup_slot->dim_bottom;
     the_headup->original_x = headup_slot->x;
-    the_headup->right_edge = MungeHeadupWidth(the_headup) + the_headup->x;
+    /* This sets the_headup->x */
+    width = MungeHeadupWidth(the_headup);
+    the_headup->right_edge = the_headup->x + width;
     the_headup->y = headup_slot->y;
     if (pFlash_rate) {
         the_headup->flash_period = 1000 / pFlash_rate;
