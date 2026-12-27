@@ -388,7 +388,7 @@ void C2_HOOK_FASTCALL MungeTrackModel(br_model* pModel) {
     vertex_index_buffer = BrMemAllocate((pModel->nvertices + 1) * sizeof(int), BR_MEMORY_APPLICATION);
     face_index_buffer = BrMemAllocate(pModel->nfaces * 3 * sizeof(int), BR_MEMORY_APPLICATION);
 
-    for (i = 1; i < pModel->nvertices; i++) {
+    for (i = 1; i <= pModel->nvertices; i++) {
         if (vertex_index_buffer[i] == 0) {
             int j;
 
@@ -444,7 +444,7 @@ void C2_HOOK_FASTCALL MungeTrackModel(br_model* pModel) {
                                                 (pModel->faces[j].material == NULL ||
                                                  !(pModel->faces[j].material->flags & BR_MATF_TWO_SIDED))) ||
                                                d >= -.0001f)) {
-                                pModel->faces[j].flags |= 1 << l;
+                                pModel->faces[i].flags |= 1 << l;
                             }
                         }
                     }
@@ -452,8 +452,8 @@ void C2_HOOK_FASTCALL MungeTrackModel(br_model* pModel) {
             }
         }
     }
-    BrMemFree(vertex_index_buffer);
     BrMemFree(face_index_buffer);
+    BrMemFree(vertex_index_buffer);
     pModel->flags |= BR_MODF_UPDATEABLE;
     BrModelUpdate(pModel, BR_MODU_FACES);
 }
@@ -666,7 +666,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadTrack(const char* pFile_name, tTrack_spec* pT
             FatalError(kFatalError_CantFindFile_S, s);
         }
         StartFlic(s, -1, &gTrack_flic_descriptor, gTrack_flic_buffer_size, (tS8*)gTrack_flic_buffer, NULL, 0, 0, 0);
-        flic_pixels = BrMemAllocate((gTrack_flic_descriptor.width + 3) & (~3) * gTrack_flic_descriptor.height, kMem_video_pixels);
+        flic_pixels = BrMemAllocate(((gTrack_flic_descriptor.width + 3) & ~3) * gTrack_flic_descriptor.height, kMem_video_pixels);
         sky = DRPixelmapAllocate(gScreen->type, gTrack_flic_descriptor.width, gTrack_flic_descriptor.height, flic_pixels, 0);
         BrMapAdd(sky);
         AssertFlicPixelmap(&gTrack_flic_descriptor, sky);
@@ -836,12 +836,14 @@ void C2_NAKED C2_HOOK_FASTCALL LoadTrack(const char* pFile_name, tTrack_spec* pT
             }
             for (j = 0; j < V11MODEL(model)->ngroups; j++) {
                 v11group* v11_group = &V11MODEL(model)->groups[j];
-                v11_group->face_colours.material = model->faces[*v11_group->face_user].material;
-                if (v11_group->face_colours.material != NULL) {
-                    SmoothificateWorldMaterial(v11_group->face_colours.material);
-                    if (v11_group->face_colours.material->index_shade == NULL) {
-                        v11_group->face_colours.material->index_shade = BrTableFind("DRRENDER.TAB");
-                        BrMaterialUpdate(v11_group->face_colours.material, BR_MATU_ALL);
+                br_material* material = model->faces[*v11_group->face_user].material;
+
+                *v11_group->face_colours.materials = material;
+                if (material != NULL) {
+                    SmoothificateWorldMaterial(material);
+                    if (material->index_shade == NULL) {
+                        material->index_shade = BrTableFind("DRRENDER.TAB");
+                        BrMaterialUpdate(material, BR_MATU_ALL);
                     }
                 }
             }
@@ -5230,20 +5232,13 @@ int C2_HOOK_FASTCALL AddMaterials(tBrender_storage* pStorage_space, const char* 
 
 // FUNCTION: CARMA2_HW 0x00502210
 void C2_HOOK_FASTCALL DodgyModelUpdate(br_model* pM) {
-#ifndef CARPOCALYPSE2_MATCHING
-    /* Retail drops faces/vertices once the model is prepared to save memory.
-     * Readers (ProcessModelFaceMaterials2, the raycasts) need them though:
-     * the v11group face_colours union is a 4-byte br_colour array, which
-     * cannot hold a material pointer on 64-bit. */
-    return;
-#else
+
     BrResFree(pM->faces);
     BrResFree(pM->vertices);
     pM->nfaces = 0;
     pM->nvertices = 0;
     pM->faces = NULL;
     pM->vertices = NULL;
-#endif
 }
 
 // FUNCTION: CARMA2_HW 0x005024b0

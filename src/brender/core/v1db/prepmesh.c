@@ -46,6 +46,9 @@ static int num_edges;
 #define PREP_BOUNDARY 32
 #define PREP_ALIGN(x) (((x)+(PREP_BOUNDARY-1)) & ~(PREP_BOUNDARY-1))
 
+/* The game keeps the material of a group in place of its first face colour: 64-bit pointers need two of them. */
+#define FACE_COLOUR_SLOTS (sizeof(br_material*) / sizeof(br_colour))
+
 int C2_HOOK_STDCALL addEdge(br_uint_16 first, br_uint_16 last) {
     struct pm_temp_edge *tep;
 
@@ -857,7 +860,7 @@ void C2_HOOK_STDCALL PrepareGroups(br_model* model) {
         + PREP_ALIGN(nf * sizeof(v11face))
         + PREP_ALIGN(nv * sizeof(*v11g->vertices))
         + PREP_ALIGN(nv * sizeof(br_colour))
-        + PREP_ALIGN(nf * sizeof(br_colour))
+        + PREP_ALIGN(nf * FACE_COLOUR_SLOTS * sizeof(br_colour))
         + nv * sizeof(br_int_16)
         + nf * sizeof(br_int_16);
 
@@ -880,7 +883,7 @@ void C2_HOOK_STDCALL PrepareGroups(br_model* model) {
     v11v = (void*)cp; cp += PREP_ALIGN(nv * sizeof(*v11g->vertices));
 
     v11vcolours = (void*)cp; cp += PREP_ALIGN(nv * sizeof(br_colour));
-    v11fcolours = (void*)cp; cp += PREP_ALIGN(nf * sizeof(br_colour));
+    v11fcolours = (void*)cp; cp += PREP_ALIGN(nf * FACE_COLOUR_SLOTS * sizeof(br_colour));
 
     v11vuser = (void*)cp; cp += nv * sizeof(br_uint_16);
     v11fuser = (void*)cp; cp += nf * sizeof(br_uint_16);
@@ -894,7 +897,7 @@ void C2_HOOK_STDCALL PrepareGroups(br_model* model) {
         v11group* gp = &v11g[g];
 
         gp->faces = &v11f[f];
-        gp->face_colours.colours = &v11fcolours[f];
+        gp->face_colours.colours = &v11fcolours[f * FACE_COLOUR_SLOTS];
         gp->face_user = &v11fuser[f];
         if (sorted_faces[f]->material == NULL) {
             gp->stored = NULL;

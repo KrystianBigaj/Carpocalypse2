@@ -6549,7 +6549,7 @@ int C2_HOOK_FASTCALL ModelIsATree(br_model* pModel, char* pName_replacement) {
     int i;
 
     for (i = 0; i < gTree_surgery_pass1_count; i++) {
-        if (strstr(pModel->identifier, gTree_surgery_pass1->name) == pModel->identifier) {
+        if (strstr(pModel->identifier, gTree_surgery_pass1[i].name) == pModel->identifier) {
             break;
         }
     }
@@ -6557,8 +6557,8 @@ int C2_HOOK_FASTCALL ModelIsATree(br_model* pModel, char* pName_replacement) {
         return 0;
     }
     for (i = 0; i < gTree_surgery_pass2_count; i++) {
-        if (strcmp(pModel->identifier, gTree_surgery_pass2->original) == 0) {
-            strcpy(pName_replacement, gTree_surgery_pass2->replacement);
+        if (strcmp(pModel->identifier, gTree_surgery_pass2[i].original) == 0) {
+            strcpy(pName_replacement, gTree_surgery_pass2[i].replacement);
             return 1;
         }
     }
