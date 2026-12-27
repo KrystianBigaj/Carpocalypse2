@@ -34,6 +34,13 @@ extern const br_scalar gFLOAT_00589318;
 extern const br_scalar gFLOAT_0058931c;
 extern const br_scalar gFLOAT_00589320;
 
+/* What a drone that follows its path is doing (tDrone_spec.driving_state) */
+enum {
+    kDrone_driving_new_section = 0,
+    kDrone_driving_straight = 1,
+    kDrone_driving_corner = 2
+};
+
 // GLOBAL: CARMA2_HW 0x006820d0
 int gCount_drones;
 
@@ -591,13 +598,13 @@ void C2_NAKED C2_HOOK_FASTCALL InitDroneSpec(tDrone_spec* pDrone_spec, int pNode
     pDrone_spec->field_0xc = -1;
     BrVector3Set(&pDrone_spec->field_0x18, 0.f, 0.f, 0.f);
     BrVector3Copy(&pDrone_spec->pos, &gDrone_path_nodes[pNode].position);
-    pDrone_spec->field_0xdc = 0;
+    pDrone_spec->driving_state = 0;
     pDrone_spec->field_0xf4 = -1;
     pDrone_spec->current_state = 0;
     pDrone_spec->field_0x5d4 = 0;
     pDrone_spec->form = &gDrone_forms[gDrone_path_nodes[pNode].type];
-    pDrone_spec->field_0xe4 = 1.0f;
-    pDrone_spec->field_0x48 = 1.0f;
+    pDrone_spec->replay_speed = 1.0f;
+    pDrone_spec->speed = 1.0f;
 #else
     __asm {
             push ebx
@@ -835,6 +842,7 @@ void C2_HOOK_FASTCALL AllocateAndInitDrones(void) {
         node = &gDrone_path_nodes[i];
         if (node->type >= 0) {
             InitDroneSpec(&gDrone_specs[drone_i], i);
+            gDrone_specs[drone_i].id = drone_i;
             drone_i += 1;
         }
     }
@@ -2518,8 +2526,8 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
         delta_time = gDrone_delta_time;
     }
     if (gAction_replay_mode) {
-        flt_unk0 = pDrone->field_0xe0;
-        flt_unk1 = pDrone->field_0xe4;
+        flt_unk0 = pDrone->replay_corner_fraction;
+        flt_unk1 = pDrone->replay_speed;
         if (flt_unk1 < 0.f) {
             flt_unk1 = -flt_unk1;
             left_turn = 0;
@@ -2527,8 +2535,8 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
             left_turn = 1;
         }
     } else {
-        flt_unk0 = pDrone->field_0x74;
-        flt_unk1 = pDrone->field_0x48;
+        flt_unk0 = pDrone->corner_fraction;
+        flt_unk1 = pDrone->speed;
         left_turn = pDrone->left_turn;
     }
     if (pDrone->funk_grooves == NULL) {
@@ -2571,20 +2579,20 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
                 float factor;
                 float angle;
                 if (gAction_replay_mode) {
-                    if (pDrone->field_0xe8 < 0) {
+                    if (pDrone->replay_h_radius < 0) {
                         f = 0;
                     } else {
-                        f = pDrone->field_0xe8;
+                        f = pDrone->replay_h_radius;
                     }
                     if (f > 10.f) {
                         f = 0.f;
-                    } else if (pDrone->field_0xe8 < 0.f) {
+                    } else if (pDrone->replay_h_radius < 0.f) {
                         f = 1.f / WORLD_SCALE;
                     } else {
-                        f = (10.f - pDrone->field_0xe8) / WORLD_SCALE / 10.f;
+                        f = (10.f - pDrone->replay_h_radius) / WORLD_SCALE / 10.f;
                     }
                 } else {
-                    if (pDrone->field_0xdc == 2) {
+                    if (pDrone->driving_state == 2) {
                         if (pDrone->h_radius < 0.f) {
                             f = 0.f;
                         } else {
@@ -2617,7 +2625,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoDroneFunkyGroovyThings(tDrone_spec *pDrone) {
                 BrVector3Set((br_vector3*)groove->actor->t.t.mat.m[1], 0.f, 1.f, 0.f);
                 BrVector3Set((br_vector3*)groove->actor->t.t.mat.m[2], 0.f, 0.f, 1.f);
                 BrMatrix34PreRotateY(&groove->actor->t.t.mat, (br_angle)(angle * 65536.f));
-                if (pDrone->field_0xdc == 2) {
+                if (pDrone->driving_state == 2) {
                     DoNotDprintf("STEERING GROOVE: rot %f, h_radius %f, reverse %d, left_turn %d",
                         angle, pDrone->h_radius, groove->steering.reverse, pDrone->left_turn);
                 }
@@ -4032,9 +4040,9 @@ void C2_HOOK_FASTCALL SemiInitDroneSpec(tDrone_spec* pDrone) {
     pDrone->field_0x10 = 0;
     BrVector3Set(&pDrone->field_0x18, 0.f, 0.f, 0.f);
     BrVector3Copy(&pDrone->pos, &gDrone_path_nodes[pDrone->field_0xa_pathnode_id].position);
-    pDrone->field_0xdc = 0;
-    pDrone->field_0xe4 = 1.0;
-    pDrone->field_0x48 = 1.0;
+    pDrone->driving_state = 0;
+    pDrone->replay_speed = 1.0;
+    pDrone->speed = 1.0;
     ResetDroneModel(pDrone);
     pDrone->field_0x45 = gDrone_form_within_rendering_distance_functions[pDrone->form->type](&pDrone->actor->t.t.translate.t);
     pDrone->field_0x5d4 = 0;
@@ -4493,32 +4501,166 @@ static int C2_NAKED C2_HOOK_FASTCALL AdvanceDroneSection(tDrone_spec* pDrone) {
 static void C2_NAKED C2_HOOK_FASTCALL CalculateDrivingInfo(tDrone_spec* pDrone) {
 #ifndef CARPOCALYPSE2_MATCHING
     tDrone_form* form;
+    tDrone_path_node* previous;
+    tDrone_path_node* centre;
+    tDrone_path_node* next;
+    br_vector3 to_previous;
+    br_vector3 to_next;
+    br_vector3 normal;
+    br_vector3 axis;
+    br_vector3 tv;
+    br_vector2 dir1;
+    br_vector2 dir2;
+    br_vector2 rel;
+    br_angle angle;
+    float min_cut;
+    float cut;
+    float slope;
+    float length1;
+    float length2;
+    float length;
+    float cos_corner;
+    float sin_corner;
+    float tan_half;
+    float reach;
+    float offset;
+    int left_turn;
 
     form = pDrone->form;
-    pDrone->field_0xe0 = 0.f;
-    pDrone->field_0x74 = 0.f;
-    if (pDrone->field_0x14 == 0 || (form->flags & 1) == 0) {
-        pDrone->field_0x68 = 400.f;
-        pDrone->field_0x6c = 0;
+    pDrone->replay_corner_fraction = 0.f;
+    pDrone->corner_fraction = 0.f;
+
+    /* How far a corner may be cut */
+    if (form->type == kDroneType_plane) {
+        min_cut = .1f;
+        cut = 3.f;
     } else {
-        /* TODO: arc radius through (previous node, centre node, next node) */
-        pDrone->field_0x68 = 400.f;
-        pDrone->field_0x6c = 0;
+        min_cut = .02f;
+        cut = .5f;
+    }
+
+    pDrone->corner_radius = 1000.f;
+    pDrone->corner_offset = 0.f;
+    if (pDrone->field_0x14 != NULL && (form->flags & 1)) {
+        previous = &gDrone_path_nodes[pDrone->field_0xa_pathnode_id];
+        centre = &gDrone_path_nodes[pDrone->field_0xc];
+        next = &gDrone_path_nodes[pDrone->field_0xe];
+        BrVector3Sub(&to_previous, &previous->position, &centre->position);
+        BrVector3Sub(&to_next, &next->position, &centre->position);
+
+        /* Turn the plane of the corner into the horizontal plane */
+        BrVector3Cross(&normal, &to_next, &to_previous);
+        if (normal.v[1] < 0.f) {
+            BrVector3Negate(&normal, &normal);
+        }
+        BrVector3Normalise(&normal, &normal);
+        BrVector3Set(&tv, -normal.v[2], 0.f, normal.v[0]);
+        BrVector3Normalise(&axis, &tv);
+        angle = BrRadianToAngle(acos(normal.v[1]));
+        slope = BrAngleToRadian(angle);
+        if (slope > PI) {
+            slope = 0.f;
+        }
+        if (slope > PI / 2.) {
+            slope = PI - slope;
+        }
+        if (form->type != kDroneType_plane && form->type != kDroneType_chopper) {
+            cut = (1. - slope * (2. / PI)) * (cut - min_cut) + min_cut;
+        }
+        BrMatrix34Rotate(&pDrone->corner_rotation, angle, &axis);
+        BrMatrix34LPInverse(&pDrone->corner_matrix, &pDrone->corner_rotation);
+        BrMatrix34ApplyV(&tv, &to_previous, &pDrone->corner_rotation);
+        BrVector2Set(&dir1, tv.v[0], tv.v[2]);
+        BrMatrix34ApplyV(&tv, &to_next, &pDrone->corner_rotation);
+        BrVector2Set(&dir2, tv.v[0], tv.v[2]);
+        length1 = sqrtf(BrVector2LengthSquared(&dir1));
+        length2 = sqrtf(BrVector2LengthSquared(&dir2));
+
+        if (length1 != 0.f && length2 != 0.f) {
+            /* Angle between both sections, seen from the node in between */
+            cos_corner = BrVector2Dot(&dir1, &dir2);
+            sin_corner = dir1.v[1] * dir2.v[0] - dir1.v[0] * dir2.v[1];
+            length = sqrtf(cos_corner * cos_corner + sin_corner * sin_corner);
+            if (length > 2 * BR_SCALAR_EPSILON) {
+                cos_corner /= length;
+                sin_corner /= length;
+            } else {
+                cos_corner = 1.f;
+                sin_corner = 0.f;
+            }
+            left_turn = sin_corner > 0.f;
+            sin_corner = fabsf(sin_corner);
+
+            if (sin_corner >= .04f) {
+                /* Largest circle that stays within reach of the node, but uses at most a third of each section */
+                reach = (cos_corner + 1.f) * cut;
+                tan_half = sin_corner / (cos_corner + 1.f);
+                offset = cut * tan_half
+                    + sqrtf((cut * tan_half * tan_half + 2.f * (reach / sin_corner) * tan_half - cut) * cut)
+                    + reach / sin_corner;
+                if (offset * 3.f > length1) {
+                    offset = length1 / 3.f;
+                }
+                if (offset * 3.f > length2) {
+                    offset = length2 / 3.f;
+                }
+                pDrone->corner_offset = offset;
+                pDrone->corner_radius = offset * tan_half;
+                if (left_turn) {
+                    pDrone->corner_centre_x = dir2.v[0] * offset - dir2.v[1] * pDrone->corner_radius;
+                    pDrone->corner_centre_z = dir2.v[1] * offset + dir2.v[0] * pDrone->corner_radius;
+                } else {
+                    pDrone->corner_centre_x = dir2.v[0] * offset + dir2.v[1] * pDrone->corner_radius;
+                    pDrone->corner_centre_z = dir2.v[1] * offset - dir2.v[0] * pDrone->corner_radius;
+                }
+                pDrone->corner_centre_x /= length2;
+                pDrone->corner_centre_z /= length2;
+                pDrone->left_turn = left_turn;
+                pDrone->h_radius = sqrtf(pDrone->corner_centre_x * pDrone->corner_centre_x + pDrone->corner_centre_z * pDrone->corner_centre_z)
+                    * (1.f + 7.f * sinf(slope));
+                pDrone->replay_h_radius = pDrone->h_radius;
+
+                /* Where the circle leaves the previous section and meets the next one */
+                rel.v[0] = dir1.v[0] / length1 * offset - pDrone->corner_centre_x;
+                rel.v[1] = dir1.v[1] / length1 * offset - pDrone->corner_centre_z;
+                pDrone->corner_start_angle = acosf(MAX(-1.f, MIN(1.f, rel.v[0] / pDrone->corner_radius)));
+                if (rel.v[1] < 0.f) {
+                    pDrone->corner_start_angle = 2. * PI - pDrone->corner_start_angle;
+                }
+                rel.v[0] = dir2.v[0] / length2 * offset - pDrone->corner_centre_x;
+                rel.v[1] = dir2.v[1] / length2 * offset - pDrone->corner_centre_z;
+                pDrone->corner_end_angle = acosf(MAX(-1.f, MIN(1.f, rel.v[0] / pDrone->corner_radius)));
+                if (rel.v[1] < 0.f) {
+                    pDrone->corner_end_angle = 2. * PI - pDrone->corner_end_angle;
+                }
+                if (left_turn) {
+                    while (pDrone->corner_end_angle < pDrone->corner_start_angle) {
+                        pDrone->corner_end_angle += 2. * PI;
+                    }
+                } else {
+                    while (pDrone->corner_start_angle < pDrone->corner_end_angle) {
+                        pDrone->corner_start_angle += 2. * PI;
+                    }
+                }
+                pDrone->corner_angle = pDrone->corner_start_angle;
+                pDrone->driving_state = kDrone_driving_straight;
+            }
+        }
     }
 
     if (form->speed >= 0.f) {
-        pDrone->field_0x50 = form->speed;
+        pDrone->corner_speed = form->speed;
     } else {
-        pDrone->field_0x50 = pDrone->field_0x68 * 0.5f;
-        if (pDrone->field_0x50 < form->min_speed) {
-            pDrone->field_0x50 = form->min_speed;
+        pDrone->corner_speed = pDrone->corner_radius * .5f;
+        if (pDrone->corner_speed < form->min_speed) {
+            pDrone->corner_speed = form->min_speed;
         }
-        if (pDrone->field_0x50 > form->max_speed) {
-            pDrone->field_0x50 = form->max_speed;
+        if (pDrone->corner_speed > form->max_speed) {
+            pDrone->corner_speed = form->max_speed;
         }
     }
     DoNotDprintf("CalculateDrivingInfo called - centre node %d, radius %f, section after corner %p",
-        pDrone->field_0xc, pDrone->field_0x68, (void*)pDrone->field_0x10);
+        pDrone->field_0xc, pDrone->corner_radius, (void*)pDrone->field_0x10);
 #else
     __asm {
             sub esp, 0x68
@@ -5374,30 +5516,178 @@ typedef enum {
     eDDS_corner = 2,
 } tDrone_driving_state;
 
+#ifndef CARPOCALYPSE2_MATCHING
+// Steers a drone through a corner. Returns how much of the time it took.
+static float MoveDroneThroughCorner(tDrone_spec* pDrone, float pTime) {
+    br_vector3 pos;
+    br_vector3 dir;
+    float angle;
+    float used;
+    float fraction;
+    int finished;
+
+    finished = 0;
+    used = 0.f;
+    if (pDrone->corner_radius > gDrone_render_zero) {
+        used = gDrone_delta_time;
+        angle = pTime * pDrone->speed / pDrone->corner_radius;
+        if (pDrone->left_turn) {
+            angle += pDrone->corner_angle;
+            finished = angle >= pDrone->corner_end_angle;
+        } else {
+            angle = pDrone->corner_angle - angle;
+            finished = angle <= pDrone->corner_end_angle;
+        }
+        if (finished) {
+            used = fabsf(pDrone->corner_end_angle - pDrone->corner_angle) * pDrone->corner_radius / pDrone->speed;
+            angle = pDrone->corner_end_angle;
+        }
+        pDrone->corner_angle = angle;
+
+        BrVector3Set(&pos,
+            cosf(pDrone->corner_angle) * pDrone->corner_radius + pDrone->corner_centre_x,
+            0.f,
+            sinf(pDrone->corner_angle) * pDrone->corner_radius + pDrone->corner_centre_z);
+        BrMatrix34ApplyV(&pDrone->actor->t.t.translate.t, &pos, &pDrone->corner_matrix);
+        BrVector3Accumulate(&pDrone->actor->t.t.translate.t, &gDrone_path_nodes[pDrone->field_0xc].position);
+
+        fraction = (pDrone->corner_angle - pDrone->corner_start_angle) / (pDrone->corner_end_angle - pDrone->corner_start_angle);
+        pDrone->corner_fraction = fraction;
+        pDrone->replay_corner_fraction = fraction;
+        BrVector3Scale(&dir, &pDrone->field_0x14->field_0x10, fraction);
+        BrVector3Scale(&pos, &pDrone->field_0x10->field_0x10, 1.f - fraction);
+        BrVector3Accumulate(&dir, &pos);
+        if (pDrone->form->type != kDroneType_plane && (pDrone->form->flags & 0x10)) {
+            dir.v[1] = 0.f;
+        }
+        PointActorAlongThisBloodyVector(pDrone->actor, &dir);
+        if (finished) {
+            pDrone->section_distance = pDrone->corner_offset;
+            pDrone->driving_state = kDrone_driving_new_section;
+        }
+    } else {
+        pDrone->section_distance = 0.f;
+        pDrone->driving_state = kDrone_driving_new_section;
+    }
+    pDrone->replay_speed = pDrone->speed;
+    return used;
+}
+
+// Moves a drone along its section for the given time, up to the start of the next corner.
+static void MoveDroneAlongSection(tDrone_spec* pDrone, float pTime) {
+    if (pDrone->driving_state == kDrone_driving_corner) {
+        pDrone->section_distance = pDrone->field_0x10->field_0x1c - pDrone->corner_offset;
+    } else {
+        pDrone->section_distance += pTime * pDrone->speed;
+    }
+    BrVector3Scale(&pDrone->actor->t.t.translate.t, &pDrone->field_0x10->field_0x10, pDrone->section_distance);
+    BrVector3Accumulate(&pDrone->actor->t.t.translate.t, &gDrone_path_nodes[pDrone->field_0xa_pathnode_id].position);
+    pDrone->replay_speed = pDrone->speed;
+}
+
+// Puts a drone on its next section. Returns 0 at the end of the path.
+static int StartDroneSection(tDrone_spec* pDrone) {
+    br_vector3 dir;
+
+    DoNotDprintf("eDDS_straight_start");
+    if (!AdvanceDroneSection(pDrone)) {
+        NewDroneState(pDrone, 4);
+        return 0;
+    }
+    CalculateDrivingInfo(pDrone);
+    BrVector3Copy(&dir, &pDrone->field_0x10->field_0x04);
+    if (pDrone->form->type != kDroneType_plane && (pDrone->form->flags & 0x10)) {
+        dir.v[1] = 0.f;
+    }
+    PointActorAlongThisBloodyVector(pDrone->actor, &dir);
+    pDrone->driving_state = kDrone_driving_straight;
+    return 1;
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x0044d2a0
 void C2_NAKED C2_HOOK_FASTCALL MoveThisDronePlane(tDrone_spec* pDrone) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tDrone_form* form;
+    tDrone_path_node_section* section;
+    float time;
+    float used;
+    float target_speed;
+    float new_distance;
+    float corner_distance;
+    float brake_distance;
+    float acceleration;
 
     DoNotDprintf("MoveThisDronePlane()");
-    if (gDrone_delta_time <= gDrone_render_zero) {
-        return;
-    }
-    for (;;) {
-        switch (pDrone->field_0xdc) {
-        case 0:
-            DoNotDprintf("eDDS_straight_start");
-            if (!AdvanceDroneSection(pDrone)) {
-                NewDroneState(pDrone, 4);
+    form = pDrone->form;
+    for (time = gDrone_delta_time; time > gDrone_render_zero; time -= used) {
+        used = 0.f;
+        switch (pDrone->driving_state) {
+        case kDrone_driving_new_section:
+            if (!StartDroneSection(pDrone)) {
                 return;
             }
-            CalculateDrivingInfo(pDrone);
-            PointActorAlongThisBloodyVector(pDrone->actor,
-                &pDrone->field_0x10->field_0x04);
-            pDrone->field_0xdc = 1;
             break;
-        default:
-            /* TODO: eDDS_straight_driving / corner traversal not yet decompiled */
-            return;
+        case kDrone_driving_straight:
+            section = pDrone->field_0x10;
+            new_distance = time * pDrone->speed + pDrone->section_distance;
+            if (section->type == 4 || section->type == 5) {
+                target_speed = form->max_speed * .66f;
+                DoNotDprintf("Approach: target speed %f, speed %f", target_speed, pDrone->speed);
+            } else if (section->type == 6) {
+                target_speed = form->min_speed;
+                DoNotDprintf("Landing: target speed %f, speed %f", target_speed, pDrone->speed);
+            } else {
+                target_speed = form->max_speed;
+                DoNotDprintf("Cruising: target speed %f, speed %f", target_speed, pDrone->speed);
+            }
+            corner_distance = section->field_0x1c - pDrone->corner_offset;
+            if (pDrone->section_distance >= corner_distance) {
+                pDrone->driving_state = kDrone_driving_corner;
+            } else if (new_distance > corner_distance) {
+                if (pDrone->speed > target_speed) {
+                    used = (pDrone->speed - target_speed) / form->max_acceleration;
+                    pDrone->speed = target_speed;
+                } else {
+                    used = time;
+                }
+            } else {
+                brake_distance = corner_distance - (pDrone->speed * pDrone->speed - target_speed * target_speed) * .5f;
+                used = time;
+                if (section->type != 2 && section->type != 3 && pDrone->speed > target_speed
+                        && pDrone->section_distance >= brake_distance) {
+                    /* Slow down to the target speed until the corner */
+                    acceleration = -((pDrone->speed * pDrone->speed - target_speed * target_speed)
+                        / (2.f * (corner_distance - pDrone->section_distance)));
+                    used = (pDrone->speed - target_speed) / -acceleration;
+                    if (used <= time) {
+                        pDrone->speed = target_speed;
+                    } else {
+                        pDrone->speed += acceleration * time;
+                        used = time;
+                    }
+                } else if (section->type == 2 || section->type == 3 || pDrone->speed <= target_speed
+                        || (new_distance <= brake_distance
+                            && time * time * form->max_acceleration * .5f + pDrone->speed * time + pDrone->section_distance <= brake_distance)) {
+                    if (pDrone->speed > target_speed) {
+                        pDrone->speed -= form->max_acceleration * time;
+                        if (pDrone->speed < form->min_speed) {
+                            pDrone->speed = form->min_speed;
+                        }
+                    } else {
+                        pDrone->speed += form->max_acceleration * time;
+                        if (pDrone->speed > form->max_speed) {
+                            pDrone->speed = form->max_speed;
+                        }
+                    }
+                    used = gDrone_delta_time;
+                }
+            }
+            MoveDroneAlongSection(pDrone, used);
+            break;
+        case kDrone_driving_corner:
+            used = MoveDroneThroughCorner(pDrone, time);
+            break;
         }
     }
 #else
@@ -6116,33 +6406,75 @@ void C2_NAKED C2_HOOK_FASTCALL MoveThisDronePlane(tDrone_spec* pDrone) {
 // FUNCTION: CARMA2_HW 0x0044e540
 void C2_NAKED C2_HOOK_FASTCALL MoveThisDroneCar(tDrone_spec* pDrone) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tDrone_form* form;
+    float time;
+    float used;
+    float target_speed;
+    float new_distance;
+    float corner_distance;
+    float brake_distance;
+    float acceleration;
 
     DoNotDprintf("MoveThisDroneCar()");
-    if (gDrone_delta_time <= gDrone_render_zero) {
-        return;
-    }
-    for (;;) {
-        switch (pDrone->field_0xdc) {
-        case 0: {
-            br_vector3 dir;
-
-            DoNotDprintf("eDDS_straight_start");
-            if (!AdvanceDroneSection(pDrone)) {
-                NewDroneState(pDrone, 4);
+    form = pDrone->form;
+    for (time = gDrone_delta_time; time > gDrone_render_zero; time -= used) {
+        used = 0.f;
+        switch (pDrone->driving_state) {
+        case kDrone_driving_new_section:
+            if (!StartDroneSection(pDrone)) {
                 return;
             }
-            CalculateDrivingInfo(pDrone);
-            dir = pDrone->field_0x10->field_0x04;
-            if ((pDrone->form->flags & 0x10) != 0) {
-                dir.v[1] = 0.f;
-            }
-            PointActorAlongThisBloodyVector(pDrone->actor, &dir);
-            pDrone->field_0xdc = 1;
             break;
-        }
-        default:
-            /* TODO: eDDS_straight_driving / corner traversal not yet decompiled */
-            return;
+        case kDrone_driving_straight:
+            if (form->speed >= gDrone_render_zero) {
+                pDrone->speed = form->speed;
+                pDrone->corner_speed = form->speed;
+            }
+            target_speed = pDrone->corner_speed;
+            corner_distance = pDrone->field_0x10->field_0x1c - pDrone->corner_offset;
+            new_distance = time * pDrone->speed + pDrone->section_distance;
+            if (pDrone->section_distance >= corner_distance) {
+                pDrone->driving_state = kDrone_driving_corner;
+                if (pDrone->speed > target_speed) {
+                    pDrone->speed = target_speed;
+                }
+            } else if (new_distance > corner_distance) {
+                used = time;
+                if (pDrone->speed > target_speed) {
+                    used = pDrone->speed - target_speed;
+                    pDrone->speed = target_speed;
+                }
+            } else if (form->speed >= gDrone_render_zero) {
+                used = time;
+            } else {
+                brake_distance = corner_distance - (pDrone->speed * pDrone->speed - target_speed * target_speed) * .5f;
+                used = time;
+                if (pDrone->speed > target_speed && pDrone->section_distance >= brake_distance) {
+                    /* Slow down to the speed of the corner until it starts */
+                    acceleration = -((pDrone->speed * pDrone->speed - target_speed * target_speed)
+                        / (2.f * (corner_distance - pDrone->section_distance)));
+                    used = (pDrone->speed - target_speed) / -acceleration;
+                    if (used <= time) {
+                        pDrone->speed = target_speed;
+                    } else {
+                        pDrone->speed += acceleration * time;
+                        used = time;
+                    }
+                } else if (pDrone->speed <= target_speed
+                        || (new_distance <= brake_distance
+                            && time * time * form->max_acceleration * .5f + pDrone->speed * time + pDrone->section_distance <= brake_distance)) {
+                    pDrone->speed += form->max_acceleration * time;
+                    if (pDrone->speed > form->max_speed) {
+                        pDrone->speed = form->max_speed;
+                    }
+                    used = gDrone_delta_time;
+                }
+            }
+            MoveDroneAlongSection(pDrone, used);
+            break;
+        case kDrone_driving_corner:
+            used = MoveDroneThroughCorner(pDrone, time);
+            break;
         }
     }
 #else
@@ -6663,20 +6995,20 @@ void C2_NAKED C2_HOOK_FASTCALL MoveThisDroneCar(tDrone_spec* pDrone) {
 
 void C2_HOOK_FASTCALL InitDroneDrivingInfo(tDrone_spec* pDrone) {
 
-    pDrone->field_0xdc = 0;
-    pDrone->field_0xe4 = 0.f;
-    pDrone->field_0x48 = 0.f;
-    pDrone->field_0x4c = 0.f;
+    pDrone->driving_state = 0;
+    pDrone->replay_speed = 0.f;
+    pDrone->speed = 0.f;
+    pDrone->section_distance = 0.f;
 }
 
 void C2_HOOK_FASTCALL PossiblyPipeDroneMovement(tDrone_spec* pDrone) {
 
-    switch (pDrone->field_0xdc) {
+    switch (pDrone->driving_state) {
     case 1:
         PipeSingleDroneStraightPos(pDrone,
             (undefined4)(uintptr_t)pDrone->field_0x10,
-            DRScalarToU16(pDrone->field_0x48, -500.f, 500.f),
-            DRScalarToU16(pDrone->field_0x4c, 0.f, 255.f));
+            DRScalarToU16(pDrone->speed, -500.f, 500.f),
+            DRScalarToU16(pDrone->section_distance, 0.f, 255.f));
         break;
     case 2:
         PipeDroneMatrix(pDrone);
@@ -7095,8 +7427,8 @@ void C2_NAKED C2_HOOK_FASTCALL PipeDroneMatrix(tDrone_spec* pDrone) {
         DRScalarToU16(pDrone->actor->t.t.mat.m[3][2], -1000.f, 1000.f));
 
     radius = MIN(pDrone->h_radius, 100.f);
-    speed = pDrone->left_turn ? pDrone->field_0x48 : -pDrone->field_0x48;
-    PipeSingleDroneCornerPos(pDrone, DRScalarToU16(speed, -500.f, 500.f), DRScalarToU16(pDrone->field_0x74, 0.f, 1.f), DRScalarToU16(radius, 0.f, 100.f), &compressed_mat);
+    speed = pDrone->left_turn ? pDrone->speed : -pDrone->speed;
+    PipeSingleDroneCornerPos(pDrone, DRScalarToU16(speed, -500.f, 500.f), DRScalarToU16(pDrone->corner_fraction, 0.f, 1.f), DRScalarToU16(radius, 0.f, 100.f), &compressed_mat);
 #else
     __asm {
             sub esp, 0x20

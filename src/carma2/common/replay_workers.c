@@ -259,9 +259,9 @@ void C2_HOOK_FASTCALL WorkerDroneCornerPos(int pDrone_index, tU16 pSpeed, tU16 p
     tDrone_spec* drone;
 
     drone = &gDrone_specs[pDrone_index];
-    drone->field_0xe4 = DRU16ToScalar(pSpeed, -500.f, 500.f);
-    drone->field_0xe0 = DRU16ToScalar(pControl_a, 0.f, 1.f);
-    drone->field_0xe8 = DRU16ToScalar(pControl_b, 0.f, 100.f);
+    drone->replay_speed = DRU16ToScalar(pSpeed, -500.f, 500.f);
+    drone->replay_corner_fraction = DRU16ToScalar(pControl_a, 0.f, 1.f);
+    drone->replay_h_radius = DRU16ToScalar(pControl_b, 0.f, 100.f);
 
     drone->actor->t.t.mat.m[0][0] = DRU16ToScalar(pTransform[0], -1.f, 1.f);
     drone->actor->t.t.mat.m[0][1] = DRU16ToScalar(pTransform[1], -1.f, 1.f);
@@ -488,8 +488,8 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerDroneStraightPos(int pDrone_index, tDrone_p
     br_vector3 direction;
 
     drone = &gDrone_specs[pDrone_index];
-    drone->field_0xe4 = DRU16ToScalar(pSpeed, -500.f, 500.f);
-    drone->field_0xe0 = 0.f;
+    drone->replay_speed = DRU16ToScalar(pSpeed, -500.f, 500.f);
+    drone->replay_corner_fraction = 0.f;
 
     direction.v[0] = (pSection->field_0x1c - DRU16ToScalar(pProgress, 0.f, 255.f)) * pSection->field_0x10.v[0];
     direction.v[1] = (pSection->field_0x1c - DRU16ToScalar(pProgress, 0.f, 255.f)) * pSection->field_0x10.v[1];

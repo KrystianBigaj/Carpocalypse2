@@ -9659,7 +9659,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadPerRaceDroneStuff(void) {
 
         form->field_0x6c = 0;
         form->model_start = -1;
-        form->model_end = -1;
+        form->model_end = 0;
         form->model_index = -1;
         form->count_models = 0;
         form->field_0x80 = NULL;
@@ -9667,9 +9667,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadPerRaceDroneStuff(void) {
     }
 
     for (i = 0; i < gCount_drones; i++) {
-        C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDrone_spec, field_0x6c, 0x6c);
-
-        gDrone_specs[i].field_0x6c += 1;
+        gDrone_specs[i].form->field_0x6c += 1;
         LoadDrone(i);
     }
 
