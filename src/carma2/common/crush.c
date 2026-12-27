@@ -8480,20 +8480,27 @@ intptr_t C2_NAKED C2_HOOK_CDECL InitModelCrushDataCB(br_actor* actor, void* data
         BrMatrix34ApplyP(&max_v, &model->bounds.max, &actor->t.t.mat);
 
         for (i = 0; i < parent_model->nvertices; i++) {
-            float d;
-            br_vector3 delta;
+            /* Unrounded, see FindNearestVertex */
+            double d;
+            double dx;
+            double dy;
+            double dz;
 
-            BrVector3Sub(&delta, &min_v, &parent_model->vertices[i].p);
-            d = BrVector3LengthSquared(&delta);
+            dx = (double)min_v.v[0] - parent_model->vertices[i].p.v[0];
+            dy = (double)min_v.v[1] - parent_model->vertices[i].p.v[1];
+            dz = (double)min_v.v[2] - parent_model->vertices[i].p.v[2];
+            d = dx * dx + dy * dy + dz * dz;
             if (d < d_min) {
                 detach_data->min_vertex = i;
-                d_min = d;
+                d_min = (float)d;
             }
-            BrVector3Sub(&delta, &max_v, &parent_model->vertices[i].p);
-            d = BrVector3LengthSquared(&delta);
+            dx = (double)max_v.v[0] - parent_model->vertices[i].p.v[0];
+            dy = (double)max_v.v[1] - parent_model->vertices[i].p.v[1];
+            dz = (double)max_v.v[2] - parent_model->vertices[i].p.v[2];
+            d = dx * dx + dy * dy + dz * dz;
             if (d < d_max) {
                 detach_data->max_vertex = i;
-                d_max = d;
+                d_max = (float)d;
             }
         }
     }
