@@ -6853,18 +6853,27 @@ void C2_HOOK_FASTCALL CheckHingePointOrder(tCar_crush_flap_data* pHinge, br_mode
 // FUNCTION: CARMA2_HW 0x0042bb00
 tU16 C2_NAKED C2_HOOK_FASTCALL FindNearestVertex(br_vector3* pPoint, const br_model* pModel) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tU16 closest_vertex = 0;
-    br_scalar closest_dist = BR_SCALAR_MAX;
+    tU16 closest_vertex;
+    br_scalar closest_dist;
+    double dx;
+    double dy;
+    double dz;
+    double d;
     tU16 i;
 
+    closest_vertex = 0;
+    closest_dist = BR_SCALAR_MAX;
     for (i = 0; i < pModel->nvertices; i++) {
-        br_scalar d = Vector3DistanceSquared(pPoint, &pModel->vertices[i].p);
-        if (d >= closest_dist) {
-            goto next_vertex;
+        /* The original compares the unrounded distance with the rounded best one,
+         * which decides between vertices at the same place. */
+        dx = (double)pPoint->v[0] - pModel->vertices[i].p.v[0];
+        dy = (double)pPoint->v[1] - pModel->vertices[i].p.v[1];
+        dz = (double)pPoint->v[2] - pModel->vertices[i].p.v[2];
+        d = dx * dx + dy * dy + dz * dz;
+        if (d < closest_dist) {
+            closest_dist = (br_scalar)d;
+            closest_vertex = i;
         }
-        closest_dist = d;
-        closest_vertex = i;
-next_vertex:;
     }
     return closest_vertex;
 #else
