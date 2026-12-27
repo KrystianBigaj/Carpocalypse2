@@ -33083,9 +33083,92 @@ void C2_HOOK_FASTCALL FUN_004f36c0(const int* pIndices, const float* pPoint, flo
 // FUNCTION: CARMA2_HW 0x004f4e20
 float C2_NAKED C2_HOOK_FASTCALL ApplySmashTriggerEffect(tSmashable_item_spec* pSpec, tPhysics_object* pObject, br_actor* pActor, float pArg3, br_vector3* pArg4, br_vector3* pArg5, br_vector3* pArg6, int* pFlag, int pArg8) {
 #ifndef CARPOCALYPSE2_MATCHING
+    br_scalar result;
+    br_bounds3 bounds;
+    br_matrix34 mat;
+    br_vector3 velocity;
+    br_actor* child;
+    char* identifier;
+    tU32 now;
+    tU32 seed;
+    int triggered;
+    int vertex;
+    int colour;
+    int i;
 
-    NOT_IMPLEMENTED();
-    return 0.f;
+    result = -1.f;
+    now = GetTotalTime();
+    gINT_006a3334 = 0;
+    *pFlag = 0;
+    if (pArg3 < pSpec->mode_data.shrapnel.removal_threshold) {
+        return gFLOAT_0058af20;
+    }
+    velocity.v[0] = (br_scalar)(pObject->field_0x1b4.v[0] * gDOUBLE_0058af40);
+    velocity.v[1] = (br_scalar)(pObject->field_0x1b4.v[1] * gDOUBLE_0058af40);
+    velocity.v[2] = (br_scalar)(pObject->field_0x1b4.v[2] * gDOUBLE_0058af40);
+    seed = (int)pArg6->v[1] ^ (int)pArg6->v[2] ^ (int)pArg6->v[0];
+    /* The model can go away below */
+    bounds = pActor->model->bounds;
+    triggered = 0;
+
+    switch (pSpec->mode) {
+    case kSmashableMode_NoChange:
+        triggered = pSpec->field_0x10 == 0;
+        pSpec->field_0x10 = GetTotalTime();
+        break;
+    case kSmashableMode_Remove:
+        if (pActor->render_style != BR_RSTYLE_NONE) {
+            triggered = 1;
+            pActor->render_style = BR_RSTYLE_NONE;
+            PipeSingleSmashModelChange(pActor, pActor->model, NULL);
+            identifier = pActor->identifier;
+            if (identifier != NULL && identifier[0] == '&'
+                    && gSmashable_track_indexable_triggers[10 * (identifier[1] - '0') + (identifier[2] - '0')] != NULL
+                    && pObject->actor == pActor) {
+                /* Out of the way of everything */
+                pActor->t.t.translate.t.v[1] = -1000.f;
+                pObject->transform_matrix.m[3][1] = -1000.f;
+            }
+        }
+        pObject->box_face_end = 0;
+        pObject->box_face_start = 0;
+        pObject->box_face_ref = (tU16)(gFace_num__car - 2);
+        break;
+    case kSmashableMode_ReplaceModel:
+        if (pActor->model != pSpec->replace.model) {
+            triggered = 1;
+            PipeSingleSmashModelChange(pActor, pActor->model, pSpec->replace.model);
+            pActor->model = pSpec->replace.model;
+            if (PercentageChance(pSpec->replace.smoke_fire_chance.chance_fire)) {
+                for (i = 0; i < pSpec->replace.smoke_fire_chance.model_1_int; i++) {
+                    vertex = IRandomBetween(0, V11MODEL(pActor->model)->groups[0].nvertices);
+                    colour = IRandomBetween(pSpec->replace.smoke_fire_chance.model_2_int, pSpec->replace.smoke_fire_chance.model_3_int);
+                    CreateSmokeColumn2(0, pActor, NULL, NULL, colour, vertex, 10000000);
+                }
+            }
+            for (child = pActor->children; child != NULL; child = child->next) {
+                PipeSingleSmashModelChange(child, child->model, NULL);
+                child->render_style = BR_RSTYLE_NONE;
+            }
+            AddChangedPoint(&pActor->t.t.translate.t);
+        }
+        pObject->box_face_ref = (tU16)(gFace_num__car - 2);
+        pObject->box_face_end = 0;
+        pObject->box_face_start = 0;
+        break;
+    default:
+        break;
+    }
+
+    if (triggered) {
+        result = pSpec->mode_data.shrapnel.removal_threshold;
+        *pFlag = 1;
+        BrActorToActorMatrix34(&mat, pActor, gUniverse_actor);
+        SmashItIntoVerySmallPiecesIndeed(pObject, pSpec, 0, &pSpec->mode_data.shrapnel.connotations, seed,
+            (undefined4)(uintptr_t)&velocity, &pActor->t.t.translate.t, pArg4, pActor, now, gCount_shrapnel_shower_calls,
+            &mat, &bounds, &gZero_vector__smash, pArg3, (undefined4)(uintptr_t)pArg6, pArg8);
+    }
+    return result;
 #else
     __asm {
             sub esp, 0x64
@@ -33813,9 +33896,152 @@ void C2_HOOK_FASTCALL PushObject(tPhysics_object* pObject, br_vector3* pPos, br_
 // FUNCTION: CARMA2_HW 0x004f1140
 float C2_NAKED C2_HOOK_FASTCALL SmashEnvironment(tPhysics_object* pObject, undefined4* pArg2, float pArg3, br_vector3* pArg4, br_vector3* pArg5, br_vector3* pArg6, int pArg7, int pArg8) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tFace_ref* face;
+    tSmashable_item_spec* spec;
+    br_material* material;
+    br_actor* actor;
+    br_model* model;
+    br_scalar result;
+    br_matrix34 mat;
+    br_vector3 velocity;
+    br_uint_16 removed_faces[256][4];
+    char* identifier;
+    tU32 now;
+    tU32 seed;
+    int flag;
+    int powerup;
+    int count;
+    int changed;
+    int i;
 
-    NOT_IMPLEMENTED();
-    return 0.f;
+    face = (tFace_ref*)pArg2;
+    result = -1.f;
+    now = GetTotalTime();
+    gINT_006a3334 = 0;
+    flag = 0;
+    seed = (int)pArg6->v[2] ^ (int)pArg6->v[1] ^ (int)pArg6->v[0];
+    velocity.v[0] = (br_scalar)(pObject->field_0x1b4.v[0] * gDOUBLE_0058af40);
+    velocity.v[1] = (br_scalar)(pObject->field_0x1b4.v[1] * gDOUBLE_0058af40);
+    velocity.v[2] = (br_scalar)(pObject->field_0x1b4.v[2] * gDOUBLE_0058af40);
+    actor = face->a;
+    identifier = actor != NULL ? actor->identifier : NULL;
+
+    if (identifier != NULL && identifier[1] == '\xa3') {
+        /* A powerup */
+        if (actor->render_style != BR_RSTYLE_NONE) {
+            powerup = 10 * (identifier[2] - '0') + (identifier[3] - '0');
+            FUN_004f1030(pObject, powerup, actor);
+            if (powerup == 14) {
+                Explode(&gExplosion_pix_animation_groups, face->a, &face->a->model->bounds, NULL);
+                ApplySmashTriggerEffect(&gUnknown_smashable_006a3660, pObject, face->a, pArg3, pArg4, pArg5, pArg6, &flag, pArg8);
+                DRS3StartSound3D(gXXX_outlet, 0x1518, pArg4, &gZero_v__car, 1, 0xff, 0x10000, 0x10000);
+            } else {
+                ApplySmashTriggerEffect(&gPowerup_pickup_smashable, pObject, face->a, pArg3, pArg4, pArg5, pArg6, &flag, pArg8);
+            }
+            if (flag != 0 && pArg8 == 0) {
+                ApplySmashTriggerNumber(pObject, face, pArg3, pArg4, pArg5, pArg6, pArg7);
+            }
+        }
+        pObject->box_face_ref = (tU16)(gFace_num__car - 2);
+        pObject->box_face_end = 0;
+        pObject->box_face_start = 0;
+        return 0.f;
+    }
+
+    if (identifier != NULL && identifier[0] == '&' && identifier[1] >= '0' && identifier[1] <= '9') {
+        /* A model or number that triggers something */
+        spec = gSmashable_track_indexable_triggers[10 * (identifier[1] - '0') + (identifier[2] - '0')];
+        if (spec != NULL
+                && (((spec->trigger_object.number.field_0x1 & 1) && identifier[3] != '!')
+                    || ((spec->trigger_object.number.field_0x1 & 4) && identifier[3] == '!'))) {
+            result = ApplySmashTriggerEffect(spec, pObject, actor, pArg3, pArg4, pArg5, pArg6, &flag, pArg8);
+            if (flag != 0 && pArg8 == 0) {
+                ApplySmashTriggerNumber(pObject, face, pArg3, pArg4, pArg5, pArg6, pArg7);
+            }
+            return result;
+        }
+    }
+
+    material = face->material;
+    if (material != NULL && material->identifier != NULL
+            && strlen(material->identifier) == 0xb && material->identifier[5] == '|') {
+        /* A smashable material */
+        gINT_006a8290 = 0;
+        spec = &gTrack_smashable_environment_specs[(tU8)material->identifier[6] - 1];
+        if (spec->flags & (pArg7 != 0 ? 2 : 1)) {
+            return gFLOAT_0058af20;
+        }
+        if (spec->mode == kSmashableMode_Decal || spec->mode == kSmashableMode_TextureChange) {
+            result = FUN_004f18d0(pObject, material, actor, spec, spec, pArg2, pArg3, pArg4, pArg5, pArg6, -1,
+                spec->field_0x2dc == 0, &flag, pArg8);
+        } else {
+            if (pArg3 < spec->mode_data.shrapnel.removal_threshold) {
+                return gFLOAT_0058af20;
+            }
+            model = actor->model;
+            if (spec->mode == kSmashableMode_Remove && model != NULL && (model->flags & BR_MODF_UPDATEABLE)) {
+                /* Take all faces with this material out of the model */
+                count = 0;
+                changed = 0;
+                for (i = 0; i < model->nfaces; i++) {
+                    if (model->faces[i].material != material) {
+                        continue;
+                    }
+                    if (count < (int)CARPOCALYPSE2_ASIZE(removed_faces)) {
+                        removed_faces[count][0] = model->faces[i].vertices[0];
+                        removed_faces[count][1] = model->faces[i].vertices[1];
+                        removed_faces[count][2] = model->faces[i].vertices[2];
+                        removed_faces[count][3] = model->faces[i].smoothing;
+                        count++;
+                    }
+                    memmove(&model->faces[i], &model->faces[i + 1], (model->nfaces - (i + 1)) * sizeof(br_face));
+                    model->nfaces--;
+                    i--;
+                    changed = 1;
+                }
+                if (changed) {
+                    flag = 1;
+                    if (model->nfaces != 0) {
+                        DRModelUpdateDeluxTurbo(actor, model, BR_MODU_ALL);
+                        PipeSingleSmashRemoveFaces(model, count, removed_faces, material);
+                    } else {
+                        actor->render_style = BR_RSTYLE_NONE;
+                        PipeSingleSmashModelChange(actor, model, NULL);
+                    }
+                }
+                pObject->box_face_ref = (tU16)(gFace_num__car - 2);
+                pObject->box_face_end = 0;
+                pObject->box_face_start = 0;
+            } else if (spec->mode == kSmashableMode_NoChange) {
+                flag = spec->field_0x10 == 0;
+                spec->field_0x10 = GetTotalTime();
+            }
+            if (flag != 0) {
+                result = spec->mode_data.shrapnel.removal_threshold;
+                BrActorToActorMatrix34(&mat, face->a, gUniverse_actor);
+                SmashItIntoVerySmallPiecesIndeed(pObject, spec, 0, &spec->mode_data.shrapnel.connotations, seed,
+                    (undefined4)(uintptr_t)&velocity, pArg4, pArg4, face->a, now, gCount_shrapnel_shower_calls,
+                    &mat, NULL, &face->normal, pArg3, (undefined4)(uintptr_t)pArg6, pArg8);
+            }
+        }
+        if (flag != 0 && pArg8 == 0) {
+            ApplySmashTriggerNumber(pObject, face, pArg3, pArg4, pArg5, pArg6, pArg7);
+        }
+        return result;
+    }
+
+    if (identifier != NULL && ((strlen(identifier) == 0xb && identifier[5] == '|') || identifier[1] == '\xa3')) {
+        /* A smashable actor */
+        spec = &gTrack_smashable_environment_specs[(tU8)identifier[6] - 1];
+        if ((spec->flags & (pArg7 != 0 ? 2 : 1)) || pArg3 < spec->mode_data.shrapnel.removal_threshold) {
+            return gFLOAT_0058af20;
+        }
+        result = ApplySmashTriggerEffect(spec, pObject, actor, pArg3, pArg4, pArg5, pArg6, &flag, pArg8);
+        if (flag != 0 && pArg8 == 0) {
+            ApplySmashTriggerNumber(pObject, face, pArg3, pArg4, pArg5, pArg6, pArg7);
+        }
+    }
+    return result;
 #else
     __asm {
             sub esp, 0x870
