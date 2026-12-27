@@ -7588,7 +7588,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeRepulseRays(tU32 pTime) {
         if (delta.v[0] == 0.f && delta.v[2] == 0.f) {
             continue;
         }
-        BrVector3Scale(&delta_unit, &delta, 1.f / (float)(model->nvertices / 2 - 1));
+        delta_unit.v[0] = delta.v[0] / (model->nvertices / 2 - 1);
+        delta_unit.v[1] = delta.v[1] / (model->nvertices / 2 - 1);
+        delta_unit.v[2] = delta.v[2] / (model->nvertices / 2 - 1);
         BrVector3Normalise(&dir, &delta);
         BrVector3Set(&y_unit, 0.f, 1.f, 0.f);
         BrVector3Cross(&delta_orth, &delta, &y_unit);
@@ -7597,24 +7599,24 @@ void C2_NAKED C2_HOOK_FASTCALL MungeRepulseRays(tU32 pTime) {
         for (j = 1; j < 5; j++) {
             br_matrix34 mat;
 
-            BrMatrix34Rotate(&mat, (i * (br_angle)0x10000) / 5, &dir);
-            BrMatrix34ApplyV(&orth_dirs[i], &orth_dirs[0], &mat);
+            BrMatrix34Rotate(&mat, (br_angle)(j * 0x10000 / 5), &dir);
+            BrMatrix34ApplyV(&orth_dirs[j], &orth_dirs[0], &mat);
         }
         for (j = 0; j < 5; j++) {
-            BrVector3Scale(&orth_pieces1[i], &orth_dirs[i], link->field_0x18);
-            BrVector3Scale(&orth_pieces2[i], &orth_dirs[i], link->field_0x1c);
+            BrVector3Scale(&orth_pieces1[j], &orth_dirs[j], link->field_0x18);
+            BrVector3Scale(&orth_pieces2[j], &orth_dirs[j], link->field_0x1c);
         }
         for (j = 0; j < model->nvertices / 2; j++) {
             BrVector3Accumulate(&p, &delta_unit);
             BrVector3Add(&model->vertices[j].p, &p, &orth_pieces1[j % 5]);
             BrVector3Add(&model->vertices[j + model->nvertices / 2].p, &p, &orth_pieces2[j % 5]);
         }
-        percentage = (float)delta_time / 700.f;
-        if (percentage > .9f) {
+        percentage = delta_time * (1.f / 700.f);
+        if (percentage > .9) {
             blend = 25;
-        } else if (percentage > .8f) {
+        } else if (percentage > .8) {
             blend = 50;
-        } else if (percentage > .7f) {
+        } else if (percentage > .7) {
             blend = 75;
         } else {
             blend = 100;
