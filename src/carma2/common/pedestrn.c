@@ -8515,9 +8515,9 @@ void C2_NAKED C2_HOOK_FASTCALL ScalePedForm(tPed_form* pForm, int pIndex, br_sca
                         }
                     }
                     obj->M *= s[0] * s[1] * s[2];
-                    obj->I.v[0] *= s[0];
-                    obj->I.v[1] *= s[1];
-                    obj->I.v[2] *= s[2];
+                    obj->cmpos.v[0] *= s[0];
+                    obj->cmpos.v[1] *= s[1];
+                    obj->cmpos.v[2] *= s[2];
                     MakeCharacterPhysicsSetup(obj, &owner->personality->bones[i].models[0].models[0]->bounds, 0, NULL, NULL);
                 } else {
                     obj->M *= pScale[0] * pScale[1] * pScale[2];
@@ -8543,9 +8543,9 @@ void C2_NAKED C2_HOOK_FASTCALL ScalePedForm(tPed_form* pForm, int pIndex, br_sca
                     }
                 }
                 obj->M *= s[0] * s[1] * s[2];
-                obj->I.v[0] *= s[0];
-                obj->I.v[1] *= s[1];
-                obj->I.v[2] *= s[2];
+                obj->cmpos.v[0] *= s[0];
+                obj->cmpos.v[1] *= s[1];
+                obj->cmpos.v[2] *= s[2];
                 MakeCharacterPhysicsSetup(obj, (br_bounds3*)&((tPed_character_instance*)obj->owner)->personality->bb, 0, NULL, NULL);
             } else {
                 obj->M *= pScale[0] * pScale[1] * pScale[2];
@@ -9465,8 +9465,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
             if (!(bolt->ped->flags & 0x1)) {
                 bolt->ped->field_0x0c->field_0x98 = 0;
                 KillNapalmBolt(bolt);
+                continue;
             } else {
-                tU32 delta_time;
+                int delta_time;
                 tPhysics_object* object;
                 float dt;
                 br_vector3 delta_move;
@@ -9488,7 +9489,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
                         bolt->field_0x2c[0].v[1] += (500 - delta_time) * .002f;
                     }
                 }
-                dt = (float)gFrame_period * 2.f / 1000.f;
+                dt = gFrame_period * .002f;
                 bolt->actors[0]->t.t.translate.t.v[0] += dt * bolt->field_0x2c[0].v[0];
                 bolt->actors[0]->t.t.translate.t.v[1] += dt * bolt->field_0x2c[0].v[1];
                 bolt->actors[0]->t.t.translate.t.v[2] += dt * bolt->field_0x2c[0].v[2];
@@ -9542,8 +9543,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
         }
         if (!bolt_hit_target) {
             br_vector3 flame_positions[7];
-            int j;
             tU32 position_bits[3];
+            int j;
             int time = (int)the_time;
 
             C2_HOOK_BUG_ON(CARPOCALYPSE2_ASIZE(flame_positions) != CARPOCALYPSE2_ASIZE(gFlamed_ped_flame_scales));
@@ -9551,7 +9552,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeNapalm(void) {
             for (j = 0; j < CARPOCALYPSE2_ASIZE(flame_positions); j++) {
                 br_actor* actor = bolt->actors[j];
                 if (!gAction_replay_mode) {
-                    time = (int)((float)time - 0.036f);
+                    time = (int)(time - 0.036);
                     if (j != 0) {
                         int vert_index;
 
@@ -15479,7 +15480,7 @@ int C2_NAKED C2_HOOK_FASTCALL CBActiveHaltedInternal(tPed_character_instance* pC
                         && (gPed_flags_0058f2e4[2] & pCharacter->field_0xc) == 0
                         && ped->field_0x0c != NULL) {
                     ped->field_0x0c->field_0x80 = 100;
-                    ped->field_0x0c->field_0xb8 = 0x3db851ec;
+                    ped->field_0x0c->field_0xb8 = .09f;
                     SetPedMove(ped, 0x29, ped->field_0x0c->field_0x80, 0, 0, current_time, 1);
                     ped->field_0x28 = current_time;
                 } else {
