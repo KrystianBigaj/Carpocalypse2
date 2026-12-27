@@ -4,6 +4,7 @@
 #include "displays.h"
 #include "globvars.h"
 #include "graphics1.h"
+#include "network.h"
 #include "pedestrn.h"
 #include "physics.h"
 #include "pratcam.h"
