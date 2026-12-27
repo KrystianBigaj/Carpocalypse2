@@ -2372,12 +2372,12 @@ void C2_NAKED C2_HOOK_FASTCALL InitNapalmNolts(void) {
 
         BrVector3Set(&model->vertices[0].p, -.5f, -.5f, 0.f);
         BrVector2Set(&model->vertices[0].map, 0.f, 1.f);
-        BrVector3Set(&model->vertices[1].p, -.5f, 1.f, 0.f);
+        BrVector3Set(&model->vertices[1].p, -.5f, .5f, 0.f);
         BrVector2Set(&model->vertices[1].map, 0.f, 0.f);
-        BrVector3Set(&model->vertices[2].p, 1.f, 1.f, 0.f);
+        BrVector3Set(&model->vertices[2].p, .5f, .5f, 0.f);
         BrVector2Set(&model->vertices[2].map, 1.f, 0.f);
-        BrVector3Set(&model->vertices[2].p, 1.f, -.5f, 0.f);
-        BrVector2Set(&model->vertices[2].map, 1.f, 1.f);
+        BrVector3Set(&model->vertices[3].p, .5f, -.5f, 0.f);
+        BrVector2Set(&model->vertices[3].map, 1.f, 1.f);
 
         BrModelAdd(model);
 
