@@ -176,7 +176,6 @@ extern tProgram_state gProgram_state;
 #ifdef CARPOCALYPSE2_MATCHING
 extern void C2_HOOK_CDECL BrMatrix34LPInverse();
 extern void C2_HOOK_CDECL BrMatrix34Mul();
-extern int C2_HOOK_FASTCALL CullPlacementFaces(tPhysics_object* pObject, tPhysics_shape* pShape, br_matrix34* pMat);
 extern int C2_HOOK_FASTCALL FUN_00422fe0(float* pCollision_list, float* pContact_pos, float pT, float* pNormal, undefined4 pUnk5, int pCollision_count, tPhysics_object* pOwner, int pType, void* pCollision_data, float* pOptional_normal);
 extern int C2_HOOK_FASTCALL FUN_004236a0(tPhysics_object* pObject, tPhysics_shape* pShape, void* pCollision_slot, int pCollision_count, int pMax_collisions, tCollision_shape_test_data* pShape_data, void* pScratch, int* pHas_collision);
 extern int C2_HOOK_FASTCALL FUN_00423c00(tPhysics_object* pOwner, br_scalar* pSphere, void* pCollision_list, int pCollision_count, int pUnused5, br_vector3* pEdge_start, br_vector3* pEdge_end, void* pUnused8);
@@ -2208,7 +2207,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004228b0(tPhysics_object* pObject, void* pColl
             mov edx, esi
             push eax
             mov ecx, edi
-            call CullPlacementFaces
+            call FUN_00423320
             test eax, eax
             je L00422f29
             mov eax, dword ptr [gSensible_place_collect_active]
@@ -3794,7 +3793,8 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004236a0(tPhysics_object* pObject, tPhysics_sh
                         pShape_data->point_flags[edge->index1] = 1;
                         hit = &reverse_hit;
                         normal = &reverse_normal;
-                        hit_face = reverse_face;
+                        /* The original keeps the face of the forward ray here */
+                        hit_face = forward_face;
                     }
                 } else {
                     continue;
@@ -3811,7 +3811,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004236a0(tPhysics_object* pObject, tPhysics_sh
             + (hit->v[1] - world_hit.v[1]) * normal->v[1]
             + (hit->v[2] - world_hit.v[2]) * normal->v[2];
         if (gFLOAT_00589978 < center_distance) {
-            BrMatrix34TApplyV(&world_normal, normal, &pObject->actor->t.t.mat);
+            BrMatrix34TApplyV(&world_normal, normal, &pObject->transform_matrix);
             pCollision_count = FUN_00422fe0((float*)pCollision_slot, (float*)&object_local_hit, gFLOAT_00589978,
                     (float*)&world_normal, *(undefined4*)&center_distance, pCollision_count, pObject, 1, hit_face, NULL);
         }
