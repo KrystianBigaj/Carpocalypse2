@@ -22877,7 +22877,6 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
     tSpecial_volume* vol;
     tMaterial_modifiers* mat_list;
     br_scalar* pd;
-    static br_scalar stop_timer;
     static br_scalar slide_dist;
 
     B.v[0] = 0.f;
@@ -23685,19 +23684,19 @@ steer_centre:
             friction_number = BrVector3Length(&b);
         }
         if (pCar->collision_info->M > friction_number || (pCar->keys.brake && normnum >= 3)) {
-            if (stop_timer == 100.f) {
-                stop_timer = 0.f;
+            if (gStop_timer == 100.f) {
+                gStop_timer = 0.f;
             }
-            if (stop_timer > 0.5f) {
+            if (gStop_timer > 0.5f) {
                 BrVector3SetFloat(&pCar->collision_info->v, 0.f, 0.f, 0.f);
                 BrVector3SetFloat(&pCar->collision_info->omega, 0.f, 0.f, 0.f);
-                stop_timer = 0.5f;
+                gStop_timer = 0.5f;
             }
         }
     }
-    stop_timer = pDt + stop_timer;
-    if (stop_timer > 1.f) {
-        stop_timer = 100.f;
+    gStop_timer = pDt + gStop_timer;
+    if (gStop_timer > 1.f) {
+        gStop_timer = 100.f;
     }
     AddDrag(pCar, (tPhysics_object*)pCar->collision_info, pDt);
     if (pCar->driver >= eDriver_net_human) {
