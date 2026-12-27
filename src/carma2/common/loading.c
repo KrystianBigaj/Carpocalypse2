@@ -7324,7 +7324,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarMechanicsData(FILE* pF, tNon_car_spec* 
             C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tNon_car_spec, shrapnel_materials, 0x84);
 
             GetALineAndDontArgue(pF, s);
-            pNon_car_spec->shrapnel_materials[i] = GetSimpleMaterial(s, (pNon_car_spec != NULL && pNon_car_spec->driver >= 6) ? kRendererShadingType_Specular : kRendererShadingType_Diffuse1);
+            pNon_car_spec->shrapnel_materials[i] = GetSimpleMaterial(s, (pNon_car_spec != NULL && pNon_car_spec->driver >= 6) ? kRendererShadingType_Specular : kRendererShadingType_Default);
         }
         pNon_car_spec->collision_info->object_friction = 0.4f;
         if (index_version > 100) {
@@ -8490,6 +8490,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadDroneActorsModels(tDrone_spec* pDrone) {
     if (!(pDrone->form->flags & 0x20)) {
         br_model* model = pDrone->model_actor->model;
 
+        pDrone->form->flags |= 0x20;
         pDrone->form->field_0x54.min.v[0] = model->bounds.min.v[0] + pDrone->form->crush_limits_left    * 0.01f * (model->bounds.max.v[0] - model->bounds.min.v[0]);
         pDrone->form->field_0x54.min.v[1] = model->bounds.min.v[1] + pDrone->form->crush_limits_bottom  * 0.01f * (model->bounds.max.v[1] - model->bounds.min.v[1]);
         pDrone->form->field_0x54.min.v[2] = model->bounds.min.v[2] + pDrone->form->crush_limits_back    * 0.01f * (model->bounds.max.v[2] - model->bounds.min.v[2]);

@@ -68,9 +68,6 @@ char gDecode_string[14] = {
 // GLOBAL: CARMA2_HW 0x0068c6f8
 char gUnderwater_screen_name[32];
 
-// GLOBAL: CARMA2_HW 0x00764ea0
-char gDefault_car[32];
-
 // GLOBAL: CARMA2_HW 0x00764ec0
 char gBasic_car_name[32];
 
@@ -448,7 +445,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadGeneralParameters(void) {
     GetThreeInts(gTempFile, &gCunning_stunt_bonus[0], &gCunning_stunt_bonus[1], &gCunning_stunt_bonus[2]);
 
     /* Cars to use as defaults: */
-    GetAString(gTempFile, gDefault_car);
+    GetAString(gTempFile, gDefaultCar);
     GetAString(gTempFile, gBasic_car_name);
 
     gKnobbled_frame_period = 0;

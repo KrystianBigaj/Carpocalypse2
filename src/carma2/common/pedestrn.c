@@ -1842,6 +1842,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReadPedGiblets(FILE* pFile) {
     gPed_slick_material->index_shade = BrTableFind("IDENTITY.TAB");
     gPed_slick_material->colour_map = BrMapFind("GIBSLICK");
     GlorifyMaterial(&gPed_slick_material, 1, kRendererShadingType_Diffuse2);
+    BrMaterialUpdate(gPed_slick_material, BR_MATU_ALL);
 
     gPed_smear_material = BrMaterialFind("PEDSMEAR");
 
