@@ -3437,7 +3437,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042e2e0(tCar_spec* pCar, float* pPlane, int 
         if (1 < *(int *)(car_bytes + 0xe14)) {
             do {
                 if (piVar16[1] != 0) {
-                    FUN_0042f5d0((br_model*)piVar16[1], (br_model**)&piVar16[1], (br_model**)local_20, split_plane.v, 1);
+                    FUN_0042f5d0((br_model*)piVar16[1], (br_model**)&puVar18[iVar26], (br_model**)local_20, split_plane.v, 1);
                 }
                 iVar26 = iVar26 + 1;
                 piVar16 = piVar16 + 1;
@@ -28377,10 +28377,6 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042d400(tCar_spec* pCar, int pPoint_count, c
     br_vector3 unique_points[4];
     br_vector3 average;
     br_vector3 scaled_force;
-    union {
-        float f;
-        int i;
-    } force_magnitude_arg;
 
     if (pCar->car_crush_spec == NULL || *(int*)((tU8*)pCar + 0x1b4) != 0 || pCar->car_crush_spec->field_0x4b8 != 0) {
         return;
@@ -28438,7 +28434,6 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042d400(tCar_spec* pCar, int pPoint_count, c
         return;
     }
 
-    force_magnitude_arg.f = force_magnitude;
     if (gCrush_lists[list_i].car_spec == NULL) {
         gCrush_lists[list_i].car_spec = pCar;
         gCrush_lists[list_i].count = 1;
@@ -28462,7 +28457,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042d400(tCar_spec* pCar, int pPoint_count, c
         }
     }
 
-    SetCrush((int*)&gCrush_lists[list_i].items[crush_i], unique_count, (int*)unique_points, (int*)&average, (int*)&scaled_force, force_magnitude_arg.i, pArg5);
+    SetCrush(&gCrush_lists[list_i].items[crush_i], unique_count, unique_points, &average, &scaled_force, force_magnitude, pArg5);
 #else
     __asm {
             sub esp, 0x50

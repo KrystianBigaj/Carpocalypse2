@@ -10106,7 +10106,7 @@ int C2_HOOK_FASTCALL GetPrecalculatedFacesUnderCar(tCar_spec* pCar, tFace_ref** 
     return pCar->collision_info->box_face_end - pCar->collision_info->box_face_start;
 }
 
-void C2_HOOK_FASTCALL FUN_0041deb0(tCar_spec* pCar, const br_vector3* pPosition, const br_vector3* pImpulse, tCar_spec* pOtherCar, undefined4 pArg5, const br_vector3* pPoints, undefined4 pArg7);
+void C2_HOOK_FASTCALL FUN_0041deb0(tCar_spec* pCar, const br_vector3* pPosition, const br_vector3* pImpulse, tCar_spec* pOtherCar, int pPoint_count, const br_vector3* pPoints, br_actor* pActor);
 void C2_HOOK_FASTCALL FUN_0045c910(tCar_spec* pCar, const br_vector3* pPoint, br_vector3* pForce, float pImpulse);
 void C2_HOOK_FASTCALL CreateSparks(const br_vector3* pPosition, br_vector3* pVelocity, const br_vector3* pForce, br_scalar pStrength, tCar_spec* pCar);
 void C2_HOOK_FASTCALL CreateSparkShower(br_vector3* pPosition, br_vector3* pVelocity, br_vector3* pForce, tNon_car_spec* pOwner1, tNon_car_spec* pOwner2);
@@ -27844,150 +27844,118 @@ void C2_HOOK_FASTCALL CrashNoise(br_vector3* pForce, br_vector3* pPosition, int 
 }
 
 // FUNCTION: CARMA2_HW 0x0041deb0
-void C2_NAKED C2_HOOK_FASTCALL FUN_0041deb0(tCar_spec* pCar, const br_vector3* pPosition, const br_vector3* pImpulse, tCar_spec* pOtherCar, undefined4 pArg5, const br_vector3* pPoints, undefined4 pArg7) {
+void C2_NAKED C2_HOOK_FASTCALL FUN_0041deb0(tCar_spec* pCar, const br_vector3* pPosition, const br_vector3* pImpulse, tCar_spec* pOtherCar, int pPoint_count, const br_vector3* pPoints, br_actor* pActor) {
 #ifndef CARPOCALYPSE2_MATCHING
-    float fVar1;
-    float fVar2;
-    int iVar3;
-    register int five = 5;
-    register int seven;
-    struct {
-        float impulse[3];
-        float force[3];
-        float output[3];
-        br_matrix34 matrix;
-    } local;
+    br_vector3 to_camera;
+    br_vector3 impulse;
+    br_vector3 force;
+    br_vector3 position;
+    br_matrix34 matrix;
+    double scale;
+    float damage;
+    int other_driver;
 
-    (void)pArg5;
-    (void)pArg7;
+    (void)pActor;
 
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, field_0xc8, 0xc8);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, damage_magnitude_accumulator, 0x133c);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, invulnerable_no_damage, 0x1b8);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, knackered, 0x1d4);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, power_up_levels, 0x18a8);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, softness_factor, 0x18d0);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, time_last_hit, 0x13e4);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, field_0x4c8, 0x4c8);
-    C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_spec, damage_multiplier, 0x4cc);
-
+    /* Remember who hit whom last */
     if (pOtherCar != NULL) {
-        if (pOtherCar->field_0xc8 == NULL || pOtherCar->driver > five) {
+        if (pOtherCar->field_0xc8 == NULL || pOtherCar->driver > 5) {
             pOtherCar->field_0xc8 = (undefined*)pCar;
         }
-        if (pCar->field_0xc8 != NULL) {
-            if (pCar == NULL) {
-                return;
-            }
-            if (pCar->driver > five) {
-                goto after_link;
-            }
+        if (pCar == NULL) {
+            return;
         }
-        pCar->field_0xc8 = (undefined*)pOtherCar;
+        if (pCar->field_0xc8 == NULL || pCar->driver > 5) {
+            pCar->field_0xc8 = (undefined*)pOtherCar;
+        }
     }
-after_link:
-    if (pCar == NULL || pCar->driver <= five) {
+    if (pCar == NULL || pCar->driver <= 5) {
         return;
     }
 
     if (gNet_mode == eNet_mode_none) {
-        fVar1 = gCar_softness.initial[gProgram_state.skill_level];
+        scale = gCar_softness.initial[gProgram_state.skill_level];
     } else {
-        fVar1 = gCar_softness.initial_network[gCurrent_net_game->type];
+        scale = gCar_softness.initial_network[gCurrent_net_game->type];
     }
     if (pCar->driver == 6) {
-        local.force[0] = pCar->pos.v[0] - gCamera_to_world.m[3][0];
-        local.force[1] = pCar->pos.v[1] - gCamera_to_world.m[3][1];
-        fVar2 = pCar->pos.v[2] - gCamera_to_world.m[3][2];
-        if (fVar2 * fVar2 + local.force[1] * local.force[1] + local.force[0] * local.force[0] > gFloat_005896d0) {
+        /* No damage to the cars of others out of sight */
+        BrVector3Sub(&to_camera, &pCar->pos, (br_vector3*)gCamera_to_world.m[3]);
+        if (BrVector3LengthSquared(&to_camera) > gFloat_005896d0) {
             return;
         }
     }
-    seven = 7;
     if (pOtherCar == NULL) {
         if (pCar->driver == 6) {
-            fVar1 = pCar->softness_factor * fVar1;
-            if (5000 < PDGetTotalTime() - pCar->time_last_hit) {
-                fVar1 *= gFloat_00589868;
+            scale = (float)(pCar->softness_factor * scale);
+            if ((int)(PDGetTotalTime() - pCar->time_last_hit) > 5000) {
+                scale *= gFloat_00589868;
             }
         }
     } else {
-        if (pOtherCar->driver > five) {
+        other_driver = pOtherCar->driver;
+        if (other_driver > 5) {
             TwoCarsHitEachOther(pCar, pOtherCar);
         }
-        if (pCar->driver >= seven) {
-            fVar1 = (float)(gArmour_starting_value[pCar->power_up_levels[0]] * gDouble_00589858 * fVar1);
+        if (pCar->driver >= 7) {
+            scale *= gArmour_starting_value[pCar->power_up_levels[0]] * gDouble_00589858;
         }
-        iVar3 = pOtherCar->driver;
-        if (iVar3 >= seven) {
-            if (gNet_mode == eNet_mode_none) {
-                fVar2 = gCar_car_damage_multiplier.initial[gProgram_state.skill_level];
-            } else {
-                fVar2 = gCar_car_damage_multiplier.initial_network[gCurrent_net_game->type];
-            }
-            fVar1 = (float)(fVar1 * fVar2 * gOffensive_starting_value[pOtherCar->power_up_levels[2]] * pOtherCar->damage_multiplier * gDouble_00589860);
+        if (other_driver >= 7) {
+            scale *= gOffensive_starting_value[pOtherCar->power_up_levels[2]] * pOtherCar->damage_multiplier
+                * (gNet_mode == eNet_mode_none
+                    ? gCar_car_damage_multiplier.initial[gProgram_state.skill_level]
+                    : gCar_car_damage_multiplier.initial_network[gCurrent_net_game->type])
+                * gDouble_00589860;
         }
-        if (pCar->driver == 6 && iVar3 == 6) {
-            fVar1 *= gFloat_00589868;
+        if (pCar->driver == 6 && other_driver == 6) {
+            scale *= gFloat_00589868;
         }
-        if (iVar3 < 6) {
-            pOtherCar = NULL;
+        if (other_driver > 5) {
+            scale /= (pOtherCar->softness_factor - gDouble_00589870) * gDouble_00589878;
         } else {
-            fVar1 = (float)(fVar1 / ((pOtherCar->softness_factor - gDouble_00589870) * gDouble_00589878));
+            pOtherCar = NULL;
         }
     }
 
-    fVar1 *= gFloat_00589868;
-    local.impulse[0] = pImpulse->v[0] * fVar1;
-    local.impulse[1] = pImpulse->v[1] * fVar1;
-    local.impulse[2] = pImpulse->v[2] * fVar1;
-    fVar1 = local.impulse[2] * local.impulse[2] + local.impulse[1] * local.impulse[1] + local.impulse[0] * local.impulse[0];
-    iVar3 = pCar->driver;
-    if (iVar3 <= five || pCar->invulnerable_no_damage == 0) {
-        pCar->damage_magnitude_accumulator += fVar1;
+    scale *= gFloat_00589868;
+    impulse.v[0] = (br_scalar)(pImpulse->v[0] * scale);
+    impulse.v[1] = (br_scalar)(pImpulse->v[1] * scale);
+    impulse.v[2] = (br_scalar)(pImpulse->v[2] * scale);
+    damage = BrVector3LengthSquared(&impulse);
+    if (pCar->invulnerable_no_damage == 0) {
+        pCar->damage_magnitude_accumulator += damage;
     }
-    five = 8;
-    if (iVar3 < seven) {
-        local.force[0] = local.impulse[0] * gFloat_00589880;
-        local.force[1] = local.impulse[1] * gFloat_00589880;
-        local.force[2] = local.impulse[2] * gFloat_00589880;
+    if (pCar->driver < 7) {
+        BrVector3Scale(&force, &impulse, gFloat_00589880);
     } else {
-        if (pCar->field_0x4c8 != gZero) {
-            local.impulse[0] /= pCar->field_0x4c8;
-            local.impulse[1] /= pCar->field_0x4c8;
-            local.impulse[2] /= pCar->field_0x4c8;
+        if (pCar->field_0x4c8 != 0.f) {
+            BrVector3InvScale(&impulse, &impulse, pCar->field_0x4c8);
         }
-        local.force[0] = local.impulse[0] * gFloat_00589650;
-        local.force[1] = local.impulse[1] * gFloat_00589650;
-        local.force[2] = local.impulse[2] * gFloat_00589650;
-        if (iVar3 == five) {
-            DoPratcamHit((br_vector3*)&local.impulse[0]);
+        BrVector3Scale(&force, &impulse, gFloat_00589650);
+        if (pCar->driver == eDriver_local_human) {
+            DoPratcamHit(&impulse);
         }
     }
-    if (gNet_mode == 2 && gCurrent_net_game->type == 7 && pOtherCar != NULL
-        && pCar->driver >= seven && pOtherCar->driver >= seven) {
-        if (pCar == gNet_players[gIt_or_fox].car) {
-            if (pOtherCar->knackered == 0) {
-                CarInContactWithFox(NetPlayerFromCar(pOtherCar));
-            }
+    if (gNet_mode == eNet_mode_host && gCurrent_net_game->type == 7 && pOtherCar != NULL
+            && pCar->driver >= 7 && pOtherCar->driver >= 7) {
+        if (pCar == gNet_players[gIt_or_fox].car && pOtherCar->knackered == 0) {
+            CarInContactWithFox(NetPlayerFromCar(pOtherCar));
         } else if (pOtherCar == gNet_players[gIt_or_fox].car && pCar->knackered == 0) {
             CarInContactWithFox(NetPlayerFromCar(pCar));
         }
     }
-    if (gNet_mode != 3 || pOtherCar == NULL) {
-        DamageCarInDirection(pCar, (float*)pPosition, &local.impulse[0], pOtherCar != NULL);
+    if (gNet_mode != eNet_mode_client || pOtherCar == NULL) {
+        DamageCarInDirection(pCar, (float*)pPosition, impulse.v, pOtherCar != NULL);
     }
-    FUN_0042d400(pCar, *(int*)&fVar1, pPoints, (br_vector3*)&local.force[0], gPHIL_last_physics_tick);
-    if (pOtherCar != NULL && pOtherCar->driver == five && fVar1 > gDouble_00589888) {
-        PipeSingleCarIncident(pCar, (br_vector3*)pPosition, *(int*)&fVar1);
+    FUN_0042d400(pCar, pPoint_count, pPoints, &force, gPHIL_last_physics_tick);
+    if (pOtherCar != NULL && pOtherCar->driver == eDriver_local_human && damage > gDouble_00589888) {
+        PipeSingleCarIncident(pCar, (br_vector3*)pPosition, damage);
     }
-    if (pOtherCar == NULL && pCar->driver == five && fVar1 > gDouble_00589888) {
-        BrMatrix34Copy(&local.matrix, &pCar->car_master_actor->t.t.mat);
-        local.matrix.m[3][0] *= gFloat_005896d4;
-        local.matrix.m[3][1] *= gFloat_005896d4;
-        local.matrix.m[3][2] *= gFloat_005896d4;
-        BrMatrix34ApplyP((br_vector3*)&local.output[0], pPosition, &local.matrix);
-        PipeSingleLocalCarIncident(fVar1);
+    if (pOtherCar == NULL && pCar->driver == eDriver_local_human && damage > gDouble_00589888) {
+        BrMatrix34Copy(&matrix, &pCar->car_master_actor->t.t.mat);
+        BrVector3InvScale((br_vector3*)matrix.m[3], (br_vector3*)matrix.m[3], WORLD_SCALE);
+        BrMatrix34ApplyP(&position, pPosition, &matrix);
+        PipeSingleLocalCarIncident(damage);
     }
 #else
     __asm {
