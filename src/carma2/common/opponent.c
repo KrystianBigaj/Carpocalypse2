@@ -6604,10 +6604,10 @@ void C2_HOOK_FASTCALL RecordNextTrailNode(tCar_spec* pPursuee) {
     visible = 1;
     if (!pPursuee->my_trail.has_deviated_recently) {
         visible = PointVisibleFromHere(&start1, &finish1);
-        if (!visible) {
+        if (visible) {
             visible = PointVisibleFromHere(&start2, &finish2);
         }
-        if (!visible) {
+        if (visible) {
             visible = PointVisibleFromHere(&trail->trail_nodes[trail->number_of_nodes - 2], &pPursuee->car_master_actor->t.t.translate.t);
         }
     }
@@ -6619,7 +6619,8 @@ void C2_HOOK_FASTCALL RecordNextTrailNode(tCar_spec* pPursuee) {
             if (pPursuee->my_trail.number_of_nodes < CARPOCALYPSE2_ASIZE(pPursuee->my_trail.trail_nodes)) {
                 pPursuee->my_trail.number_of_nodes += 1;
             } else {
-                memmove(&pPursuee->my_trail.trail_nodes[0], &pPursuee->my_trail.trail_nodes[1], sizeof(pPursuee->my_trail.trail_nodes[0]));
+                memmove(&pPursuee->my_trail.trail_nodes[0], &pPursuee->my_trail.trail_nodes[1],
+                    sizeof(pPursuee->my_trail.trail_nodes) - sizeof(pPursuee->my_trail.trail_nodes[0]));
                 pPursuee->my_trail.nodes_shifted_this_frame = 1;
             }
             pPursuee->my_trail.has_deviated_recently = 0;
@@ -6714,6 +6715,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeOpponents(void) {
             if (un_stun_flag) {
                 UnStunTheBugger(oppo);
             }
+            CalcDistanceFromHome(oppo);
             CalcOpponentConspicuousnessWithAViewToCheatingLikeFuck(oppo);
             CalcPlayerConspicuousness(oppo);
             ProcessThisOpponent(oppo);
@@ -6728,9 +6730,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeOpponents(void) {
             tOpponent_spec* oppo = &gProgram_state.AI_vehicles.opponents[i];
 
             if (!oppo->finished_for_this_race) {
-                if (gOpponents[i].psyche.grudge_against_player > gGrudge_reduction_per_period) {
-                    gOpponents[i].psyche.grudge_against_player -= gGrudge_reduction_per_period;
-                }
+                gOpponents[oppo->index].psyche.grudge_against_player -=
+                    MIN(gGrudge_reduction_per_period, gOpponents[oppo->index].psyche.grudge_against_player);
             }
         }
     }
@@ -9556,7 +9557,8 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
     br_scalar stopped_speed;
     br_scalar t;
     br_scalar acc;
-    br_scalar speed;
+    br_scalar speed;    /* on the map */
+    br_scalar speed_3d;
     br_scalar dist_along;
     br_scalar acc_factor;
     br_scalar max_acc;
@@ -9627,6 +9629,7 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
         }
         car_spec->keys.acc = 1;
         speed = WORLD_SCALE * BrVector3Length(&car_spec->collision_info->v);
+        speed_3d = speed;
         if (speed > 0.2f) {
             data->has_moved_during_this_task = 1;
             pOpponent_spec->has_moved_at_some_point = 1;
@@ -9721,7 +9724,7 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
             BrVector2Sub(&delta, &oppo_pos2d, &data->field_0x40);
             unk1 = (BrVector2Length(&delta) - data->field_0x48) / data->corner_width;
             if (speed > BR_SCALAR_EPSILON) {
-                unk2 = BrVector2Dot(&v2d, &delta) / data->field_0x48 * speed;
+                unk2 = BrVector2Dot(&v2d, &delta) / (data->field_0x48 * speed);
             } else {
                 unk2 = 0.f;
             }
@@ -9743,12 +9746,13 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
             if (l <= BR_SCALAR_EPSILON) {
                 unk1 = 0.f;
             } else {
-                unk1 = Vector2Cross(&oppo_pos_rel, &delta) / l;
+                /* Before the start or behind the end: the distance to it, else the distance from the middle */
+                unk1 = BrVector2Dot(&delta, &oppo_pos_rel) / l;
                 if (unk1 > 0.f) {
                     if (unk1 > l) {
                         unk1 -= l;
                     } else {
-                        unk1 /= l;
+                        unk1 = Vector2Cross(&oppo_pos_rel, &delta) / (width * l);
                     }
                 }
             }
@@ -9760,7 +9764,7 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
                 unk3 = 0.f;
             }
         }
-        if (unk1 <= 1.f) {
+        if (fabsf(unk1) <= 1.f) {
             data->field_0x08 = 0;
             if (pOpponent_spec->follow_path_data.desired_speed > 6.f) {
                 pOpponent_spec->follow_path_data.desired_speed += (6.f - pOpponent_spec->follow_path_data.desired_speed) * fabsf(unk2);
@@ -9824,7 +9828,7 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
             acc_factor = 0.f;
         }
         max_acc = acc_factor * 12.0f;
-        error = data->desired_speed * effective_speed_factor - speed;
+        error = data->desired_speed * effective_speed_factor - speed_3d;
         acc = (error - data->prev_acc_error) * 1000.0f / gFrame_period_for_this_munging / 10.f + error + data->prev_acc;
         if (acc > max_acc) {
             acc = max_acc;
@@ -14275,6 +14279,7 @@ void C2_HOOK_FASTCALL ClearOpponentsProjectedRoute(tOpponent_spec* pOpponent_spe
 }
 
 void C2_HOOK_FASTCALL ProcessCompleteRace(tOpponent_spec* pOpponent_spec, tProcess_objective_command pCommand) {
+    tFollow_path_result result;
 
     switch (pCommand) {
     case ePOC_start:
@@ -14291,24 +14296,20 @@ void C2_HOOK_FASTCALL ProcessCompleteRace(tOpponent_spec* pOpponent_spec, tProce
         if (pOpponent_spec->nnext_sections < CARPOCALYPSE2_ASIZE(pOpponent_spec->next_sections) - 1 && !pOpponent_spec->complete_race_data.finished_calcing_race_route) {
             CalcRaceRoute(pOpponent_spec);
         }
-        if (pOpponent_spec->nnext_sections == 0) {
+        result = eFPR_end_of_path;  /* not set in the original when the route is empty */
+        if (pOpponent_spec->nnext_sections != 0) {
+            result = ProcessFollowPath(pOpponent_spec, ePOC_run, 0, 0, 0);
+        }
+        if (result == eFPR_end_of_path) {
             DoNotDprintf_opponent("%s: Giving up following race path because ran out of race path", pOpponent_spec->car_spec->driver_name);
             NewObjective(pOpponent_spec, eOOT_get_near_player);
-        } else {
-            switch (ProcessFollowPath(pOpponent_spec, ePOC_run, 0, 0, 0)) {
-            case eFPR_end_of_path:
-                DoNotDprintf_opponent("%s: Giving up following race path because ran out of race path", pOpponent_spec->car_spec->driver_name);
-                NewObjective(pOpponent_spec, eOOT_get_near_player);
-                break;
-            case eFPR_given_up:
-                ClearOpponentsProjectedRoute(pOpponent_spec);
-                CalcRaceRoute(pOpponent_spec);
-                ProcessFollowPath(pOpponent_spec, ePOC_start, 0, 0, 0);
-                break;
-            default:
-                ObjectiveComplete(pOpponent_spec);
-                break;
-            }
+        }
+        if (result == eFPR_given_up) {
+            ClearOpponentsProjectedRoute(pOpponent_spec);
+            CalcRaceRoute(pOpponent_spec);
+            ProcessFollowPath(pOpponent_spec, ePOC_start, 0, 0, 0);
+        } else if (result != eFPR_OK) {
+            ObjectiveComplete(pOpponent_spec);
         }
         break;
     default:
