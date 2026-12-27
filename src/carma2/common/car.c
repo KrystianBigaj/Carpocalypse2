@@ -210,7 +210,7 @@ tU32 gWild_start;
 // GLOBAL: CARMA2_HW 0x006793ac
 tU32 gQuite_wild_end;
 
-// GLOBAL: CARMA2_HW 0x006793b0
+// GLOBAL: CARMA2_HW 0x006793ac
 tU32 gQuite_wild_start;
 
 // GLOBAL: CARMA2_HW 0x006793b4
@@ -9268,8 +9268,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
             call EarnCredits
             mov dword ptr [gLast_cunning_stunt], edi
             mov dword ptr [gOn_me_wheels_start], ebp
-            mov dword ptr [gQuite_wild_start], ebp
             mov dword ptr [gQuite_wild_end], ebp
+            mov dword ptr [gQuite_wild_start], ebp
             mov dword ptr [gWoz_upside_down_at_all], ebp
             jmp L0041f0e7
     L0041ef6a:
@@ -9295,13 +9295,13 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
     L0041efa6:
             cmp dword ptr [esi + 0x12e8], 3
             jle L0041f09a
-            mov eax, dword ptr [gQuite_wild_start]
+            mov eax, dword ptr [gQuite_wild_end]
             cmp eax, ebp
             jne L0041efc3
             mov eax, edi
-            mov dword ptr [gQuite_wild_start], eax
+            mov dword ptr [gQuite_wild_end], eax
     L0041efc3:
-            mov ecx, dword ptr [gQuite_wild_end]
+            mov ecx, dword ptr [gQuite_wild_start]
             cmp ecx, ebp
             je L0041f080
             mov ebx, edi
@@ -9350,8 +9350,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
             call PDGetTotalTime
             mov dword ptr [gLast_cunning_stunt], eax
     L0041f080:
-            mov dword ptr [gQuite_wild_start], ebp
             mov dword ptr [gQuite_wild_end], ebp
+            mov dword ptr [gQuite_wild_start], ebp
             mov dword ptr [gOn_me_wheels_start], ebp
             mov dword ptr [gWoz_upside_down_at_all], ebp
             jmp L0041f0e7
@@ -9362,9 +9362,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
             jne L0041f0d7
             cmp eax, ebp
             je L0041f0d7
-            cmp dword ptr [gQuite_wild_end], ebp
+            cmp dword ptr [gQuite_wild_start], ebp
             jne L0041f0bc
-            mov dword ptr [gQuite_wild_end], edi
+            mov dword ptr [gQuite_wild_start], edi
     L0041f0bc:
             mov edx, dword ptr [esi + 0x10]
             fld dword ptr [edx + 0x3c]
@@ -9375,7 +9375,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
             mov dword ptr [gWoz_upside_down_at_all], edi
             jmp L0041f0e7
     L0041f0d7:
-            mov dword ptr [gQuite_wild_start], edi
+            mov dword ptr [gQuite_wild_end], edi
             jmp L0041f0e7
     L0041f0df:
             mov ecx, dword ptr [esi + 8]
