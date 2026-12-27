@@ -3663,7 +3663,8 @@ __inline void C2_HOOK_FASTCALL MungeKeyboardPowerup(void) {
                 if (powerup->value >= 0) {
                     KeyboardPowerupFinished(powerup, 1);
                 }
-        } else
+            }
+        } else {
             LosePowerup(powerup);
         }
     }
