@@ -16855,27 +16855,36 @@ void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, b
     if ((sign < 0.0f) == gCamera_sign) {
         elapsed_time = -1;
     } else if (BrVector3Dot(pVn, &old_vn) <= 0.0 || elapsed_time >= 0) {
+        int swing;
+
+        /* Look the other way only after half a second, and only if the car really drives that way */
+        swing = 0;
         if (gAction_replay_camera_mode != kActionReplayCameraMode_Standard || gCamera_sign) {
             if (elapsed_time < 0) {
                 elapsed_time = 0;
             }
-            if (elapsed_time < 500 && sign <= 0.0f) {
-                BrVector3Negate(pVn, pVn);
-            } else {
-                gCamera_sign = !gCamera_sign;
-                gUNK_006792f4 = BrDegreeToAngle(200.f * (gUNK_006792f8 ? .06f : .04f));
-
-                if (gCamera_yaw > BR_ANGLE_DEG(180)) {
-                    yaw = gCamera_yaw - BR_ANGLE_DEG(180);
-                } else {
-                    yaw = gCamera_yaw;
-                }
-                if (gCamera_yaw + BR_ANGLE_DEG(90) > BR_ANGLE_DEG(180)) {
-                    gCamera_yaw = BR_ANGLE_DEG(180) - gCamera_yaw;
-                } else if (yaw > BR_ANGLE_DEG(45) && yaw < BR_ANGLE_DEG(135)) {
-                    gCamera_yaw = BR_ANGLE_DEG(180) - gCamera_yaw;
-                }
+            if (elapsed_time >= 500 || sign > 0.0f) {
+                elapsed_time = 500;
+                swing = fabs(pSpeedo_speed) > (sign > 0.0f ? gSwing_forward_speed_threshold : gSwing_reverse_speed_threshold)
+                    && !gCar_flying;
             }
+        }
+        if (swing) {
+            gCamera_sign = !gCamera_sign;
+            gUNK_006792f4 = BrDegreeToAngle(200.f * (gUNK_006792f8 ? .06f : .04f));
+
+            if (gCamera_yaw > BR_ANGLE_DEG(180)) {
+                yaw = gCamera_yaw - BR_ANGLE_DEG(180);
+            } else {
+                yaw = gCamera_yaw;
+            }
+            if ((br_angle)(gCamera_yaw + BR_ANGLE_DEG(90)) > BR_ANGLE_DEG(180)) {
+                gCamera_yaw = BR_ANGLE_DEG(180) - gCamera_yaw;
+            } else if (yaw > BR_ANGLE_DEG(45) && yaw < BR_ANGLE_DEG(135)) {
+                gCamera_yaw = BR_ANGLE_DEG(180) - gCamera_yaw;
+            }
+        } else {
+            BrVector3Negate(pVn, pVn);
         }
     } else {
         gCamera_sign = !gCamera_sign;
@@ -16907,7 +16916,7 @@ void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, b
     v18 = pOmega->v[0] * pM1->m[0][1] + pOmega->v[1] * pM1->m[1][1] + pOmega->v[2] * pM1->m[2][1];
     abs_v18 = fabsf(v18);
     v8 = BrRadianToAngle((float)pTime_difference * (abs_v18 + CARPOCALYPSE2_PI_F / 36.f) / 1000.f);
-    v9 = BrRadianToAngle((float)sqrt(fabsf(v17)));
+    v9 = BrRadianToAngle(asin(MIN(fabsf(v17), 1.f)));
 
     if (!(gUNK_006792f4 == 0 && v16 > 0.f && v9 < v8) && !gCar_flying && !manual_swing) {
         br_angle omega;
