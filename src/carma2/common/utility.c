@@ -3424,7 +3424,7 @@ void C2_HOOK_FASTCALL PossibleService(void) {
 
 // FUNCTION: CARMA2_HW 0x00515610
 void C2_NAKED C2_HOOK_FASTCALL DRMatrix34TApplyP(br_vector3* pA, const br_vector3* pB, const br_matrix34* pC) {
-#if defined(_MSC_VER) && defined(_M_IX86)
+#ifdef CARPOCALYPSE2_MATCHING
     __asm {
             fld dword ptr [edx + 4]
             fld dword ptr [edx + 8]
