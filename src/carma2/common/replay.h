@@ -14,7 +14,8 @@ typedef struct tReplayControlButtonBounds {
 extern int gAR_camera_type;
 extern int gCar_to_car_collisions;
 extern tU32 gTime_of_last_zappy_headups;
-extern br_pixelmap* gReplay_pixelmaps[11];
+/* The replay graphics are loaded and freed as an array, and drawn by name. */
+#define gReplay_pixelmaps ((br_pixelmap**)&gReplay_headup_graphics)
 extern int gReplay_progress_bar_left[2];
 extern int gReplay_progress_bar_right[2];
 extern int gReplay_progress_bar_y[2];

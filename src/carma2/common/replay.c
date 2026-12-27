@@ -100,8 +100,6 @@ tU32 gUnk_006a23c8;
 // GLOBAL: CARMA2_HW 0x006a2380
 tU32 gTime_of_last_zappy_headups;
 
-// GLOBAL: CARMA2_HW 0x006a2388
-br_pixelmap* gReplay_pixelmaps[11];
 
 // GLOBAL: CARMA2_HW 0x0065fbb0
 const char* gReplay_pixie_names[11] = {
