@@ -6585,9 +6585,9 @@ void C2_NAKED C2_HOOK_FASTCALL BendCar(tCar_spec* pCar, br_angle pAngle_x, br_an
 }
 
 br_angle C2_HOOK_FASTCALL QuantizeAngle(br_angle pAngle, br_angle pMin, br_angle pMax, br_angle pQuant) {
-    if (pAngle < BrDegreeToAngle(179.96f) && pAngle > pMax) {
+    if (pAngle < BR_ANGLE_DEG(180) && pAngle > pMax) {
         return pMax;
-    } else if (pAngle > BrDegreeToAngle(179.96f) && pAngle < pMin) {
+    } else if (pAngle > BR_ANGLE_DEG(180) && pAngle < pMin) {
          return pMin;
     } else {
         return pQuant * (pAngle / pQuant);
@@ -6638,8 +6638,8 @@ int C2_HOOK_FASTCALL BendCarOneForce(tCar_spec* pCar, tCar_crush* pCar_crush) {
                 angle_x = BrRadianToAngle(atan2f(f, gMin_bend_force));
             }
         }
-    } else if (fabsf(pCar_crush->field_0x44.v[1]) > sqrtf(.5f)) {
-        float f = fabsf(pCar_crush->field_0x44.v[1]) * pCar_crush->field_0x40;
+    } else if (fabsf(pCar_crush->field_0x44.v[0]) > sqrtf(.5f)) {
+        float f = fabsf(pCar_crush->field_0x44.v[0]) * pCar_crush->field_0x40;
         if (pCar_crush->field_0x44.v[0] < 0.f) {
             bend_v.v[0] = object->bb1.max.v[0];
             if (bend_max) {
@@ -6674,8 +6674,8 @@ int C2_HOOK_FASTCALL BendCarOneForce(tCar_spec* pCar, tCar_crush* pCar_crush) {
         }
     }
     BendCar(pCar,
-        QuantizeAngle(angle_x, BrDegreeToAngle(290), BrDegreeToAngle(70), BrDegreeToAngle(20)),
-        QuantizeAngle(angle_y, BrDegreeToAngle(310), BrDegreeToAngle(50), BrDegreeToAngle(20)),
+        QuantizeAngle(angle_x, BR_ANGLE_DEG(-70), BR_ANGLE_DEG(70), BR_ANGLE_DEG(20)),
+        QuantizeAngle(angle_y, BR_ANGLE_DEG(-50), BR_ANGLE_DEG(50), BR_ANGLE_DEG(20)),
         0, &bend_v, bb_z, 1);
     DRS3StartSound3D(gXXX_outlet, eSoundId_BendCar, &pCar->collision_info->actor->t.t.translate.t, &gZero_v__car, 1, 255, IRandomBetween(0xe000, 0x12000), 0x10000);
     return 1;

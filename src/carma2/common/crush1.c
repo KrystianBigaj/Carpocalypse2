@@ -1892,15 +1892,17 @@ float C2_NAKED C2_HOOK_FASTCALL PointRectDistSq(const br_vector3* pP, const br_v
 float C2_HOOK_FASTCALL PointSimplexDistSq(const br_vector3* pP, int pCount, const br_vector3* pVertices) {
     float closest_distance = BR_SCALAR_MAX;
     int i;
+    int j;
+    int k;
 
-    for (i = 1; i < pCount; i++) {
-        int j;
-
+    for (i = 0; i < pCount; i++) {
         for (j = i + 1; j < pCount; j++) {
-            float distance = PointTriangleDistSq(pP, &pVertices[0], &pVertices[i], &pVertices[j]);
+            for (k = j + 1; k < pCount; k++) {
+                float distance = PointTriangleDistSq(pP, &pVertices[i], &pVertices[j], &pVertices[k]);
 
-            if (distance < closest_distance) {
-                closest_distance = distance;
+                if (distance < closest_distance) {
+                    closest_distance = distance;
+                }
             }
         }
     }
