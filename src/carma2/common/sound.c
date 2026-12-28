@@ -342,8 +342,26 @@ extern char gMatchString_00595ea0[];
 // FUNCTION: CARMA2_HW 0x00456af0
 void C2_NAKED C2_HOOK_FASTCALL DoEnvSound(tSpecial_volume* pVolume, br_vector3* pP, tSpecial_volume_soundfx_type pType, tSpecial_volume_soundfx_data* pSound_data, float pSound_dist, br_vector3 *pSound_dir) {
 #ifndef CARPOCALYPSE2_MATCHING
+    br_vector3 pos;
+    br_vector3 dir;
 
-    NOT_IMPLEMENTED();
+    if (!gAmbient_sound || pType == kSoundFx_None) {
+        return;
+    }
+    if (pType == kSoundFx_Saturated) {
+        if (pSound_dist != 0.f) {
+            BrVector3Normalise(&dir, pSound_dir);
+            BrVector3Scale(&dir, &dir, -pSound_dist);
+            BrVector3Add(&pos, pP, &dir);
+        } else {
+            BrVector3Copy(&pos, pP);
+        }
+    } else {
+        pos.v[0] = pP->v[0] + SRandomPosNeg(10.f);
+        pos.v[1] = pP->v[1] + SRandomPosNeg(10.f);
+        pos.v[2] = pP->v[2] + SRandomPosNeg(10.f);
+    }
+    DoAnEnvironmentalSound(pVolume, (tEnvironment_sound_generator_info*)pSound_data, (int)((10.f - pSound_dist) * 255.f * .1f), &pos);
 #else
     __asm {
             mov eax, dword ptr [gAmbient_sound]
@@ -486,8 +504,69 @@ void C2_NAKED C2_HOOK_FASTCALL DoEnvSound(tSpecial_volume* pVolume, br_vector3* 
 // FUNCTION: CARMA2_HW 0x00456c60
 void C2_NAKED C2_HOOK_FASTCALL DoAnEnvironmentalSound(void* pSrc_object, tEnvironment_sound_generator_info* pEnv_info, int pVolume, br_vector3* pPos) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tU32 now;
+    tEnvironment_sound_source* source;
+    int start_sound;
+    int free_index;
+    int pitch;
+    int i;
 
-    NOT_IMPLEMENTED();
+    now = GetTotalTime();
+    start_sound = 0;
+    switch (pEnv_info->soundfx.periodicity) {
+    case kSoundFxPeriodicity_Random:
+        /* field_0xc is the time of the next sound */
+        if (now >= pEnv_info->soundfx.field_0xc) {
+            start_sound = 1;
+            pEnv_info->soundfx.field_0xc = now + IRandomBetween(pEnv_info->soundfx.random.min_gap, pEnv_info->soundfx.random.max_gap);
+        }
+        break;
+    case kSoundFxPeriodicity_Periodic:
+        if (now >= pEnv_info->soundfx.field_0xc) {
+            start_sound = 1;
+            if (now - pEnv_info->soundfx.field_0xc > (tU32)pEnv_info->soundfx.period) {
+                pEnv_info->soundfx.field_0xc = now + pEnv_info->soundfx.period;
+            } else {
+                pEnv_info->soundfx.field_0xc += pEnv_info->soundfx.period;
+            }
+        }
+        break;
+    case kSoundFxPeriodicity_Continuous:
+        source = NULL;
+        free_index = -1;
+        for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gEnvironment_sound_sources); i++) {
+            if (gEnvironment_sound_sources[i].field_0x10 == 1 && gEnvironment_sound_sources[i].field_0x14 == pSrc_object) {
+                source = &gEnvironment_sound_sources[i];
+                break;
+            }
+            if (gEnvironment_sound_sources[i].field_0x10 == 0) {
+                free_index = i;
+            }
+        }
+        if (source == NULL && free_index >= 0) {
+            source = &gEnvironment_sound_sources[free_index];
+            source->field_0x10 = 1;
+            source->field_0x14 = pSrc_object;
+        }
+        if (source != NULL) {
+            BrVector3Copy(&source->position, pPos);
+            source->field_0x18 = 1;
+            pitch = IRandomPosNeg(pEnv_info->soundfx.max_deviation) + 0x10000;
+            S3UpdateSoundSource(gCar_outlet,
+                (tU16)pEnv_info->soundfx.sound_alternatives[IRandomBetween(0, pEnv_info->soundfx.count_sound_alternatives - 1)],
+                source->source, -1.f, -1, -1, pVolume, pitch, -1);
+        }
+        gINT_0079e140 = 1;
+        break;
+    default:
+        break;
+    }
+    if (start_sound) {
+        pitch = IRandomPosNeg(pEnv_info->soundfx.max_deviation) + 0x10000;
+        DRS3StartSound3D(gCar_outlet,
+            (tU16)pEnv_info->soundfx.sound_alternatives[IRandomBetween(0, pEnv_info->soundfx.count_sound_alternatives - 1)],
+            pPos, &gZero_v__car, 1, pVolume, pitch, 0x10000);
+    }
 #else
     __asm {
             push ebx
