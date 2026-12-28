@@ -90,8 +90,14 @@
 
 #define BR_FONTF_PROPORTIONAL 1
 
+#ifdef CARPOCALYPSE2_MATCHING
 #define BR_SIN(a)  sinf(BrAngleToRadian(a))
 #define BR_COS(a)  cosf(BrAngleToRadian(a))
+#else
+/* The original keeps more precision than an angle in a float has: the cosine of 90 degrees is not 4e-8. */
+#define BR_SIN(a)  ((br_scalar)sin((a) * (PI / 32768.0)))
+#define BR_COS(a)  ((br_scalar)cos((a) * (PI / 32768.0)))
+#endif
 #define BR_TAN(a)  tanf(BrAngleToRadian(a))
 #define BR_ASIN(a) BrRadianToAngle(asin(a))
 #define BR_ACOS(a) BrRadianToAngle(acos(a))
