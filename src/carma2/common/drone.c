@@ -4548,11 +4548,22 @@ static void C2_NAKED C2_HOOK_FASTCALL CalculateDrivingInfo(tDrone_spec* pDrone) 
         BrVector3Sub(&to_next, &next->position, &centre->position);
 
         /* Turn the plane of the corner into the horizontal plane */
-        BrVector3Cross(&normal, &to_next, &to_previous);
-        if (normal.v[1] < 0.f) {
-            BrVector3Negate(&normal, &normal);
+        {
+            /* In floats a flat corner gets a slight slope */
+            double x = (double)to_next.v[1] * to_previous.v[2] - (double)to_next.v[2] * to_previous.v[1];
+            double y = (double)to_next.v[2] * to_previous.v[0] - (double)to_next.v[0] * to_previous.v[2];
+            double z = (double)to_next.v[0] * to_previous.v[1] - (double)to_next.v[1] * to_previous.v[0];
+            double l = sqrt(x * x + y * y + z * z);
+
+            if (l > 2 * BR_SCALAR_EPSILON) {
+                if (y < 0.) {
+                    l = -l;
+                }
+                BrVector3Set(&normal, (float)(x / l), (float)(y / l), (float)(z / l));
+            } else {
+                BrVector3Set(&normal, 1.f, 0.f, 0.f);
+            }
         }
-        BrVector3Normalise(&normal, &normal);
         BrVector3Set(&tv, -normal.v[2], 0.f, normal.v[0]);
         BrVector3Normalise(&axis, &tv);
         angle = BrRadianToAngle(acos(normal.v[1]));
