@@ -5017,7 +5017,7 @@ void C2_NAKED C2_HOOK_FASTCALL PangToCamera(br_vector3* pPos, br_matrix34* pMat)
 
     pMat->m[0][0] = -nz;
     pMat->m[0][1] = 0.0f;
-    pMat->m[0][2] = -nx;
+    pMat->m[0][2] = nx;
     pMat->m[1][0] = 0.0f;
     pMat->m[1][1] = 1.0f;
     pMat->m[1][2] = 0.0f;
@@ -5025,11 +5025,10 @@ void C2_NAKED C2_HOOK_FASTCALL PangToCamera(br_vector3* pPos, br_matrix34* pMat)
     pMat->m[2][1] = 0.0f;
     pMat->m[2][2] = -nz;
 
-    pitch = BR_ATAN2(pMat->m[3][1] - pPos->v[1],
-        sqrt((pMat->m[3][0] - pPos->v[2]) * (pMat->m[3][0] - pPos->v[2]) +
-             (pMat->m[3][2] - pPos->v[0]) * (pMat->m[3][2] - pPos->v[0])));
-
-    BrMatrix34PostRotateY(pMat, (br_angle)(camera->field_of_view / 5) - pitch);
+    dx = pMat->m[3][0] - pPos->v[0];
+    dz = pMat->m[3][2] - pPos->v[2];
+    pitch = BR_ATAN2(pMat->m[3][1] - pPos->v[1], sqrt(dx * dx + dz * dz));
+    BrMatrix34PreRotateX(pMat, (br_angle)(camera->field_of_view / 5 - pitch));
 #else
     __asm {
             _emit 0xd9
