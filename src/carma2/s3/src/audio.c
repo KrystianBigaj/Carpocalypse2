@@ -2457,10 +2457,10 @@ int C2_NAKED C2_HOOK_FASTCALL S3SoundBankReadEntry(tS3_soundbank_read_ctx *pCont
     S3SoundBankReaderAdvance(pContext, n);
     S3SoundBankReaderNextLine(pContext);
     if (f1 == 0.0) {
-        f1 = 1.875;
+        f1 = 1.0;
     }
     if (f2 == 0.0) {
-        f2 = 1.875;
+        f2 = 1.0;
     }
     descriptor->min_pitch = (int)ldexp(f1, 16);
     descriptor->max_pitch = (int)ldexp(f2, 16);
@@ -2472,10 +2472,10 @@ int C2_NAKED C2_HOOK_FASTCALL S3SoundBankReadEntry(tS3_soundbank_read_ctx *pCont
     S3SoundBankReaderAdvance(pContext, n);
     S3SoundBankReaderNextLine(pContext);
     if (f1 == 0.0) {
-        f1 = 1.875;
+        f1 = 1.0;
     }
     if (f2 == 0.0) {
-        f2 = 1.875;
+        f2 = 1.0;
     }
     descriptor->min_speed = (int)ldexp(f1, 16);
     descriptor->max_speed = (int)ldexp(f2, 16);
