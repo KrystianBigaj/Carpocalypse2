@@ -7339,7 +7339,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarMechanicsData(FILE* pF, tNon_car_spec* 
                     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tPhysics_object, object_friction, 0x64);
                 } else if (DRStricmp(s, "TUMBLE") == 0) {
                     pNon_car_spec->tumble_factor = GetAScalar(pF);
-                    pNon_car_spec->tumble_threshold = GetAScalar(pF);
+                    pNon_car_spec->tumble_threshold = GetAScalar(pF) / WORLD_SCALE;
                     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tNon_car_spec, tumble_factor, 0xdc);
                     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tNon_car_spec, tumble_threshold, 0xe0);
                 } else if (DRStricmp(s, "WORLD_BALL_JOINT") == 0) {
