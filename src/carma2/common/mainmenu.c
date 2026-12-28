@@ -11,8 +11,13 @@
 
 #include "interface.h"
 #include "interface-main.h"
+#include "intrface.h"
+#include "loading2.h"
+#include "structur.h"
+#include "utility.h"
 #include "globvars.h"
 #include <string.h>
+#include "carpocalypse2_macros.h"
 #include "platform.h"
 
 #ifdef CARPOCALYPSE2_MATCHING
@@ -97,11 +102,89 @@ int C2_HOOK_FASTCALL QuitVerifyDone(int pCurrent_choice, int pCurrent_mode, int 
     return pCurrent_choice == 0;
 }
 
+// FUNCTION: CARMA2_HW 0x004943f0
+void C2_HOOK_FASTCALL QuitVerifyStart(void) {
+    FadePaletteDown();
+}
+
+// GLOBAL: CARMA2_HW 0x00659198
+tFlicette gQuit_flicker_on_flics[2] = {
+    { 43, { 181, 362 }, { 124, 298 } },
+    { 43, { 84, 168 }, { 124, 298 } },
+};
+
+// GLOBAL: CARMA2_HW 0x006591c0
+tFlicette gQuit_flicker_off_flics[2] = {
+    { 42, { 181, 362 }, { 124, 298 } },
+    { 42, { 84, 168 }, { 124, 298 } },
+};
+
+// GLOBAL: CARMA2_HW 0x006591e8
+tFlicette gQuit_pushed_flics[2] = {
+    { 135, { 181, 362 }, { 124, 298 } },
+    { 45, { 84, 168 }, { 124, 298 } },
+};
+
+// GLOBAL: CARMA2_HW 0x00659210
+tMouse_area gQuit_mouse_areas[2] = {
+    { { 181, 362 }, { 124, 298 }, { 244, 488 }, { 144, 346 }, 0, 0, 0, NULL },
+    { { 84, 168 }, { 124, 298 }, { 147, 294 }, { 144, 346 }, 1, 0, 0, NULL },
+};
+
+// GLOBAL: CARMA2_HW 0x00659270
+tInterface_spec gQuit_interface_spec = {
+    0, 0, 0, 0, 0, 0, 0,
+    { -1, 0 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { NULL, NULL },
+    { -1, 0 }, { 1, 0 }, { 0, 0 }, { 1, 0 }, { NULL, NULL },
+    { -1, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { NULL, NULL },
+    { -1, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { NULL, NULL },
+    { 1, 1 }, { NULL, NULL },
+    { 1, 1 }, { NULL, NULL },
+    NULL, NULL, 0, QuitVerifyStart, NULL, QuitVerifyDone, 0, { 0, 0 }, NULL, 1, 1,
+    CARPOCALYPSE2_ASIZE(gQuit_flicker_on_flics), gQuit_flicker_on_flics, gQuit_flicker_off_flics, gQuit_pushed_flics,
+    CARPOCALYPSE2_ASIZE(gQuit_mouse_areas), gQuit_mouse_areas,
+    0, NULL,
+};
+
 // FUNCTION: CARMA2_HW 0x00494450
 int C2_NAKED C2_HOOK_FASTCALL DoVerifyQuit(int pReplace_background) {
 #ifndef CARPOCALYPSE2_MATCHING
-    NOT_IMPLEMENTED();
-    return 1;
+    int was_racing;
+    int result;
+
+    if (gAusterity_mode) {
+        return 1;
+    }
+    was_racing = 0;
+    if (gProgram_state.racing) {
+        FadePaletteDown();
+        ClearEntireScreen();
+        GoingToInterfaceFromRace();
+        was_racing = 1;
+        gProgram_state.racing = 0;
+    }
+    /* One of three pictures */
+    gQuit_interface_spec.first_opening_flic = 129 + IRandomBetween(1, 3);
+    gMouse_was_started__mainmenu = gMouse_started;
+    if (gMouse_started) {
+        RemoveTransientBitmaps(1);
+        EndMouseCursor();
+    }
+    TurnOffPanelFlics();
+    gReplace_background = pReplace_background;
+    DRS3StopOutletSound(gEffects_outlet);
+    LoadInterfaceStuff(was_racing);
+    /* The retail version does not wait for an answer: the first choice counts at once */
+    result = DoInterfaceScreen(&gQuit_interface_spec, 0, 0);
+    if (gMouse_was_started__mainmenu) {
+        LoadInterfaceStuff(was_racing);
+        StartMouseCursor();
+    }
+    if (was_racing) {
+        GoingBackToRaceFromInterface();
+        gProgram_state.racing = 1;
+    }
+    return result;
 #else
     __asm {
             mov eax, dword ptr [gAusterity_mode]
