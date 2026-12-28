@@ -6974,7 +6974,7 @@ void C2_NAKED C2_HOOK_FASTCALL PissedEffect(tPowerup* powerup, tU32 time) {
         int pitch;
         int sound;
 
-        pitch = IRandomBetween(0x5dc, 0xbb8);
+        pitch = IRandomBetween(0xc000, 0x14000);
         sound = PercentageChance(50) ? 0xe12 : 0xe13;
         DRS3StartSound2(gXXX_outlet, sound, 1, 0xff, 0xff, pitch, -1);
         gPissed_next_time = GetTotalTime() + IRandomBetween(0x5dc, 0xbb8);
