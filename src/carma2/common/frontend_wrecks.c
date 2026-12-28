@@ -405,11 +405,11 @@ int C2_NAKED C2_HOOK_FASTCALL WrecksUpdateFunc(tFrontend_spec* pFrontend) {
                 } else if (!gPrev_frontend_mouse_down) {
                     DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
 
-                    if (gFrontend_wrecks_current == KeepInRange(selected_car + 2, gFrontend_wrecks_car_count) && gFrontend_wrecks_car_count >= 2) {
+                    if (gFrontend_wrecks_current == KeepInRange(selected_car + 2, gFrontend_wrecks_car_count) && gFrontend_wrecks_car_count > 3) {
                         gFrontend_wrecks_pending_hscroll += 60;
                     } else if (gFrontend_wrecks_current == KeepInRange(selected_car + 1, gFrontend_wrecks_car_count)) {
                         gFrontend_wrecks_pending_hscroll += 30;
-                    } else if (gFrontend_wrecks_current == KeepInRange(selected_car - 2, gFrontend_wrecks_car_count) && gFrontend_wrecks_car_count >= 2) {
+                    } else if (gFrontend_wrecks_current == KeepInRange(selected_car - 2, gFrontend_wrecks_car_count) && gFrontend_wrecks_car_count > 3) {
                         gFrontend_wrecks_pending_hscroll -= 60;
                     } else if (gFrontend_wrecks_current == KeepInRange(selected_car - 1, gFrontend_wrecks_car_count)) {
                         gFrontend_wrecks_pending_hscroll -= 30;
