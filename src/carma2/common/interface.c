@@ -9689,8 +9689,6 @@ int C2_NAKED C2_HOOK_FASTCALL Controls_Infunc(tFrontend_spec* pFrontend) {
     BackupKeyMappings();
     Joystick_BackupSettings();
 
-    gJoystick_index = 0;
-
     SelectThisItemIn(pFrontend, 1, 39 + gKey_map_index);
 
     gControls_scroller.field_0x0 = gFrontend_controls_count_keys;
@@ -9728,6 +9726,7 @@ int C2_NAKED C2_HOOK_FASTCALL Controls_Infunc(tFrontend_spec* pFrontend) {
     gControls_slider_3.field_0x14 = 0.f;
     gControls_slider_3.field_0x18 = 1.f;
     gControls_slider_3.next = NULL;
+    gCurrent_frontend_scrollbars = &gControls_slider_1;
 
     DisplayJoystickSettings(pFrontend);
     RefreshScrollSet(pFrontend);

@@ -839,6 +839,7 @@ void C2_HOOK_FASTCALL PlayExclusiveFFBEffect(const char* pEffect_name, int pArg2
 void C2_HOOK_FASTCALL Joystick_BackupSettings(void) {
 
     gOrig_joystick_index = gJoystick_index;
+    gJoystick_index = 0;
     gOriginal_joystick_x = GetJoystickX();
     gOriginal_joystick_y = GetJoystickY();
     gOriginal_joystick_fbb = GetJoystickFBBGain();
