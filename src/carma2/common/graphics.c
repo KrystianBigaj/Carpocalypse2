@@ -6102,7 +6102,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawMapBlip(br_pixelmap* pScreen, tCar_spec* pCar
     if (gMini_map_visible || gMap_view == 2) {
         BrMatrix34Mul(&gCar_in_map_space, pTrans, &gCurrent_race.map_transformation);
         bearing = FastScalarArcTan2(gCar_in_map_space.m[2][0], gCar_in_map_space.m[2][1]);
-        arrow_index = (int)((int)(360.f - bearing + 11.25) / 22.5) % 16;
+        arrow_index = (int)((int)(360.f - bearing + 12.25) / 22.5) % 16;
         if (pCar == NULL || pCar->driver != eDriver_local_human || (pTime & 0x100)) {
             DrawArrow(pScreen, arrow_index, &map_pos, pColour);
         }
