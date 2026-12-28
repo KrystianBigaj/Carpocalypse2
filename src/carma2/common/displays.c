@@ -1660,7 +1660,7 @@ tOpponent_Status C2_NAKED C2_HOOK_FASTCALL GetOpponentStatus(tCar_spec* pCar) {
             return eOpponent_status_Trying_to_kill_you;
         case eOOT_run_away:
             return eOpponent_status_Running_away;
-        case eOOT_get_near_player:
+        case eOOT_frozen:
             return eOpponent_status_Frozen;
         default:
             return eOpponent_status_Trying_to_get_to_you;

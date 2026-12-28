@@ -7593,7 +7593,7 @@ int C2_NAKED C2_HOOK_FASTCALL DrawSinglePowerupIcon(int pDraw, int pTime, tPower
                 pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + 30);
         }
         if (pUpdate_x) {
-            return pX + DRTextWidth(&gFonts[2], s);
+            return pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + DRTextWidth(&gFonts[2], s);
         }
     } else if (pPowerup->initial_value > 0) {
         TimerString(pPowerup->value, s, 0, 0, 1);
@@ -7606,7 +7606,7 @@ int C2_NAKED C2_HOOK_FASTCALL DrawSinglePowerupIcon(int pDraw, int pTime, tPower
                 pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + 30);
         }
         if (pUpdate_x) {
-            return pX + DRTextWidth(&gFonts[2], s);
+            return pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + DRTextWidth(&gFonts[2], s);
         }
     } else if (pPowerup->type == ePowerup_timed) {
 
@@ -7624,7 +7624,7 @@ int C2_NAKED C2_HOOK_FASTCALL DrawSinglePowerupIcon(int pDraw, int pTime, tPower
                 pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + 30);
         }
         if (pUpdate_x) {
-            return pX + DRTextWidth(&gFonts[1], s);
+            return pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + DRTextWidth(&gFonts[1], s);
         }
     } else if (pPowerup->current_value > 0) {
 
@@ -7638,7 +7638,7 @@ int C2_NAKED C2_HOOK_FASTCALL DrawSinglePowerupIcon(int pDraw, int pTime, tPower
                 pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + 30);
         }
         if (pUpdate_x) {
-            return pX + DRTextWidth(&gFonts[2], s);
+            return pX + gCurrent_graf_data->power_up_space_between_icon_text_dx + DRTextWidth(&gFonts[2], s);
         }
     }
     return 0;
