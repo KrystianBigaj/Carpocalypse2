@@ -341,7 +341,7 @@ void C2_NAKED C2_HOOK_CDECL BrMatrix23LPNormalise(br_matrix23* A, const br_matri
 #ifndef CARPOCALYPSE2_MATCHING
 
     br_scalar norm = (br_scalar)sqrt(BR_MAC2(B(1, 0), B(1, 0), B(1, 1), B(1,1)));
-    if (norm < 2.384186e-07f) {
+    if (norm < 2.3841858e-07f) {
         A(1, 0) = BR_SCALAR(1.f);
         A(1, 1) = BR_SCALAR(0.f);
     } else {

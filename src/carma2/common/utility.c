@@ -4466,13 +4466,13 @@ void C2_NAKED C2_HOOK_FASTCALL DRVector3Diminish(br_vector3* pV1, const br_vecto
     br_vector3 v1 = *pV1;
 
     BrVector3Sub(pV1, pV1, pV2);
-    if (pV1->v[0] * v1.v[0] <= gFloatZero_0058b280) {
+    if (!(pV1->v[0] * v1.v[0] > gFloatZero_0058b280)) {
         pV1->v[0] = 0.0f;
     }
-    if (v1.v[1] * pV1->v[1] <= gFloatZero_0058b280) {
+    if (!(v1.v[1] * pV1->v[1] > gFloatZero_0058b280)) {
         pV1->v[1] = 0.0f;
     }
-    if (v1.v[2] * pV1->v[2] <= gFloatZero_0058b280) {
+    if (!(v1.v[2] * pV1->v[2] > gFloatZero_0058b280)) {
         pV1->v[2] = 0.0f;
     }
 #else

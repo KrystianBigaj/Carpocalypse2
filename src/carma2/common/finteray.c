@@ -322,7 +322,7 @@ void C2_NAKED C2_HOOK_FASTCALL MultiRayCheckSingleFace(int pNum_rays, tFace_ref*
     }
     if (this_material == NULL || (((this_material->flags & (BR_MATF_ALWAYS_VISIBLE | BR_MATF_TWO_SIDED)) != 0 || d <= 0.f)
         && (this_material == NULL || this_material->identifier == NULL || (this_material->identifier[0] != '!' && this_material->identifier[0] != '>' && this_material->identifier[0] != '?') || !gPling_materials)
-        && fabsf(d) >= 2.384186e-7f)) {
+        && fabsf(d) >= 2.3841858e-7f)) {
         for (i = 0; i < pNum_rays; i++) {
 
             BrVector3Sub(&tv, &ray_pos[i], &pFace->v[0]);
@@ -2010,7 +2010,7 @@ void C2_NAKED C2_HOOK_FASTCALL CheckSingleFace(tFace_ref* pFace, br_vector3* ray
     if (this_material != NULL && this_material->identifier != NULL && (this_material->identifier[0] == '!' || this_material->identifier[0] == '>' || this_material->identifier[0] == '?') && gPling_materials) {
         return;
     }
-    if (fabsf(d) < 2.384186e-7f) {
+    if (fabsf(d) < 2.3841858e-7f) {
         return;
     }
     BrVector3Sub(&p, ray_pos, &pFace->v[0]);

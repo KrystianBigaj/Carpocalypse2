@@ -13635,13 +13635,13 @@ void C2_NAKED C2_HOOK_FASTCALL ApplyWaterOmegaBrake(tPhysics_object* pObject, co
     pObject->omega.v[0] -= tv.v[0] / inertia.v[0];
     pObject->omega.v[1] -= tv.v[1] / inertia.v[1];
     pObject->omega.v[2] -= tv.v[2] / inertia.v[2];
-    if (original_omega.v[0] * pObject->omega.v[0] <= 0.0f) {
+    if (!(original_omega.v[0] * pObject->omega.v[0] > 0.0f)) {
         pObject->omega.v[0] = 0.0f;
     }
-    if (original_omega.v[1] * pObject->omega.v[1] <= 0.0f) {
+    if (!(original_omega.v[1] * pObject->omega.v[1] > 0.0f)) {
         pObject->omega.v[1] = 0.0f;
     }
-    if (original_omega.v[2] * pObject->omega.v[2] <= 0.0f) {
+    if (!(original_omega.v[2] * pObject->omega.v[2] > 0.0f)) {
         pObject->omega.v[2] = 0.0f;
     }
 #else
