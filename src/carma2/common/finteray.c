@@ -291,28 +291,6 @@ int C2_HOOK_FASTCALL BadDiv__finteray(br_scalar a, br_scalar b) {
     return fabsf(b) < 1.0f && fabsf(b) * BR_SCALAR_MAX < fabsf(a);
 }
 
-#ifdef CARPOCALYPSE2_FIX_BUGS
-/* v11group.face_colours normally points at a br_colour array; game code stores
- * the group's material through *face_colours.materials once the model has been
- * prepared. Only trust the slot when it agrees with the group's real face
- * material, otherwise fall back like the retail (32-bit) read does. */
-static br_material* DrGroupMaterial(br_model* model, v11group* group, br_material* fallback) {
-    br_material* face_material;
-
-    if (model == NULL || model->faces == NULL || group->face_user == NULL) {
-        return fallback;
-    }
-    face_material = model->faces[group->face_user[0]].material;
-    if (face_material == NULL) {
-        return fallback;
-    }
-    if (*group->face_colours.materials == face_material) {
-        return face_material;
-    }
-    return fallback;
-}
-#endif
-
 // FUNCTION: CARMA2_HW 0x0045f0d0
 void C2_NAKED C2_HOOK_FASTCALL MultiRayCheckSingleFace(int pNum_rays, tFace_ref* pFace, br_vector3* ray_pos, br_vector3* ray_dir, br_vector3* normal, br_scalar* rt) {
 #ifndef CARPOCALYPSE2_MATCHING
@@ -1244,15 +1222,11 @@ int C2_NAKED C2_HOOK_FASTCALL DRModelPick2D__finteray(br_model* model, br_materi
     for (group = 0; group < V11MODEL(model)->ngroups; group++) {
         for (f = 0; f < V11MODEL(model)->groups[group].nfaces; f++) {
             fp = &V11MODEL(model)->groups[group].faces[f];
-#ifdef CARPOCALYPSE2_FIX_BUGS
-            this_material = DrGroupMaterial(model, &V11MODEL(model)->groups[group], material);
-#else
-            if (V11MODEL(model)->groups[group].face_colours.materials != NULL) {
+            if (*V11MODEL(model)->groups[group].face_colours.materials != NULL) {
                 this_material = *V11MODEL(model)->groups[group].face_colours.materials;
             } else {
                 this_material = material;
             }
-#endif
             d = BrVector3Dot(&fp->eqn, ray_dir);
             if (fabsf(d) < 2.3841858e-7f) {
                 continue;
@@ -1991,11 +1965,7 @@ void C2_HOOK_FASTCALL ActorFindFace(br_vector3* pPosition, br_vector3* pDir, br_
     if (gNearest_T < 100.0f) {
         group = gNearest_face_group;
         BrVector3Copy(nor, &V11MODEL(gNearest_model)->groups[group].faces[gNearest_face].eqn);
-#ifdef CARPOCALYPSE2_FIX_BUGS
-        *material = DrGroupMaterial(gNearest_model, &V11MODEL(gNearest_model)->groups[group], NULL);
-#else
         *material = *V11MODEL(gNearest_model)->groups[group].face_colours.materials;
-#endif
         if (actor != NULL) {
             *actor = gNearest_actor;
         }
@@ -2966,15 +2936,11 @@ int C2_NAKED C2_HOOK_FASTCALL ModelPickBox(br_actor* actor, tBounds* bnds, br_mo
                     BrVector3Copy(&face_list->v[2], &v11g->vertices[v3].p);
                     BrVector3Copy(&face_list->normal, &v11f->eqn);
                 }
-#ifdef CARPOCALYPSE2_FIX_BUGS
-                face_list->material = DrGroupMaterial(model, v11g, model_material);
-#else
                 if (*v11g->face_colours.materials != NULL) {
                     face_list->material = *v11g->face_colours.materials;
                 } else {
                     face_list->material = model_material;
                 }
-#endif
                 if (pMat != NULL) {
                     face_list->d = BrVector3Dot(&face_list->v[0], &face_list->normal);
                 } else {
