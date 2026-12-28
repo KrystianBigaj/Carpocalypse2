@@ -315,7 +315,8 @@ int C2_NAKED C2_HOOK_FASTCALL S3CheckWavHeader(tS3_wav_file* pWav_buffer, tS3_wa
                 }
             }
         }
-        chunk_start = (br_uint_8*)&chunk_header[1] + chunk_header->chunk_size;
+        /* Chunks start at even offsets */
+        chunk_start = (br_uint_8*)&chunk_header[1] + ((chunk_header->chunk_size + 1) & ~1);
     }
     return 0;
 #else
