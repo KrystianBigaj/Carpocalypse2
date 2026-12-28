@@ -822,7 +822,6 @@ void C2_HOOK_FASTCALL SendGameplayToAllPlayers(tNet_gameplay_mess pMess, int pPa
 
 void C2_HOOK_FASTCALL PlayerIsInfected(tNet_game_player_info* pPlayer);
 
-void C2_HOOK_FASTCALL LoseAllLocalPowerups(tCar_spec* pCar);
 
 // FUNCTION: CARMA2_HW 0x0049a9e0
 void C2_HOOK_FASTCALL PlayerIsIt(tNet_game_player_info* pPlayer) {
@@ -934,7 +933,7 @@ select_initial_it:
                 SetInitialPosition(&gCurrent_race, gNet_players[i].opponent_list_index, gNet_players[i].grid_index);
             }
             StopCarSmokingInstantly(car);
-            LoseAllLocalPowerups(car);
+            CloseDownPowerUpsForCar(car);
             InitialiseCar(car);
             TotallyRepairACar(car);
             if (car->driver == eDriver_local_human) {
@@ -955,6 +954,10 @@ select_initial_it:
             NetGuaranteedSendMessageToAllPlayers(gCurrent_net_game, message, 0);
             if (gProgram_state.racing) {
                 SendCurrentPowerups();
+            }
+            if (car->driver == eDriver_local_human) {
+                CancelPendingCunningStunt();
+                gProgram_state.credits = gCurrent_net_game->options.starting_credits;
             }
         }
         if (gNet_players[i].last_waste_message != 0
@@ -1109,7 +1112,7 @@ select_wasted_it:
         if (cars_left) {
             lowest_score_player->car->knackered = 1;
             lowest_score_player->wasted = 1;
-            lowest_score_player->score2 += gNet_points[CARPOCALYPSE2_ASIZE(gNet_points) - 1 - cars_left];
+            lowest_score_player->score += gNet_points[CARPOCALYPSE2_ASIZE(gNet_points) - 1 - cars_left];
             lowest_score_player->score2 = -1;
             if (player_left == -1) {
                 for (i = 0; i < gNumber_of_net_players; i++) {
@@ -2086,11 +2089,6 @@ void C2_NAKED C2_HOOK_FASTCALL PlayerIsInfected(tNet_game_player_info* pPlayer) 
 #endif
 }
 #pragma auto_inline(on)
-
-void C2_HOOK_FASTCALL LoseAllLocalPowerups(tCar_spec* pCar) {
-
-    NOT_IMPLEMENTED();
-}
 
 __inline void C2_HOOK_FASTCALL SendPlayerScores(void) {
     tNet_message_chunk* the_contents;

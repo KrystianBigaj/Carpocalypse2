@@ -2165,8 +2165,7 @@ void C2_HOOK_FASTCALL SendDetachBit(tCar_spec* pCar, br_actor* pActor) {
     br_vector3 p2;
     br_vector3 p3;
     br_bounds3 bnds;
-
-    NOT_IMPLEMENTED(); /* FIXME: what type is pActor->user? */
+    tUser_crush_data* user;
 
 #ifndef CARPOCALYPSE2_MATCHING
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tNet_message, guaranteed.contents.detach_bit.ID, 0x1c);
@@ -2178,7 +2177,8 @@ void C2_HOOK_FASTCALL SendDetachBit(tCar_spec* pCar, br_actor* pActor) {
 
     message = NetBuildGuaranteedMessage(51, 0);
     message->guaranteed.contents.detach_bit.ID = NetPlayerFromCar(pCar)->ID;
-    message->guaranteed.contents.detach_bit.field_0x4 = ((undefined**)pActor->user)[0x8][0x20];
+    user = pActor->user;
+    message->guaranteed.contents.detach_bit.field_0x4 = user->crush_data->id;
     message->guaranteed.contents.detach_bit.field_0x8 = gPHIL_last_physics_tick + 120;
     if (!GetSDBJointPosAndBounds(&p1, &p2, &p3, &bnds, pActor)) {
         CompressVector3(&message->guaranteed.contents.detach_bit.bounds_min, &bnds.min, -10.f, 10.f);
