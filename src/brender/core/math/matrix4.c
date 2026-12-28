@@ -431,7 +431,8 @@ br_scalar C2_NAKED C2_HOOK_CDECL BrMatrix4Inverse(br_matrix4* A, const br_matrix
     BrMatrix4Adjoint(A, B);
     det = BrMatrix4Determinant(B);
 
-    if (fabs(det) < BR_SCALAR_EPSILON * 2)
+    /* This also refuses matrices that hold no numbers */
+    if (!(fabs(det) >= BR_SCALAR_EPSILON * 2))
         return 0;
 
     idet = 1.0f / det;
