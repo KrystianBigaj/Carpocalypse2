@@ -12,6 +12,248 @@ br_clip_result C2_HOOK_CDECL PixelmapPointClip(br_point* out, br_point* in, br_p
     return BR_CLIP_REJECT;
 }
 
+#ifndef CARPOCALYPSE2_MATCHING
+/* Symmetric double step line algorithm (Graphics Gems): two pixels per step, from both ends.
+ * The original repeats this code in the line functions of all pixelmaps. */
+#define PLOT(A, B) plot(context, reverse ? (B) : (A), reverse ? (A) : (B))
+
+void PixelmapLineDraw(const br_point* start, const br_point* end, tPixelmap_plot_cbfn* plot, void* context) {
+    int dx;
+    int dy;
+    int incr1;
+    int incr2;
+    int D;
+    int x;
+    int y;
+    int xend;
+    int c;
+    int pixels_left;
+    int x1;
+    int y1;
+    int sign_x;
+    int sign_y;
+    int step;
+    int reverse;
+    int i;
+    int tmp;
+    br_point as;
+    br_point ae;
+
+    as = *start;
+    ae = *end;
+    reverse = 0;
+
+    sign_x = ae.x - as.x < 0 ? -1 : 1;
+    dx = (ae.x - as.x) * sign_x;
+    sign_y = ae.y - as.y < 0 ? -1 : 1;
+    dy = (ae.y - as.y) * sign_y;
+
+    if (dx == 0 && dy == 0) {
+        PLOT(as.x, as.y);
+        return;
+    }
+    step = sign_x == sign_y ? 1 : -1;
+
+    /* The first coordinate is that of the longer side */
+    if (dy > dx) {
+        tmp = as.x;
+        as.x = as.y;
+        as.y = tmp;
+        tmp = ae.x;
+        ae.x = ae.y;
+        ae.y = tmp;
+        tmp = dx;
+        dx = dy;
+        dy = tmp;
+        reverse = 1;
+    }
+    if (as.x > ae.x) {
+        x = ae.x;
+        y = ae.y;
+        x1 = as.x;
+        y1 = as.y;
+    } else {
+        x = as.x;
+        y = as.y;
+        x1 = ae.x;
+        y1 = ae.y;
+    }
+
+    xend = (dx - 1) / 4;
+    pixels_left = (dx - 1) % 4;
+    PLOT(x, y);
+    PLOT(x1, y1);
+    incr2 = 4 * dy - 2 * dx;
+    if (incr2 < 0) {
+        /* Slope below 1/2 */
+        c = 2 * dy;
+        incr1 = 2 * c;
+        D = incr1 - dx;
+        for (i = 0; i < xend; i++) {
+            x++;
+            x1--;
+            if (D < 0) {
+                PLOT(x, y);
+                x++;
+                PLOT(x, y);
+                PLOT(x1, y1);
+                x1--;
+                PLOT(x1, y1);
+                D += incr1;
+            } else {
+                if (D < c) {
+                    PLOT(x, y);
+                    x++;
+                    y += step;
+                    PLOT(x, y);
+                    PLOT(x1, y1);
+                    x1--;
+                    y1 -= step;
+                    PLOT(x1, y1);
+                } else {
+                    y += step;
+                    PLOT(x, y);
+                    x++;
+                    PLOT(x, y);
+                    y1 -= step;
+                    PLOT(x1, y1);
+                    x1--;
+                    PLOT(x1, y1);
+                }
+                D += incr2;
+            }
+        }
+        if (pixels_left != 0) {
+            if (D < 0) {
+                x++;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    PLOT(x1, y1);
+                }
+            } else if (D < c) {
+                x++;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    y += step;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    PLOT(x1, y1);
+                }
+            } else {
+                x++;
+                y += step;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    y1 -= step;
+                    PLOT(x1, y1);
+                }
+            }
+        }
+    } else {
+        c = 2 * (dy - dx);
+        incr1 = 2 * c;
+        D = incr1 + dx;
+        for (i = 0; i < xend; i++) {
+            x++;
+            x1--;
+            if (D > 0) {
+                y += step;
+                PLOT(x, y);
+                x++;
+                y += step;
+                PLOT(x, y);
+                y1 -= step;
+                PLOT(x1, y1);
+                x1--;
+                y1 -= step;
+                PLOT(x1, y1);
+                D += incr1;
+            } else {
+                if (D < c) {
+                    PLOT(x, y);
+                    x++;
+                    y += step;
+                    PLOT(x, y);
+                    PLOT(x1, y1);
+                    x1--;
+                    y1 -= step;
+                    PLOT(x1, y1);
+                } else {
+                    y += step;
+                    PLOT(x, y);
+                    x++;
+                    PLOT(x, y);
+                    y1 -= step;
+                    PLOT(x1, y1);
+                    x1--;
+                    PLOT(x1, y1);
+                }
+                D += incr2;
+            }
+        }
+        if (pixels_left != 0) {
+            if (D > 0) {
+                x++;
+                y += step;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    y += step;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    y1 -= step;
+                    PLOT(x1, y1);
+                }
+            } else if (D < c) {
+                x++;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    y += step;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    PLOT(x1, y1);
+                }
+            } else {
+                x++;
+                y += step;
+                PLOT(x, y);
+                if (pixels_left > 1) {
+                    x++;
+                    PLOT(x, y);
+                }
+                if (pixels_left > 2) {
+                    x1--;
+                    if (D > c) {
+                        y1 -= step;
+                    }
+                    PLOT(x1, y1);
+                }
+            }
+        }
+    }
+}
+
+#undef PLOT
+#endif
+
 // FUNCTION: CARMA2_HW 0x0053da00
 br_clip_result C2_NAKED C2_HOOK_CDECL PixelmapLineClip(br_point* s_out, br_point* e_out, br_point* s_in, br_point* e_in, br_pixelmap* pm) {
 #ifndef CARPOCALYPSE2_MATCHING

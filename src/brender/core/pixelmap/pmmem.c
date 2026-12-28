@@ -2017,254 +2017,37 @@ br_error C2_HOOK_CDECL _M_br_device_pixelmap_mem_pixelSet(br_device_pixelmap* se
     return 0;
 }
 
+#ifndef CARPOCALYPSE2_MATCHING
+typedef struct {
+    br_device_pixelmap* pixelmap;
+    int bytes;
+    br_uint_32 colour;
+} tLine_pixels;
+
+static void PlotMemoryPixel(void* context, int x, int y) {
+    tLine_pixels* line = context;
+    br_device_pixelmap* pm = line->pixelmap;
+
+    pm_mem_set_colour((br_uint_8*)pm->pm_pixels + (pm->pm_base_y + y) * pm->pm_row_bytes + (pm->pm_base_x + x) * line->bytes,
+        pm->pm_pixels_qualifier, line->bytes, line->colour);
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x0053a8f0
 br_error C2_NAKED C2_HOOK_CDECL _M_br_device_pixelmap_mem_line(br_device_pixelmap* self, br_point* s, br_point* e, br_uint_32 colour) {
 #ifndef CARPOCALYPSE2_MATCHING
-    /* Symmetric double step line algorithm (Graphics Gems): two pixels per step, from both ends */
-#define PLOT(A, B)                                                                                                       \
-    do {                                                                                                                 \
-        int px = reverse ? (B) : (A);                                                                                    \
-        int py = reverse ? (A) : (B);                                                                                    \
-        pm_mem_set_colour((br_uint_8*)self->pm_pixels + (self->pm_base_y + py) * self->pm_row_bytes                      \
-                + (self->pm_base_x + px) * bytes,                                                                        \
-            self->pm_pixels_qualifier, bytes, colour);                                                                   \
-    } while (0)
-    int dx;
-    int dy;
-    int incr1;
-    int incr2;
-    int D;
-    int x;
-    int y;
-    int xend;
-    int c;
-    int pixels_left;
-    int x1;
-    int y1;
-    int sign_x;
-    int sign_y;
-    int step;
-    int reverse;
-    int i;
-    int tmp;
-    int bytes;
     br_point as;
     br_point ae;
+    tLine_pixels line;
 
     if (PixelmapLineClip(&as, &ae, s, e, (br_pixelmap*)self) == BR_CLIP_REJECT) {
         return 0;
     }
-    bytes = pmTypeInfo[self->pm_type].bits / 8;
-    reverse = 0;
-
-    sign_x = ae.x - as.x < 0 ? -1 : 1;
-    dx = (ae.x - as.x) * sign_x;
-    sign_y = ae.y - as.y < 0 ? -1 : 1;
-    dy = (ae.y - as.y) * sign_y;
-
-    if (dx == 0 && dy == 0) {
-        PLOT(as.x, as.y);
-        return 0;
-    }
-    step = sign_x == sign_y ? 1 : -1;
-
-    /* The first coordinate is that of the longer side */
-    if (dy > dx) {
-        tmp = as.x;
-        as.x = as.y;
-        as.y = tmp;
-        tmp = ae.x;
-        ae.x = ae.y;
-        ae.y = tmp;
-        tmp = dx;
-        dx = dy;
-        dy = tmp;
-        reverse = 1;
-    }
-    if (as.x > ae.x) {
-        x = ae.x;
-        y = ae.y;
-        x1 = as.x;
-        y1 = as.y;
-    } else {
-        x = as.x;
-        y = as.y;
-        x1 = ae.x;
-        y1 = ae.y;
-    }
-
-    xend = (dx - 1) / 4;
-    pixels_left = (dx - 1) % 4;
-    PLOT(x, y);
-    PLOT(x1, y1);
-    incr2 = 4 * dy - 2 * dx;
-    if (incr2 < 0) {
-        /* Slope below 1/2 */
-        c = 2 * dy;
-        incr1 = 2 * c;
-        D = incr1 - dx;
-        for (i = 0; i < xend; i++) {
-            x++;
-            x1--;
-            if (D < 0) {
-                PLOT(x, y);
-                x++;
-                PLOT(x, y);
-                PLOT(x1, y1);
-                x1--;
-                PLOT(x1, y1);
-                D += incr1;
-            } else {
-                if (D < c) {
-                    PLOT(x, y);
-                    x++;
-                    y += step;
-                    PLOT(x, y);
-                    PLOT(x1, y1);
-                    x1--;
-                    y1 -= step;
-                    PLOT(x1, y1);
-                } else {
-                    y += step;
-                    PLOT(x, y);
-                    x++;
-                    PLOT(x, y);
-                    y1 -= step;
-                    PLOT(x1, y1);
-                    x1--;
-                    PLOT(x1, y1);
-                }
-                D += incr2;
-            }
-        }
-        if (pixels_left != 0) {
-            if (D < 0) {
-                x++;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    PLOT(x1, y1);
-                }
-            } else if (D < c) {
-                x++;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    y += step;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    PLOT(x1, y1);
-                }
-            } else {
-                x++;
-                y += step;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    y1 -= step;
-                    PLOT(x1, y1);
-                }
-            }
-        }
-    } else {
-        c = 2 * (dy - dx);
-        incr1 = 2 * c;
-        D = incr1 + dx;
-        for (i = 0; i < xend; i++) {
-            x++;
-            x1--;
-            if (D > 0) {
-                y += step;
-                PLOT(x, y);
-                x++;
-                y += step;
-                PLOT(x, y);
-                y1 -= step;
-                PLOT(x1, y1);
-                x1--;
-                y1 -= step;
-                PLOT(x1, y1);
-                D += incr1;
-            } else {
-                if (D < c) {
-                    PLOT(x, y);
-                    x++;
-                    y += step;
-                    PLOT(x, y);
-                    PLOT(x1, y1);
-                    x1--;
-                    y1 -= step;
-                    PLOT(x1, y1);
-                } else {
-                    y += step;
-                    PLOT(x, y);
-                    x++;
-                    PLOT(x, y);
-                    y1 -= step;
-                    PLOT(x1, y1);
-                    x1--;
-                    PLOT(x1, y1);
-                }
-                D += incr2;
-            }
-        }
-        if (pixels_left != 0) {
-            if (D > 0) {
-                x++;
-                y += step;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    y += step;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    y1 -= step;
-                    PLOT(x1, y1);
-                }
-            } else if (D < c) {
-                x++;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    y += step;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    PLOT(x1, y1);
-                }
-            } else {
-                x++;
-                y += step;
-                PLOT(x, y);
-                if (pixels_left > 1) {
-                    x++;
-                    PLOT(x, y);
-                }
-                if (pixels_left > 2) {
-                    x1--;
-                    if (D > c) {
-                        y1 -= step;
-                    }
-                    PLOT(x1, y1);
-                }
-            }
-        }
-    }
+    line.pixelmap = self;
+    line.bytes = pmTypeInfo[self->pm_type].bits / 8;
+    line.colour = colour;
+    PixelmapLineDraw(&as, &ae, PlotMemoryPixel, &line);
     return 0;
-#undef PLOT
 #else
     __asm {
             mov eax, dword ptr [esp + 0xc]

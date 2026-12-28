@@ -257,41 +257,28 @@ br_error C2_HOOK_CDECL _M_br_device_pixelmap_gen_rectangle2(br_device_pixelmap* 
     return e;
 }
 
+#ifndef CARPOCALYPSE2_MATCHING
+typedef struct {
+    br_device_pixelmap* pixelmap;
+    br_uint_32 colour;
+} tLine_pixels;
+
+static void PlotDevicePixel(void* context, int x, int y) {
+    tLine_pixels* line = context;
+    br_point p;
+
+    p.x = x;
+    p.y = y;
+    line->pixelmap->dispatch->_pixelSet(line->pixelmap, &p, line->colour);
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x0053c840
 br_error C2_NAKED C2_HOOK_CDECL _M_br_device_pixelmap_gen_line(br_device_pixelmap* self, br_point* s, br_point* e, br_uint_32 colour) {
 #ifndef CARPOCALYPSE2_MATCHING
-#if 0
-    int dx;
-    int dy;
-    int incr1;
-    int incr2;
-    int D;
-    int x;
-    int y;
-    int xend;
-    int c;
-    int pixels_left;
-    int x1;
-    int y1;
-    int sign_x;
-    int sign_y;
-    int step;
-    int reverse;
-    int i;
     br_point as;
     br_point ae;
-    br_point p;
-#else
-    int err;
-    int e2;
-    int sx;
-    int sy;
-    int dx;
-    int dy;
-    br_point as;
-    br_point ae;
-    br_point p;
-#endif
+    tLine_pixels line;
 
     if (PixelmapLineClip(&as, &ae, s, e, (br_pixelmap*)self) == BR_CLIP_REJECT) {
         return 0;
@@ -300,37 +287,9 @@ br_error C2_NAKED C2_HOOK_CDECL _M_br_device_pixelmap_gen_line(br_device_pixelma
     as.y -= self->pm_origin_y;
     ae.x -= self->pm_origin_x;
     ae.y -= self->pm_origin_y;
-
-    sx = as.x < ae.x ? 1 : -1;
-    dx = (ae.x - as.x) * sx;
-    sy = as.y < ae.y ? 1 : -1;
-    dy = (ae.y - as.y) * sy;
-    err = dx + dy;
-
-    p.x = as.x;
-    p.y = as.y;
-
-    for (;;) {
-        self->dispatch->_pixelSet(self, &p, colour);
-        if (p.x == ae.x && p.y == ae.y) {
-            break;
-        }
-        e2 = 2 * err;
-        if (e2 >= dy) {
-            if (p.x == ae.x) {
-                break;
-            }
-            err += dy;
-            p.x += sx;
-        }
-        if (e2 <=  dx) {
-            if (p.y == ae.y) {
-                break;
-            }
-            err += dx;
-            p.y += sy;
-        }
-    }
+    line.pixelmap = self;
+    line.colour = colour;
+    PixelmapLineDraw(&as, &ae, PlotDevicePixel, &line);
     return 0;
 #else
     __asm {
