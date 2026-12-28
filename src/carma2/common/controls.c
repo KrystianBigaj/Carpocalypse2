@@ -8576,12 +8576,12 @@ void C2_HOOK_FASTCALL ToggleShellModel(void) {
 void C2_NAKED C2_HOOK_FASTCALL FUN_0045c5d0(void) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    if (gAccent_poly_prims[2].v.i32 != -1) {
+    if (gCurrent_ffb_effect_index != -1) {
 #ifdef CARPOCALYPSE2_PLATFORM_WIN32
-        UnloadDinputFFBEffectAtIndex(gAccent_poly_prims[2].v.i32);
+        UnloadDinputFFBEffectAtIndex(gCurrent_ffb_effect_index);
 #endif
     }
-    gAccent_poly_prims[2].v.i32 = -1;
+    gCurrent_ffb_effect_index = -1;
 #else
     __asm {
             mov ecx, dword ptr [gCurrent_ffb_effect_index]
