@@ -128,7 +128,7 @@ static int FopWrite_PIXELS(br_datafile* df, br_pixelmap* pixelmap) {
     int block_count = (pixelmap->width * bytes) / size;
     char* pixels;
 
-    pixels = (char*)pixelmap->pixels + pixelmap->base_y * pixelmap->row_bytes + pixelmap->base_x * pixelmap->width;
+    pixels = (char*)pixelmap->pixels + pixelmap->base_y * pixelmap->row_bytes + pixelmap->base_x * bytes;
     if (pixelmap->mip_offset != 0) {
         int mipSize = 0;
         int currentMipSize;
@@ -137,7 +137,7 @@ static int FopWrite_PIXELS(br_datafile* df, br_pixelmap* pixelmap) {
             mipSize += currentMipSize * currentMipSize * bytes;
         }
         df->prims->chunk_write(df, CHUNKID_PIXELMAP_PIXELS, df->prims->block_size(df, pixels, mipSize / size, mipSize, 1, size));
-        df->prims->block_write(df, pixels, mipSize, mipSize, 1, size);
+        df->prims->block_write(df, pixels, mipSize / size, mipSize, 1, size);
     } else {
         df->prims->chunk_write(df, CHUNKID_PIXELMAP_PIXELS, df->prims->block_size(df, pixels, block_count, pixelmap->row_bytes, pixelmap->height, size));
         df->prims->block_write(df, pixels, block_count, pixelmap->row_bytes, pixelmap->height, size);
