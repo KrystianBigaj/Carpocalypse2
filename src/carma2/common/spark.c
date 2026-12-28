@@ -3265,7 +3265,7 @@ void C2_NAKED C2_HOOK_FASTCALL PipeInstantUnSmudge(tCar_spec* pCar_spec) {
     int group;
     tSmudged_vertex data[1000];
 
-    if (!gAction_replay_mode) {
+    if (gAction_replay_mode) {
         return;
     }
     actor = pCar_spec->car_actor;
@@ -3771,7 +3771,7 @@ void C2_NAKED C2_HOOK_FASTCALL GenerateContinuousSmoke(tCar_spec* pCar, int pWhe
     beta = -1000.0f;
     if (vcs.v[0] < 0.0f) {
         beta = (pCar->collision_info->bb2.max.v[0] - tv.v[0]) / vcs.v[0];
-    } else if (vcs.v[0] < 0.0f) {
+    } else if (vcs.v[0] > 0.0f) {
         beta = (pCar->collision_info->bb2.min.v[0] - tv.v[0]) / vcs.v[0];
     }
 
