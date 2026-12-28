@@ -11494,7 +11494,7 @@ void C2_NAKED C2_HOOK_FASTCALL FunkThoseTronics(void) {
                     the_funk->matrix_mod_data.rock_info.period,
                     the_funk->matrix_mod_data.texture_info.data,
                     the_funk->matrix_mod_data.rock_info.rock_angle,
-                    the_funk->matrix_mod_data.rock_info.rock_angle);
+                    -the_funk->matrix_mod_data.rock_info.rock_angle);
                 DRMatrix23PostRotate(mat_matrix, BrDegreeToAngle(NormaliseDegreeAngle(rot_amount)));
 
                 the_material->map_transform.m[2][0] += the_funk->matrix_mod_data.rock_info.x_centre;
@@ -11510,13 +11510,13 @@ void C2_NAKED C2_HOOK_FASTCALL FunkThoseTronics(void) {
                     the_funk->matrix_mod_data.throb_info.y_period,
                     the_funk->matrix_mod_data.texture_info.data,
                     the_funk->matrix_mod_data.throb_info.y_magnitude,
-                    the_funk->matrix_mod_data.throb_info.y_magnitude);
+                    -the_funk->matrix_mod_data.throb_info.y_magnitude);
                 MOVE_FUNK_PARAMETER(tmp_v2.v[0],
                     the_funk->matrix_mode,
                     the_funk->matrix_mod_data.throb_info.x_period,
                     the_funk->matrix_mod_data.texture_info.data,
                     the_funk->matrix_mod_data.throb_info.x_magnitude,
-                    the_funk->matrix_mod_data.throb_info.x_magnitude);
+                    -the_funk->matrix_mod_data.throb_info.x_magnitude);
                 BrMatrix23PostScale(mat_matrix, tmp_v2.v[0] + 1.f, tmp_v2.v[1] + 1.f);
 
                 the_material->map_transform.m[2][0] += the_funk->matrix_mod_data.throb_info.x_centre;
@@ -11528,14 +11528,14 @@ void C2_NAKED C2_HOOK_FASTCALL FunkThoseTronics(void) {
                     the_funk->matrix_mod_data.slither_info.x_period,
                     the_funk->matrix_mod_data.texture_info.data,
                     the_funk->matrix_mod_data.slither_info.x_magnitude,
-                    the_funk->matrix_mod_data.slither_info.x_magnitude);
+                    -the_funk->matrix_mod_data.slither_info.x_magnitude);
                 the_material->map_transform.m[2][0] = tmp_v2.v[0];
                 MOVE_FUNK_PARAMETER(tmp_v2.v[1],
                     the_funk->matrix_mode,
                     the_funk->matrix_mod_data.slither_info.y_period,
                     the_funk->matrix_mod_data.texture_info.data,
                     the_funk->matrix_mod_data.slither_info.y_magnitude,
-                    the_funk->matrix_mod_data.slither_info.y_magnitude);
+                    -the_funk->matrix_mod_data.slither_info.y_magnitude);
                 the_material->map_transform.m[2][1] = tmp_v2.v[1];
                 break;
             case eMatrix_mod_roll:
