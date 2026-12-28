@@ -25,6 +25,8 @@
 
 #include <brender/brender.h>
 
+int C2_HOOK_FASTCALL FUN_004b8350(tPhysics_object* pObject, tCollision_contact* pContacts);
+
 extern const br_scalar gFLOAT_005899a8;
 extern const double gDouble_005899b0;
 extern const double gDOUBLE_0058a770;

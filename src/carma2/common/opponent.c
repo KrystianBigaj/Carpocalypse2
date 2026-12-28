@@ -39,6 +39,7 @@
 
 #include <stdarg.h>
 #include "c2_math.h"
+#include "aiworld.h"
 
 
 extern const br_scalar gFLOAT_0058a61c;

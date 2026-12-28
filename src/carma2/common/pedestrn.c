@@ -27,6 +27,8 @@
 #include "smashing.h"
 #include "sound.h"
 
+void C2_HOOK_FASTCALL FUN_004c8bf0(int pId, tU8 pValue_1, char pValue_2, char pValue_3);
+
 // GLOBAL: CARMA2_HW 0x0058aa08
 const volatile double gPed_electrocution_velocity_scale = 0.7;
 // GLOBAL: CARMA2_HW 0x0058aa10

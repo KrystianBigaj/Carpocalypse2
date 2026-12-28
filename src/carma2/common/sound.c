@@ -36,6 +36,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "s3/internal/audio.h"
 extern tS3_outlet* gIndexed_outlets[7];
 // GLOBAL: CARMA2_HW 0x00595c28
 extern const char* gSound_periodicity_choices[3];

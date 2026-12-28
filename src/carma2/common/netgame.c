@@ -1,4 +1,6 @@
 #include "netgame.h"
+#include "crush1.h"
+#include "pratcam.h"
 
 extern tU8 gNon_car_spec_indices[100];
 

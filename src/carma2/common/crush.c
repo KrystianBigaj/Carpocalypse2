@@ -59,6 +59,12 @@ extern void __cdecl _ftol(void);
 #include <brender/brender.h>
 
 #include "carpocalypse2_macros.h"
+#include "mainloop.h"
+#include "pedestrn.h"
+
+int C2_HOOK_FASTCALL DRActorRecurseWithPredicate(br_actor* pActor, void* pPredicate, tCar_spec* pCar);
+void C2_HOOK_FASTCALL SetCrush(tCar_crush* pCrush, int pCount_vectors, br_vector3* pVectors, br_vector3* pVector1, br_vector3* pVector2, float pScalar, tU32 pValue);
+void C2_HOOK_FASTCALL PipeSingleSmashRemoveFaces(br_model* pModel, int pCount, const void* pFaces, br_material* pMaterial);
 
 void C2_HOOK_FASTCALL DeleteFarCrushes(tCar_spec* pCar);
 

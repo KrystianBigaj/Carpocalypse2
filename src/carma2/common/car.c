@@ -10,6 +10,8 @@
 #include "controls.h"
 #include "crush.h"
 
+void C2_HOOK_FASTCALL PushObject(tPhysics_object* pObject, br_vector3* pPos, br_vector3* pV, br_vector3* pUp);
+
 extern int gUnknown_006b9c60[100];
 
 #ifdef CARPOCALYPSE2_MATCHING

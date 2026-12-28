@@ -59,6 +59,8 @@
 #include "loading1.h"
 #include "input.h"
 
+void C2_HOOK_FASTCALL FUN_0045a0c0(void);
+
 #ifdef CARPOCALYPSE2_MATCHING
 #include "c2_hooks.h"
 

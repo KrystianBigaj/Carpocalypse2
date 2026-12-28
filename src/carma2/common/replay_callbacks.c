@@ -28,6 +28,10 @@
 #include "carpocalypse2_macros.h"
 #include "world.h"
 #include "c2_math.h"
+#include "skidmark.h"
+#include "drone.h"
+#include "powerup.h"
+#include "opponent.h"
 
 
 // Unmapped replay pipe worker helpers (orig PDB has no symbols for these;

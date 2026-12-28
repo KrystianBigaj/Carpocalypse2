@@ -45,6 +45,7 @@
 
 #include <float.h>
 #include "c2_math.h"
+#include "frontend.h"
 
 #define SHADOW_D_IGNORE_FLAG 10000.f
 #define SHADOW_MAX_RENDER_DISTANCE 36.0f

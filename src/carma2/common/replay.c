@@ -31,6 +31,8 @@
 
 #include "carpocalypse2_macros.h"
 #include "replay.h"
+#include "spark.h"
+#include "opponent.h"
 // GLOBAL: CARMA2_HW 0x00679278
 int gAction_replay_manual_camera_target_type;
 

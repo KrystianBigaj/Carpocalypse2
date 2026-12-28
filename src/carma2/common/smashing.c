@@ -39,6 +39,7 @@
 #include <math.h>
 
 #include <string.h>
+#include "errors.h"
 
 extern const br_scalar gFloat_0058aec0;
 extern int gCount_shrapnel_shower_calls;

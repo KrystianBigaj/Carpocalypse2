@@ -15,6 +15,10 @@
 #include "carpocalypse2_macros.h"
 
 #include "c2_string.h"
+#include "loading.h"
+#include "piping.h"
+
+void C2_HOOK_FASTCALL LoseAllSimilarPowerups(tPowerup* pThe_powerup);
 // GLOBAL: CARMA2_HW 0x006a0ad4
 const char* gPowerup_txt_path;
 

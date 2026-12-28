@@ -1,5 +1,7 @@
 #include "piping.h"
 
+int C2_HOOK_FASTCALL FUN_00564e5e(int pSample_id);
+
 extern const br_scalar gFLOAT_00589330;
 
 #include "compress.h"

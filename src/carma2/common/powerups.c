@@ -44,6 +44,7 @@
 #include <math.h>
 
 #include <stdlib.h>
+#include "pratcam.h"
 
 // GLOBAL: CARMA2_HW 0x0058abf0
 const double gDOUBLE_0058abf0 = 0.45;

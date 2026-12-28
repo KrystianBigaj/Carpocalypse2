@@ -6,6 +6,7 @@
 #include "flicplay.h"
 #include "utility.h"
 #include "world.h"
+#include "piping.h"
 // GLOBAL: CARMA2_HW 0x0068b840
 br_scalar gSight_distance_squared;
 

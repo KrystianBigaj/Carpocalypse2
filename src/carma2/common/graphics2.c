@@ -12,6 +12,7 @@
 #include "platform.h"
 #include "carpocalypse2_types.h"
 #include "carpocalypse2_macros.h"
+#include "frontend.h"
 extern void C2_HOOK_FASTCALL FadePaletteUp(void);
 extern void C2_HOOK_FASTCALL DeallocateTransientBitmap(int pIndex);
 extern void C2_HOOK_FASTCALL SetTintedPolySize(int pIndex, int pX, int pY, int pW, int pH);

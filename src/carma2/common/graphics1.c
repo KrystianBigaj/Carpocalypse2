@@ -16,6 +16,7 @@
 #include "carpocalypse2_macros.h"
 
 #include <limits.h>
+#include "graphics2.h"
 // GLOBAL: CARMA2_HW 0x00703e24
 int gWidth;
 

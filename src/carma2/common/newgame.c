@@ -21,6 +21,7 @@
 #include "globvars.h"
 
 #include "carpocalypse2_macros.h"
+#include "platform.h"
 // GLOBAL: CARMA2_HW 0x0059c7e8
 int gNet_grid_starts[10] = {
     1, 0, 0, 0, 1, 1, 1, 0, 0, 0,
