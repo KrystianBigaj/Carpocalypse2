@@ -427,23 +427,29 @@ void C2_HOOK_FASTCALL MungeTrackModel(br_model* pModel) {
                         int s2b = face_index_buffer[j][(m + 1) % 3];
 
                         if ((s1a == s2a && s1b == s2b) || (s1a == s2b && s1b == s2a)) {
-                            br_vector3 d21, o31b, o31a, c2;
+                            br_vector3 d21;
+                            double o31b[3], o31a[3], c2[3];
                             float d;
-                            int s1c, s2c;
+                            int k, s1c, s2c;
 
                             pModel->faces[j].flags |= 1 << m;
                             BrVector3Sub(&d21, &pModel->vertices[s2b - 1].p, &pModel->vertices[s2a - 1].p);
                             s1c = face_index_buffer[i][(l + 2) % 3];
                             s2c = face_index_buffer[j][(m + 2) % 3];
-                            BrVector3Sub(&o31b, &pModel->vertices[s2c - 1].p, &pModel->vertices[s2a - 1].p);
-                            BrVector3Sub(&o31a, &pModel->vertices[s1c - 1].p, &pModel->vertices[s2c - 1].p);
-                            BrVector3Cross(&c2, &o31b, &d21);
-                            d = BrVector3Dot(&o31a, &c2);
-                            if (d < .0001f && (((pModel->faces[i].material == NULL ||
+                            /* Single precision is too coarse for the threshold below when the faces are big */
+                            for (k = 0; k < 3; k++) {
+                                o31b[k] = (double)pModel->vertices[s2c - 1].p.v[k] - pModel->vertices[s2a - 1].p.v[k];
+                                o31a[k] = (double)pModel->vertices[s1c - 1].p.v[k] - pModel->vertices[s2c - 1].p.v[k];
+                            }
+                            c2[0] = o31b[1] * d21.v[2] - o31b[2] * d21.v[1];
+                            c2[1] = o31b[2] * d21.v[0] - o31b[0] * d21.v[2];
+                            c2[2] = (double)(float)o31b[0] * d21.v[1] - (double)(float)o31b[1] * d21.v[0];
+                            d = (float)(o31a[0] * c2[0] + o31a[1] * c2[1] + o31a[2] * c2[2]);
+                            if (d < .0001 && (((pModel->faces[i].material == NULL ||
                                                  !(pModel->faces[i].material->flags & BR_MATF_TWO_SIDED)) &&
                                                 (pModel->faces[j].material == NULL ||
                                                  !(pModel->faces[j].material->flags & BR_MATF_TWO_SIDED))) ||
-                                               d >= -.0001f)) {
+                                               d >= -.0001)) {
                                 pModel->faces[i].flags |= 1 << l;
                             }
                         }
