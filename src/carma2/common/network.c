@@ -9849,19 +9849,6 @@ tNet_message_chunk* C2_HOOK_FASTCALL NetGetToHostContents(tNet_message_type pTyp
 
 // FUNCTION: CARMA2_HW 0x0049fcf0
 void C2_HOOK_FASTCALL NetSendMessageStacks(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-    int i;
-
-    if (gNet_mode == eNet_mode_none) {
-        return;
-    }
-    for (i = 0; i < gNumber_of_net_players; i++) {
-        if (i != gThis_net_player_index && gNet_players[i].field_0xcc != NULL) {
-            NetReallySendMessageToPlayer(gCurrent_net_game, gNet_players[i].field_0xcc, gNet_players[i].ID);
-            gNet_players[i].field_0xcc = NULL;
-        }
-    }
-#else
     int i;
 
     gLast_flush_message = PDGetTotalTime();
@@ -9871,7 +9858,6 @@ void C2_HOOK_FASTCALL NetSendMessageStacks(void) {
             gNet_players[i].field_0xcc = NULL;
         }
     }
-#endif
 }
 
 // GLOBAL: CARMA2_HW 0x00690c60
