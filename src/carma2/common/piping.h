@@ -123,7 +123,7 @@ extern int C2_HOOK_FASTCALL SoundTimeout(tU32 pTime);
 
 extern tU32 C2_HOOK_FASTCALL ARGetStartTime(void);
 
-typedef void C2_HOOK_FASTCALL tARDoActionReplay_frame_callback(tU32 pFrame_period);
+typedef void C2_HOOK_FASTCALL tARDoActionReplay_frame_callback(int pFrame_period);
 
 void C2_HOOK_FASTCALL FUN_00403210(tARDoActionReplay_step_callback* pStep_callback, tARDoActionReplay_frame_callback* pFrame_start_callback, tARDoActionReplay_frame_callback* pFrame_end_callback);
 

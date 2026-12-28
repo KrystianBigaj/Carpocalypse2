@@ -8,11 +8,13 @@
 #include "globvars.h"
 #include "globvrkm.h"
 #include "globvrpb.h"
+#include "grafdata.h"
 #include "graphics.h"
 #include "input.h"
 #include "loading.h"
 #include "main.h"
 #include "mainloop.h"
+#include "movie.h"
 #include "netgame.h"
 #include "oil.h"
 #include "pedestrn.h"
@@ -20,7 +22,10 @@
 #include "platform.h"
 #include "powerups.h"
 #include "replay_callbacks.h"
+#include "sound.h"
 #include "utility.h"
+#include "video.h"
+#include "world.h"
 
 #include "c2_string.h"
 
@@ -89,7 +94,7 @@ int gReplay_timeline_y[2] = {184, 446};
 tReplay_headup_graphics gReplay_headup_graphics;
 
 // GLOBAL: CARMA2_HW 0x006a2378
-int gUnk_006a2378;
+float gReplay_rate_after_turn;
 
 // GLOBAL: CARMA2_HW 0x006a237c
 tU32 gUnk_006a237c;
@@ -256,8 +261,6 @@ extern char gFloat_0058adf0[];
 extern char gMatchData_0065fbf8[];
 extern char gMatchData_0065fc24[];
 extern char gMatchData_006a23b4[];
-extern char gMatchData_006a23cc[];
-extern char gMatchData_006a23d0[];
 extern char gMatchDouble_00589408[];
 extern char gMatchDouble_0058adc8[];
 extern char gMatchDouble_0058add0[];
@@ -891,7 +894,7 @@ void C2_HOOK_FASTCALL TurnOnActionReplay(void) {
     LoadInterfaceStuff(1);
     StartMouseCursor();
     gKey_down = 0x34;
-    gUnk_006a2378 = 0;
+    gReplay_rate_after_turn = 0.f;
     gUnk_006a23c8 = PDGetTotalTime();
     gUnk_006a2364 = GetTotalTime();
     if (gRace_finished == 0) {
@@ -1020,11 +1023,209 @@ void C2_HOOK_FASTCALL DoActionReplay(tU32 pFrame_period) {
     FUN_00403cc0(pFrame_period, DoZappyActionReplayHeadups, PreProcess, PostProcess);
 }
 
+// GLOBAL: CARMA2_HW 0x006a23cc
+int gReplay_mouse_was_down;
+
+// GLOBAL: CARMA2_HW 0x006a23d0
+tU32 gReplay_last_wind_time;
+
+// GLOBAL: CARMA2_HW 0x0065fbf8
+static const int gReplay_button_keys[9] = { 88, 85, 59, 106, 58, 87, 90, 76, 75 };
+
+// GLOBAL: CARMA2_HW 0x0065fc20
+static const int gReplay_button_rects[2][9][4] = {
+    {
+        { 268, 156, 278, 174 },
+        { 279, 150, 289, 160 },
+        { 279, 170, 289, 180 },
+        { 281, 160, 298, 170 },
+        { 290, 170, 300, 180 },
+        { 290, 150, 300, 160 },
+        { 301, 156, 311, 174 },
+        { 239, 168, 251, 180 },
+        { 254, 168, 266, 180 },
+    },
+    {
+        { 519, 395, 543, 419 },
+        { 542, 372, 566, 396 },
+        { 545, 418, 569, 442 },
+        { 555, 395, 579, 419 },
+        { 566, 418, 590, 442 },
+        { 569, 372, 593, 396 },
+        { 595, 395, 619, 419 },
+        { 447, 415, 471, 439 },
+        { 481, 417, 505, 441 },
+    },
+};
+
 // FUNCTION: CARMA2_HW 0x004e69b0
 void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU32* pAverage_frame_period) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tU32 time;
+    float old_replay_rate;
+    int old_key_down;
+    int first_press;
+    int x;
+    int y;
+    int i;
 
-    NOT_IMPLEMENTED();
+    EdgeTriggerModeOff();
+    time = PDGetTotalTime();
+    old_replay_rate = ARGetReplayRate();
+    old_key_down = gKey_down;
+    gKey_down = PDAnyKeyDown();
+    first_press = old_key_down == -1 || old_key_down == 4;
+    if (first_press && KeyIsDown(58)) {
+        DRS3StopAllOutletSoundsExceptCDA();
+        ToggleReplay((int*)pFrame_period, (int*)pAverage_frame_period);
+        return;
+    }
+
+    /* The buttons work like the keys */
+    if (gKey_down != -1) {
+        gMouse_in_use = 0;
+    } else if ((first_press || old_key_down == 85 || old_key_down == 87 || old_key_down == 76) && EitherMouseButtonDown()) {
+        GetMousePosition(&x, &y);
+        for (i = 0; i < CARPOCALYPSE2_ASIZE(gReplay_button_keys); i++) {
+            const int* rect = gReplay_button_rects[gReal_graf_data_index][i];
+
+            if (x >= rect[0] && y >= rect[1] && x < rect[2] && y < rect[3]) {
+                gKey_down = gReplay_button_keys[i];
+                break;
+            }
+        }
+        if (i == CARPOCALYPSE2_ASIZE(gReplay_button_keys) && !gReplay_mouse_was_down) {
+            PickActionReplayManualCameraTarget(x, y, 0.f);
+        }
+        gReplay_mouse_was_down = 1;
+    } else {
+        gReplay_mouse_was_down = 0;
+    }
+
+    if (gKey_down == 75 && first_press) {
+        MovieRecordButtonPressed();
+    } else if (gKey_down == 76) {
+        gReplay_show_controls = 1;
+        if (old_key_down != gKey_down) {
+            ChangeCameraType();
+            gUnk_006a23c8 = PDGetTotalTime();
+        }
+    } else {
+        gReplay_show_controls = 0;
+    }
+
+    if ((gKey_down == 86 || gKey_down == 106) && first_press) {
+        ARSetPause(!ARReplayPauseState());
+    } else if ((gKey_down == 81 || gKey_down == 50) && first_press) {
+        ARSetReplayDirection((float)-ARGetReplayDirection());
+        if (ARReplayPauseState()) {
+            ARSetPause(0);
+        }
+    }
+
+    if (gKey_down == 82 && first_press) {
+        /* One frame back */
+        ARSetReplayRate(-1.f);
+        ARSetReplayDirection(-1.f);
+        gSingle_frame_mode = 1;
+    } else if (gKey_down == 84 && first_press) {
+        /* One frame forward */
+        ARSetReplayRate(1.f);
+        ARSetReplayDirection(1.f);
+        gSingle_frame_mode = 1;
+    } else if (gKey_down == 85 || gKey_down == 68) {
+        /* Rewind, faster and faster */
+        if (ARGetReplayRate() > -1.2) {
+            ARSetReplayRate(-1.2f);
+        }
+        if (gReplay_last_wind_time != 0) {
+            ARSetReplayRate((float)(ARGetReplayRate() - (time - gReplay_last_wind_time) * .002));
+        }
+        if (ARGetReplayRate() < -8.f) {
+            ARSetReplayRate(-8.f);
+        }
+    } else if (gKey_down == 87 || gKey_down == 69) {
+        /* Fast forward */
+        if (ARGetReplayRate() < 1.2) {
+            ARSetReplayRate(1.2f);
+        }
+        if (gReplay_last_wind_time != 0) {
+            ARSetReplayRate((float)(ARGetReplayRate() + (time - gReplay_last_wind_time) * .002));
+        }
+        if (ARGetReplayRate() > 8.f) {
+            ARSetReplayRate(8.f);
+        }
+    } else if (gKey_down == 59) {
+        ARSetReplayRate(-1.f);
+        ARSetReplayDirection(-1.f);
+        ARSetPause(0);
+    } else if (gKey_down == 58) {
+        ARSetReplayRate(1.f);
+        ARSetReplayDirection(1.f);
+        ARSetPause(0);
+    } else {
+        ARSetReplayRate(ARReplayPauseState() ? 0.f : (float)ARGetReplayDirection());
+    }
+
+    if ((gKey_down == 88 || gKey_down == 66) && first_press) {
+        /* To the start */
+        gTime_of_last_zappy_headups = 0;
+        if (gNoTransients) {
+            gRecording_mouse_disabled = 1;
+        }
+        RenderAFrame(1);
+        RenderAFrame(1);
+        FUN_00403c70(DoZappyActionReplayHeadups, PreProcess, PostProcess);
+        if (gNoTransients) {
+            gRecording_mouse_disabled = 0;
+        }
+        ARSetReplayRate(1.f);
+        MungeCarGraphics(gFrame_period);
+        GrooveThoseDelics();
+        ARSetReplayRate(0.f);
+        ARSetReplayDirection(1.f);
+        ARSetPause(1);
+    } else if ((gKey_down == 90 || gKey_down == 67) && first_press) {
+        /* To the end */
+        gTime_of_last_zappy_headups = 0;
+        if (gNoTransients) {
+            gRecording_mouse_disabled = 1;
+        }
+        RenderAFrame(1);
+        RenderAFrame(1);
+        FUN_00403210(DoZappyActionReplayHeadups, PreProcess, PostProcess);
+        if (gNoTransients && GetNextReplayRecordState() == 0) {
+            gRecording_mouse_disabled = 0;
+        }
+        ARSetReplayRate(-1.f);
+        MungeCarGraphics(gFrame_period);
+        GrooveThoseDelics();
+        ARSetReplayRate(0.f);
+        ARSetReplayDirection(-1.f);
+        ARSetPause(1);
+    }
+
+    /* The replay stands still for one frame when its direction changes */
+    if (gReplay_rate_after_turn != 0.f) {
+        ARSetReplayRate(gReplay_rate_after_turn);
+        gReplay_rate_after_turn = 0.f;
+    }
+    if (ARGetReplayRate() * old_replay_rate < 0.f) {
+        gReplay_rate_after_turn = ARGetReplayRate();
+        ARSetReplayRate(0.f);
+    } else {
+        gReplay_rate_after_turn = 0.f;
+    }
+
+    if (old_replay_rate != 0.f) {
+        gFrame_period = (int)(ARGetReplayRate() / old_replay_rate * (int)gFrame_period);
+    }
+    gReplay_last_wind_time = fabsf(ARGetReplayRate()) < 1.2 ? 0 : time;
+    if (old_replay_rate <= 0.f && ARGetReplayRate() > 0.f) {
+        ARGoForwards();
+    } else if (old_replay_rate >= 0.f && ARGetReplayRate() < 0.f) {
+        ARGoBackwards();
+    }
 #else
     __asm {
             sub esp, 0x18
@@ -1143,19 +1344,19 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
     L004e6b0c:
             cmp esi, 9
             jne L004e6b24
-            cmp dword ptr [gMatchData_006a23cc], edi
+            cmp dword ptr [gReplay_mouse_was_down], edi
             jne L004e6b24
             push edi
             call PickActionReplayManualCameraTarget
             mov eax, dword ptr [gKey_down]
     L004e6b24:
-            mov dword ptr [gMatchData_006a23cc], ebp
+            mov dword ptr [gReplay_mouse_was_down], ebp
             jmp L004e6b39
     L004e6b2c:
             mov eax, dword ptr [gKey_down]
     L004e6b31:
             xor edi, edi
-            mov dword ptr [gMatchData_006a23cc], edi
+            mov dword ptr [gReplay_mouse_was_down], edi
     L004e6b39:
             cmp eax, 0x4b
             jne L004e6b54
@@ -1305,11 +1506,11 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             push 0x3f99999a
             call ARSetReplayRate
     L004e6ce5:
-            cmp dword ptr [gMatchData_006a23d0], edi
+            cmp dword ptr [gReplay_last_wind_time], edi
             je L004e6d1b
             call ARGetReplayRate
             mov eax, dword ptr [esp + 0x14]
-            mov edx, dword ptr [gMatchData_006a23d0]
+            mov edx, dword ptr [gReplay_last_wind_time]
             sub eax, edx
             mov dword ptr [esp + 0x24], edi
             mov dword ptr [esp + 0x20], eax
@@ -1338,11 +1539,11 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             push 0xbf99999a
             call ARSetReplayRate
     L004e6d50:
-            cmp dword ptr [gMatchData_006a23d0], edi
+            cmp dword ptr [gReplay_last_wind_time], edi
             je L004e6d86
             call ARGetReplayRate
             mov ecx, dword ptr [esp + 0x14]
-            mov edx, dword ptr [gMatchData_006a23d0]
+            mov edx, dword ptr [gReplay_last_wind_time]
             sub ecx, edx
             mov dword ptr [esp + 0x24], edi
             mov dword ptr [esp + 0x20], ecx
@@ -1447,7 +1648,7 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             mov ecx, ebp
             call ARSetPause
     L004e6eca:
-            fld dword ptr [gUnk_006a2378]
+            fld dword ptr [gReplay_rate_after_turn]
             _emit 0xd8
         _emit 0x1d
         _emit 0xc0
@@ -1457,10 +1658,10 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             fnstsw ax
             test ah, 0x40
             jne L004e6ef3
-            mov edx, dword ptr [gUnk_006a2378]
+            mov edx, dword ptr [gReplay_rate_after_turn]
             push edx
             call ARSetReplayRate
-            mov dword ptr [gUnk_006a2378], 0
+            mov dword ptr [gReplay_rate_after_turn], 0
     L004e6ef3:
             call ARGetReplayRate
             fmul dword ptr [esp + 0x10]
@@ -1474,12 +1675,12 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             test ah, 1
             je L004e6f1c
             call ARGetReplayRate
-            fstp dword ptr [gUnk_006a2378]
+            fstp dword ptr [gReplay_rate_after_turn]
             push edi
             call ARSetReplayRate
             jmp L004e6f26
     L004e6f1c:
-            mov dword ptr [gUnk_006a2378], 0
+            mov dword ptr [gReplay_rate_after_turn], 0
     L004e6f26:
             fld dword ptr [esp + 0x10]
             _emit 0xd8
@@ -1506,11 +1707,11 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             fnstsw ax
             test ah, 1
             je L004e6f77
-            mov dword ptr [gMatchData_006a23d0], edi
+            mov dword ptr [gReplay_last_wind_time], edi
             jmp L004e6f81
     L004e6f77:
             mov ecx, dword ptr [esp + 0x14]
-            mov dword ptr [gMatchData_006a23d0], ecx
+            mov dword ptr [gReplay_last_wind_time], ecx
     L004e6f81:
             fld dword ptr [esp + 0x10]
             _emit 0xd8
