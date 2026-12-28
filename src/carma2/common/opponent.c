@@ -4323,7 +4323,8 @@ void C2_NAKED C2_HOOK_FASTCALL RecordOpponentTwattageOccurrence(tCar_spec* pTwat
 
     if ((pTwatter != NULL && pTwatter->driver == eDriver_oppo) || (pTwattee != NULL && pTwattee->driver == eDriver_oppo)) {
         damage = pTwattee->damage_magnitude_accumulator;
-        bangness = (int)((100.0 < sqrt(damage * 300000.0)) ? 100.0 : sqrt(damage * 300000.0));
+        /* The damage may be slightly below zero: this counts as a big bang */
+        bangness = (int)(sqrt(damage * 300000.0) <= 100.0 ? sqrt(damage * 300000.0) : 100.0);
         grudginess_caused_by_damage = bangness / 10;
         grudginess_caused_by_damage += 50 * ((pTwattee->car_ID & 0xff00) == 0x300);
         DoNotDprintf_opponent("Frame %0.6d: %s hit %s, damage %f, bangness %d, gBig_bang %d, grudginess %d",
