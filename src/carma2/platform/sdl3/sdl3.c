@@ -662,27 +662,45 @@ void C2_HOOK_FASTCALL PDForEveryFile(const char *pThe_path, tPDForEveryFile_cbfn
 }
 
 void C2_HOOK_FASTCALL PDGetCurrentDate(char *pTimeStr) {
+#ifdef SDL_PLATFORM_WINDOWS
+    SYSTEMTIME time;
+    char buffer[256];
+
+    GetLocalTime(&time);
+    GetDateFormatA(LOCALE_SYSTEM_DEFAULT, LOCALE_NOUSEROVERRIDE, &time, NULL, buffer, sizeof(buffer));
+    SDL_strlcpy(pTimeStr, buffer, 30);
+#else
     SDL_Time time_now = 0;
     SDL_DateTime date_time;
 
     SDL_GetCurrentTime(&time_now);
     SDL_TimeToDateTime(time_now, &date_time, true);
 
-    /* FIXME: use DL_GetDateTimeLocalePreferences to get the format preference? */
+    /* FIXME: use SDL_GetDateTimeLocalePreferences to get the format preference? */
 
-    SDL_snprintf(pTimeStr, 30, "%d-%d-%d", date_time.day, date_time.month, date_time.year);
+    SDL_snprintf(pTimeStr, 30, "%02d-%02d-%04d", date_time.day, date_time.month, date_time.year);
+#endif
 }
 
 void PDGetCurrentTime(char *pTimeStr) {
+#ifdef SDL_PLATFORM_WINDOWS
+    SYSTEMTIME time;
+    char buffer[256];
+
+    GetLocalTime(&time);
+    GetTimeFormatA(LOCALE_SYSTEM_DEFAULT, LOCALE_NOUSEROVERRIDE, &time, NULL, buffer, sizeof(buffer));
+    SDL_strlcpy(pTimeStr, buffer, 30);
+#else
     SDL_Time time_now = 0;
     SDL_DateTime date_time;
 
     SDL_GetCurrentTime(&time_now);
     SDL_TimeToDateTime(time_now, &date_time, true);
 
-    /* FIXME: use DL_GetDateTimeLocalePreferences to get the format preference? */
+    /* FIXME: use SDL_GetDateTimeLocalePreferences to get the format preference? */
 
-    SDL_snprintf(pTimeStr, 30, "%d:%d", date_time.hour, date_time.minute);
+    SDL_snprintf(pTimeStr, 30, "%02d:%02d:%02d", date_time.hour, date_time.minute, date_time.second);
+#endif
 }
 
 int C2_HOOK_FASTCALL PDGetMouseClickPosition(int *pX_coord, int *pY_coord) {
@@ -929,8 +947,16 @@ void PDDisposeActionReplayBuffer(void) {
 }
 
 int PDmemicmp(const char* str1, const char* str2, size_t count) {
+    size_t i;
 
-    return memcmp(str1, str2, count);
+    for (i = 0; i < count; i++) {
+        int difference = SDL_tolower((unsigned char)str1[i]) - SDL_tolower((unsigned char)str2[i]);
+
+        if (difference != 0) {
+            return difference;
+        }
+    }
+    return 0;
 }
 
 /* ==== Minimal presentation for Linux boot ==== */
