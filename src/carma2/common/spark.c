@@ -2166,7 +2166,7 @@ int C2_HOOK_CDECL FUN_004fec30(br_actor* pActor, void* pCallback) {
     if (pActor->user == NULL) {
         return 0;
     }
-    if (((tUser_crush_data*)pActor->user)->groove == NULL) {
+    if (((tUser_crush_data*)pActor->user)->groove != NULL) {
         return 0;
     }
     ((int (C2_HOOK_FASTCALL*)(br_model*))pCallback)(pActor->model);
