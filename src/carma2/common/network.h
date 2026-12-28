@@ -97,7 +97,7 @@ extern int C2_HOOK_FASTCALL NetGetContentsSize(tU8 pType, int pOption);
 
 // NetGetMessageSize
 
-extern tNet_message* C2_HOOK_FASTCALL NetBuildMessage(undefined pArg1, undefined4 pArg2);
+extern tNet_message* C2_HOOK_FASTCALL NetBuildMessage(tU8 pType, int pOption);
 
 // NetBuildGuaranteedMessage
 
@@ -374,7 +374,7 @@ extern void C2_HOOK_FASTCALL NetBroadcastContents(tNet_message_chunk* pMessage);
 
 extern int C2_HOOK_FASTCALL NetGuaranteedSendMessageToEverybody(tNet_game_details* pNet_game, tNet_message* pMessage, undefined4 pArg3);
 
-extern int C2_HOOK_FASTCALL NetGuaranteedSendMessageToPlayer(tNet_game_details* pNet_game, tNet_message* pMessage, undefined4 pPlayer, undefined4 pArg4);
+extern int C2_HOOK_FASTCALL NetGuaranteedSendMessageToPlayer(tNet_game_details* pDetails, tNet_message* pMessage, tPlayer_ID pPlayer, void* pNotifyFail);
 
 void C2_HOOK_FASTCALL NetworkNoOp(void);
 

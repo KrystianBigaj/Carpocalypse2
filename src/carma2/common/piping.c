@@ -6768,7 +6768,7 @@ found_crush_bit:
         }
         gNet_crush_full_detach_bit_list[list_count].car = car;
         gNet_crush_full_detach_bit_list[list_count].object = object;
-        *(tU32*)gNet_crush_full_detach_bit_list[list_count].field_0x8 = *(tU32*)(pParam + 0xc);
+        gNet_crush_full_detach_bit_list[list_count].field_0x8 = *(tU32*)(pParam + 0xc);
         gCount_net_crush_full_detach_bit_list++;
     }
 #else

@@ -832,7 +832,7 @@ int C2_HOOK_FASTCALL GetMessageTypeFromMessage(char* pMessage_str) {
         if (isdigit(real_msg[gMsg_header_strlen])) {
             msg_type_int = real_msg[gMsg_header_strlen] - '0';
         }
-        if (msg_type_int != 0 && msg_type_int < 2) {
+        if (msg_type_int != 0 && msg_type_int < 3) {
             return msg_type_int;
         }
     }
@@ -880,7 +880,7 @@ static __inline int C2_HOOK_FASTCALL ReceiveHostResponses(void) {
             gJoinable_games[i].last_response = PDGetTotalTime();
         } else {
             dr_dprintf("Adding joinable game to slot #%d", gNumber_of_hosts);
-            memcpy(gJoinable_games[gNumber_of_hosts].addr, gPtr_listen_address, sizeof(struct sockaddr));
+            memcpy(gJoinable_games[gNumber_of_hosts].addr, gPtr_listen_address, sizeof(SOCKADDR_IPX));
             gJoinable_games[gNumber_of_hosts].last_response = PDGetTotalTime();
             gNumber_of_hosts++;
             dr_dprintf("Number of games found so far: %d", gNumber_of_hosts);
@@ -1468,10 +1468,18 @@ tU32 C2_HOOK_FASTCALL PDNetExtractGameID(tNet_game_details* pDetails) {
            | ((tU8*)pDetails->pd_net_info.addr)[11];
 }
 
+// FUNCTION: CARMA2_HW 0x0051a130
 tPlayer_ID C2_HOOK_FASTCALL PDNetExtractPlayerID(tNet_game_details* pDetails) {
-
-    (void)pDetails;
-    return gLocal_net_ID;
+    dr_dprintf("PDNetExtractPlayerID()");
+    dr_dprintf("...returning %8.8x",
+        ((((tU8*)gPtr_local_address)[8] << 8
+          | ((tU8*)gPtr_local_address)[9]) << 8
+         | ((tU8*)gPtr_local_address)[10]) << 8
+        | ((tU8*)gPtr_local_address)[11]);
+    return ((((tU8*)gPtr_local_address)[8] << 8
+             | ((tU8*)gPtr_local_address)[9]) << 8
+            | ((tU8*)gPtr_local_address)[10]) << 8
+           | ((tU8*)gPtr_local_address)[11];
 }
 
 // FUNCTION: CARMA2_HW 0x0051a380

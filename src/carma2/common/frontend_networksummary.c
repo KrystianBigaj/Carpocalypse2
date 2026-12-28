@@ -63,7 +63,7 @@ extern char gMatchString_00655b3c[];
 static int C2_NAKED C2_HOOK_CDECL SortScores(const void* pArg1, const void* pArg2) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    return gNet_players[*(int*)pArg1].score - gNet_players[*(int*)pArg2].score;
+    return gNet_players[*(int*)pArg2].score - gNet_players[*(int*)pArg1].score;
 #else
     __asm {
             mov eax, dword ptr [esp + 4]
@@ -107,6 +107,7 @@ static void C2_HOOK_FASTCALL SortGameScores(void) {
 }
 
 void C2_HOOK_FASTCALL NetworkSummarySetup(tFrontend_spec* pFrontend) {
+    tNet_game_player_info* player;
     int i;
 
     strcpy(pFrontend->items[60].text, GetMiscString(eMiscString_player));
@@ -121,23 +122,24 @@ void C2_HOOK_FASTCALL NetworkSummarySetup(tFrontend_spec* pFrontend) {
     SortGameScores();
     for (i = 0; i < gNumber_of_net_players; i++) {
 
+        player = &gNet_players[gPlayer_lookup_netsummary[i]];
         pFrontend->items[ 0 + i].visible = 1;
         pFrontend->items[12 + i].visible = 1;
         pFrontend->items[24 + i].visible = 1;
         pFrontend->items[36 + i].visible = 1;
         pFrontend->items[48 + i].visible = 1;
         pFrontend->items[65 + i].visible = 1;
-        strcpy(pFrontend->items[0 + i].text, gNet_players[i].player_name);
-        if (gNet_players[i].host) {
+        strcpy(pFrontend->items[0 + i].text, player->player_name);
+        if (player->host) {
             strcat(pFrontend->items[0 + i].text, " (");
             strcat(pFrontend->items[0 + i].text, GetMiscString(eMiscString_host));
             strcat(pFrontend->items[0 + i].text, ")");
         }
-        sprintf(pFrontend->items[12 + i].text, "%d", gNet_players[i].field_0x7c);
-        sprintf(pFrontend->items[24 + i].text, "%d", gNet_players[i].field_0x88);
-        sprintf(pFrontend->items[36 + i].text, "%d", gNet_players[i].score);
+        sprintf(pFrontend->items[12 + i].text, "%d", player->field_0x7c);
+        sprintf(pFrontend->items[24 + i].text, "%d", player->field_0x88);
+        sprintf(pFrontend->items[36 + i].text, "%d", player->score);
         sprintf(pFrontend->items[48 + i].text, "%d%%",
-                   (int)((float)gNet_players[i].score / (float)(gNet_players[i].field_0x7c) / gScore_winner * 100.f));
+                   (int)((float)player->score / (float)(player->field_0x7c) / gScore_winner * 100.f));
     }
     for (i = gNumber_of_net_players; i < kMax_netplayers; i++) {
         pFrontend->items[ 0 + i].visible = 0;
@@ -156,14 +158,14 @@ void C2_HOOK_FASTCALL NetworkSummarySetup(tFrontend_spec* pFrontend) {
 
     if (gCurrent_net_game->options.open_game) {
         sprintf(pFrontend->items[78].text, "%s: %s (%s)",
-            GetMiscString(eMiscString_open),
+            GetMiscString(eMiscString_game_type),
             GetMiscString(eMiscString_network_type_start + gCurrent_net_game->type),
-            GetMiscString(eMiscString_game_type));
+            GetMiscString(eMiscString_open));
     } else {
         sprintf(pFrontend->items[78].text, "%s: %s (%s)",
-            GetMiscString(eMiscString_closed),
+            GetMiscString(eMiscString_game_type),
             GetMiscString(eMiscString_network_type_start + gCurrent_net_game->type),
-            GetMiscString(eMiscString_game_type));
+            GetMiscString(eMiscString_closed));
     }
 }
 

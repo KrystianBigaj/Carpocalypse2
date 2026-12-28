@@ -5482,11 +5482,11 @@ typedef enum {
 } tNet_game_type;
 
 typedef struct {
-    char addr[16]; /* struct sockaddr addr; */
+    char addr[14]; /* SOCKADDR_IPX */
 } tPD_net_player_info;
 
 typedef struct {
-    char addr[16]; /* struct sockaddr addr; */
+    char addr[14]; /* SOCKADDR_IPX */
     tU32 last_response;
 } tPD_net_game_info;
 
@@ -5502,8 +5502,7 @@ typedef struct {
 
 typedef struct tNet_game_details {
     tPD_net_player_info pd_net_info;
-    undefined4 field_0x10;
-    char field_0x14[28];
+    char host_name[32];
     tPlayer_ID host_ID;
     int num_players;
     int start_race;
@@ -5520,8 +5519,8 @@ typedef struct {
 
 typedef struct {
     tPD_net_player_info pd_net_info;
-    tU32 last_heard_from_him;
     tU32 this_players_time_stamp;
+    tU32 last_heard_from_him;
     tU32 reposition_time;
     int last_waste_message;
     int host;
@@ -5931,6 +5930,110 @@ typedef struct {
     int scores[12];
 } tNet_message_chunk_scores;
 
+typedef struct {
+    tNet_message_chunk_header header;
+    tNet_game_details details;
+} tNet_message_chunk_details;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tNet_game_player_info player_info;
+} tNet_message_chunk_join;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    int number_of_players; /* 0: cannot join, -1: the car is taken */
+    int this_index;
+    tU32 batch_number;
+    tNet_game_player_info player;
+} tNet_message_chunk_player_list;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tU16 number;
+} tNet_message_chunk_guarantee;
+
+typedef struct {
+    int car_index;
+    char owner_name[16];
+} tNet_car_details;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    int count;
+    tNet_car_details details[12];
+} tNet_message_chunk_car_details;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tRace_over_reason reason;
+} tNet_message_chunk_race_over;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tU16 status;
+} tNet_message_chunk_status;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    char text[128];
+} tNet_message_chunk_headup;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    int race_started;
+    int race_index;
+    int pending_race;
+} tNet_message_chunk_host_reply;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tU32 race_start_time;
+} tNet_message_chunk_time_sync;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tPlayer_ID player;
+} tNet_message_chunk_confirm;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tPlayer_ID victim;
+    tPlayer_ID culprit; /* -1: not known yet, -2: nobody */
+} tNet_message_chunk_wasted;
+
+typedef struct {
+    int field_0x7c;
+    int field_0x88;
+    int score;
+} tNet_game_score;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tNet_game_score scores[12];
+} tNet_message_chunk_game_scores;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tU32 id_sum;
+    tU8 number_of_players;
+    tU8 status[12];
+} tNet_message_chunk_group_status;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    tU16 non_car_index;
+    tU32 car_id;
+} tNet_message_chunk_activate_non_car;
+
+typedef struct {
+    tNet_message_chunk_header header;
+    int field_0x4;
+    int inactive;
+    tU8 player_index;
+    tCompressed_matrix3 matrix;
+} tNet_message_chunk_reposition_car;
+
 
 
 
@@ -6048,6 +6151,22 @@ typedef union {
     tNet_message_chunk_mine_explode mine_explode; /* type = 0x31 */
     tNet_message_chunk_detach_bit detach_bit; /* type = 0x33 */
     tNet_message_chunk_powerup powerup; /* type = 0x16 */
+    tNet_message_chunk_details details; /* type = 0x1 */
+    tNet_message_chunk_join join; /* type = 0x2 */
+    tNet_message_chunk_player_list player_list; /* type = 0x3 */
+    tNet_message_chunk_guarantee guarantee; /* type = 0x4 (reply), 0x5 */
+    tNet_message_chunk_car_details car_details; /* type = 0x7 */
+    tNet_message_chunk_race_over race_over; /* type = 0xa */
+    tNet_message_chunk_status status; /* type = 0xb */
+    tNet_message_chunk_headup headup; /* type = 0xd */
+    tNet_message_chunk_host_reply host_reply; /* type = 0xf */
+    tNet_message_chunk_time_sync time_sync; /* type = 0x12 */
+    tNet_message_chunk_confirm confirm; /* type = 0x13 */
+    tNet_message_chunk_wasted wasted; /* type = 0x19 */
+    tNet_message_chunk_game_scores game_scores; /* type = 0x1e */
+    tNet_message_chunk_group_status group_status; /* type = 0x2e */
+    tNet_message_chunk_activate_non_car activate_non_car; /* type = 0x30 */
+    tNet_message_chunk_reposition_car reposition_car; /* type = 0x32 */
 } tNet_message_chunk;
 
 typedef struct {

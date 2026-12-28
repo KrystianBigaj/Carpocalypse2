@@ -9774,88 +9774,63 @@ void C2_NAKED C2_HOOK_FASTCALL SetFlapCheckVertices(tCar_crush_flap_data* pFlap_
 // FUNCTION: CARMA2_HW 0x0043d340
 void C2_NAKED C2_HOOK_FASTCALL ReceivedDetachedNonCarData(tU8* pMessage) {
 #ifndef CARPOCALYPSE2_MATCHING
-    register tU8* message;
-    register tCar_spec* car;
-    tCar_spec* volatile saved_car;
-    register tCar_crush_spec* crush;
-    register tPhysics_object* object;
-    register br_actor* actor;
+    tCar_spec* car;
+    tCar_crush_spec* crush;
+    tPhysics_object* object;
+    br_actor* actor;
     tFind_crush_actor_arg find_arg;
     br_bounds3 bounds;
     tCar_crush_detach_data* detach_data;
     tUser_crush_data* user_crush_data;
-    tNon_car_spec* crush_info;
-    register tPhysics_object* collision_info;
+    tNon_car_spec* non_car;
     int i;
-    int count;
     int changed;
-    int hierarchy_size;
-    tCar_bit_spec* bit;
 
-    message = pMessage;
-    car = NetCarFromPlayerID(*(tPlayer_ID*)(message + 4));
-    saved_car = car;
+    car = NetCarFromPlayerID(*(tPlayer_ID*)(pMessage + 4));
     if (car == NULL) {
         return;
     }
 
     crush = car->car_crush_spec;
-    object = NULL;
+    actor = NULL;
     if (crush != NULL) {
-        count = crush->field_0x2b0;
-        i = 0;
-        bit = &crush->field_0x2b4[0];
-        if (count > 0) {
-            do {
-                if (bit->field_0x8->uid == message[8]) {
-                    object = *(tPhysics_object**)&bit->field_0x0;
-                    goto selected_bit;
-                }
-                i++;
-                bit++;
-            } while (i < count);
+        /* It may have come off already */
+        for (i = 0; i < crush->field_0x2b0; i++) {
+            if (crush->field_0x2b4[i].field_0x8->uid == pMessage[8]) {
+                actor = crush->field_0x2b4[i].field_0x0;
+                break;
+            }
         }
-    }
-selected_bit:
-    if (object == NULL && crush != NULL) {
-        count = crush->field_0x270;
-        i = 0;
-        bit = &crush->field_0x274[0];
-        if (count > 0) {
-            do {
-                if (bit->field_0x8->uid == message[8]) {
-                    object = *(tPhysics_object**)&bit->field_0x0;
+        if (actor == NULL) {
+            for (i = 0; i < crush->field_0x270; i++) {
+                object = crush->field_0x274[i].field_0x8;
+                if (object->uid == pMessage[8]) {
+                    FullyDetachBit(car, object);
+                    MungeDetachLists(car->car_crush_spec);
+                    actor = object->actor;
                     break;
                 }
-                i++;
-                bit++;
-            } while (i < count);
+            }
         }
     }
-
-    if (object != NULL) {
-        FullyDetachBit(saved_car, object);
-        MungeDetachLists(saved_car->car_crush_spec);
-        actor = object->actor;
-    } else {
-        find_arg.id = message[8];
+    if (actor == NULL) {
+        find_arg.id = pMessage[8];
         find_arg.actor = NULL;
-        if (!DRActorEnumRecurse(saved_car->car_model_actor, FindActorByCrushEntryID, &find_arg)) {
+        if (!DRActorEnumRecurse(car->car_model_actor, FindActorByCrushEntryID, &find_arg) || find_arg.actor == NULL) {
             return;
         }
         actor = find_arg.actor;
-        ExpandVector3(&bounds.min, (tCompressed_vector3*)(message + 0xa), -10.f, 10.f);
-        ExpandVector3(&bounds.max, (tCompressed_vector3*)(message + 0x10), -10.f, 10.f);
-        if (DetachBit(saved_car, actor, &bounds) == NULL) {
+        ExpandVector3(&bounds.min, (tCompressed_vector3*)(pMessage + 0xa), -10.f, 10.f);
+        ExpandVector3(&bounds.max, (tCompressed_vector3*)(pMessage + 0x10), -10.f, 10.f);
+        if (DetachBit(car, actor, &bounds) == NULL) {
             return;
         }
     }
 
-    crush_info = actor->type_data;
-    if (crush_info == NULL) {
+    non_car = actor->type_data;
+    if (non_car == NULL) {
         return;
     }
-    collision_info = crush_info->collision_info;
     user_crush_data = actor->user;
     if (user_crush_data == NULL || user_crush_data->crush_data == NULL) {
         return;
@@ -9865,32 +9840,32 @@ selected_bit:
         return;
     }
 
+    object = non_car->collision_info;
     changed = 0;
     for (i = 0; i < 3; i++) {
-        if (((tU16*)(message + 0xa))[i] != detach_data->field_0x7c.v[i]) {
-            collision_info->shape->common.bb.min.v[i] = DRU16ToScalar(((tU16*)(message + 0xa))[i], -10.f, 10.f);
+        if (((tU16*)(pMessage + 0xa))[i] != detach_data->field_0x7c.v[i]) {
+            object->shape->common.bb.min.v[i] = DRU16ToScalar(((tU16*)(pMessage + 0xa))[i], -10.f, 10.f);
             changed = 1;
         }
-        if (((tU16*)(message + 0x10))[i] != detach_data->field_0x82.v[i]) {
-            collision_info->shape->common.bb.max.v[i] = DRU16ToScalar(((tU16*)(message + 0x10))[i], -10.f, 10.f);
+        if (((tU16*)(pMessage + 0x10))[i] != detach_data->field_0x82.v[i]) {
+            object->shape->common.bb.max.v[i] = DRU16ToScalar(((tU16*)(pMessage + 0x10))[i], -10.f, 10.f);
             changed = 1;
         }
     }
     if (changed) {
-        UpdateCollisionObject(collision_info);
+        UpdateCollisionObject(object);
     }
 
-    if ((message[0x20] & 2) == 0 && *(int*)(message + 0x18) != -1) {
-        hierarchy_size = GetNetworkDataSize(message + 0x22);
-        memcpy((tU8*)crush_info->collision_info + 0x294, message + 0x22, hierarchy_size);
-        crush_info->collision_info->message_time = *(tU32*)(message + 0x18);
-        crush_info->collision_info->field_0x261 = 0x27;
-        crush_info->collision_info->disable_move_rotate = 0;
-        return;
+    object = non_car->collision_info;
+    if ((pMessage[0x20] & 2) == 0 && *(int*)(pMessage + 0x18) != -1) {
+        memcpy(&object->field_0x294, pMessage + 0x22, GetNetworkDataSize(pMessage + 0x22));
+        object->message_time = *(tU32*)(pMessage + 0x18);
+        object->field_0x261 = 0x27;
+        object->disable_move_rotate = 0;
+    } else {
+        SelectCrushNetwork((undefined4*)(pMessage + 0x22), object, 2);
+        object->disable_move_rotate = 1;
     }
-
-    SelectCrushNetwork((undefined4*)(message + 0x22), crush_info->collision_info, 2);
-    crush_info->collision_info->disable_move_rotate = 1;
 #else
     __asm {
             sub esp, 0x28
@@ -28018,7 +27993,7 @@ void C2_NAKED C2_HOOK_FASTCALL ExpandCrush(tCar_crush* pDest, const tCompressed_
         BrVector3Accumulate(&pDest->field_0x34, &pDest->vectors[i]);
     }
     BrVector3InvScale(&pDest->field_0x34, &pDest->field_0x34, (float)pDest->count);
-    pDest->field_0x40 = DRU16ToScalar(pSrc->field_0x1a, -1.f, 1.f);
+    pDest->field_0x40 = DRU16ToScalar(pSrc->field_0x1a, 0.f, 10.f);
     ExpandVector3(&pDest->field_0x44, &pSrc->field_0x1c, -1.f, 1.f);
     pDest->field_0x50 = pSrc->field_0x24;
 #else

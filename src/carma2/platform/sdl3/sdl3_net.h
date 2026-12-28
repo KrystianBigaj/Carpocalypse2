@@ -19,12 +19,6 @@ extern tU32 PDNetExtractGameID(tNet_game_details* pDetails);
 
 extern tPlayer_ID PDNetExtractPlayerID(tNet_game_details* pDetails);
 
-extern void MakeMessageToSend(int pMessage_type);
-
-extern int ReceiveHostResponses(void);
-
-extern int BroadcastMessage(void);
-
 extern int PDNetGetNextJoinGame(tNet_game_details *pGame, int pIndex);
 
 extern int PDNetGetHeaderSize(void);

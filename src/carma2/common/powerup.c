@@ -283,10 +283,10 @@ int C2_NAKED C2_HOOK_FASTCALL GotPowerupX(tCar_spec* pCar, int pIndex, int pArg3
     }
     if (gNet_mode != eNet_mode_none && pArg3 && original_index == pIndex && !ps_power && the_powerup->got_proc != RepulseOpponents) {
         message = NetBuildGuaranteedMessage(0x16, 0);
-        message->guaranteed.contents.powerup.field_0x10 = 0;
-        message->guaranteed.contents.powerup.player_id = gLocal_net_ID;
-        message->guaranteed.contents.powerup.powerup_index = pIndex;
-        message->guaranteed.contents.powerup.time_remaining = the_powerup->type == ePowerup_timed ? the_powerup->duration : 0;
+        message->contents.powerup.field_0x10 = 0;
+        message->contents.powerup.player_id = gLocal_net_ID;
+        message->contents.powerup.powerup_index = pIndex;
+        message->contents.powerup.time_remaining = the_powerup->type == ePowerup_timed ? the_powerup->duration : 0;
         NetGuaranteedSendMessageToAllPlayers(gCurrent_net_game, message, NULL);
     }
     if (the_powerup->type != ePowerup_instantaneous && the_powerup->icon != NULL && the_powerup->initial_value == 0) {

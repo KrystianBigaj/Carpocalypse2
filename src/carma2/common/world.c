@@ -449,7 +449,7 @@ extern void C2_HOOK_FASTCALL DisposeSmashableEnvironment(void);
 extern void C2_HOOK_FASTCALL DisposeTexturingMaterials(void);
 extern int C2_HOOK_FASTCALL EndFlic(tFlic_descriptor_ptr pFlic_info);
 extern void C2_HOOK_FASTCALL FreeSmokeShadeTables(void);
-extern tNet_message* C2_HOOK_FASTCALL NetBuildMessage(undefined pArg1, undefined4 pArg2);
+extern tNet_message* C2_HOOK_FASTCALL NetBuildMessage(tU8 pType, int pOption);
 extern int C2_HOOK_FASTCALL NetSendMessageToPlayer(tNet_game_details* pNet_game, tNet_message* pMessage, tPlayer_ID pPlayer_id);
 extern void C2_HOOK_FASTCALL PossibleService(void);
 extern int gCount_queued_smashes;

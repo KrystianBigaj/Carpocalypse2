@@ -48,10 +48,6 @@ int C2_HOOK_FASTCALL NetRaceDn(tFrontend_spec* pFrontend);
 
 int C2_HOOK_FASTCALL NetCancel(tFrontend_spec* pFrontend);
 
-int C2_HOOK_FASTCALL DoMultiplayerStartStuff(tNet_mode pNet_mode);
-
-int C2_HOOK_FASTCALL NetworkJoinGoAhead(tFrontend_spec* pFrontend);
-
 int C2_HOOK_FASTCALL StartNetworkGame(tFrontend_spec* pFrontend);
 
 int C2_HOOK_FASTCALL NetworkStartHost(tFrontend_spec* pFrontend);

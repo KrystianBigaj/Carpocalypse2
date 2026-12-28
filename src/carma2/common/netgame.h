@@ -61,6 +61,7 @@ extern void C2_HOOK_FASTCALL ReceivedNonCar(tNet_message_chunk_non_car* pContent
 
 // ReinitialiseCar
 void C2_HOOK_FASTCALL ReinitialiseCar(tCar_spec* pCar);
+void C2_HOOK_FASTCALL CompressCarDataChunk(tU8* pChunk, int pPlayer_index);
 void C2_HOOK_FASTCALL FUN_004984c0(tNet_message_chunk_car_reposition* pContents);
 void C2_HOOK_FASTCALL FUN_00498ab0(void* pArg1, tU8* pSrc);
 

@@ -7,6 +7,10 @@
 #include "globvrpb.h"
 #include "physics.h"
 #include "smashing.h"
+#include "car.h"
+#include "crush.h"
+#include "finteray.h"
+#include "opponent.h"
 #include "carpocalypse2_types.h"
 #include "carpocalypse2_macros.h"
 // GLOBAL: CARMA2_HW 0x006a55c8
@@ -764,8 +768,47 @@ queue_net_smash_found:
 // FUNCTION: CARMA2_HW 0x004f6130
 void C2_NAKED C2_HOOK_FASTCALL DoNetSmash(tQueued_net_smash* pSmash) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tFace_ref faces[20];
+    tFace_ref* face;
+    br_matrix34 mat;
+    tBounds bounds;
+    tCar_spec* car;
+    tPhysics_object* object;
+    int count;
+    int i;
 
-    NOT_IMPLEMENTED();
+    if (pSmash->vehicle_id == (tU32)-1) {
+        car = NULL;
+    } else if (gNet_mode != eNet_mode_none) {
+        car = (int)pSmash->vehicle_id < gNumber_of_net_players ? gNet_players[pSmash->vehicle_id].car : NULL;
+    } else if ((pSmash->vehicle_id & 0xffffff00) == 0) {
+        car = &gProgram_state.current_car;
+    } else {
+        car = GetCarSpec((tVehicle_type)((int)pSmash->vehicle_id >> 8), pSmash->vehicle_id & 0xff);
+    }
+    object = car != NULL ? car->collision_info : NULL;
+    if (object == NULL) {
+        return;
+    }
+
+    /* The face that he hit: it must be next to the given position */
+    BrMatrix34Identity(&mat);
+    BrVector3Copy((br_vector3*)mat.m[3], &pSmash->position);
+    bounds.mat = &mat;
+    BrVector3Set(&bounds.original_bounds.min, -0.05f, -0.05f, -0.05f);
+    BrVector3Set(&bounds.original_bounds.max, 0.05f, 0.05f, 0.05f);
+    FillInBounds(&bounds);
+    count = FindFacesInBox(&bounds, faces, CARPOCALYPSE2_ASIZE(faces), &gWorld_callbacks);
+    for (i = 0, face = faces; i < count; i++, face++) {
+        if (FUN_004f0d50(pSmash->position.v, face->normal.v, face->d, face->v[0].v, face->v[1].v, face->v[2].v)) {
+            gINT_006a8294 = pSmash->flags & 1;
+            SmashEnvironment(object, (undefined4*)face, pSmash->smash_strength, &pSmash->position, &pSmash->field_0x1c,
+                &pSmash->field_0x28, (pSmash->flags >> 1) & 1, 1);
+            FlushSmashQueue(0);
+            gINT_006a8294 = 0;
+            return;
+        }
+    }
 #else
     __asm {
             sub esp, 0x6c0

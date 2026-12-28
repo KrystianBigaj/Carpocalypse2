@@ -489,8 +489,7 @@ void C2_HOOK_FASTCALL NetworkJoinUpdateScroller(tFrontend_spec* pFrontend) {
         int game_i;
         for (i = pFrontend->scrollers[2].indexFirstScrollableItem, game_i = 0; i <= pFrontend->scrollers[2].indexLastScrollableItem; i++, game_i++) {
             if (gGames_to_join[game_i].time != 0 && gGames_to_join[game_i].game != NULL) {
-                /* FIXME: game name type is wrong!!! */
-                sprintf(pFrontend->items[i].text, "%s", &gGames_to_join[game_i].game->pd_net_info.addr[0xe]);
+                sprintf(pFrontend->items[i].text, "%s", gGames_to_join[game_i].game->host_name);
                 pFrontend->items[i].enabled = kFrontendItemEnabled_enabled;
             } else {
                 sprintf(pFrontend->items[i].text, "%s", " ");
@@ -2108,85 +2107,6 @@ int C2_NAKED C2_HOOK_FASTCALL NetCancel(tFrontend_spec* pFrontend) {
 #endif
 }
 
-int C2_HOOK_FASTCALL DoMultiplayerStartStuff(tNet_mode pNet_mode) {
-
-    if (pNet_mode == eNet_mode_thinking_about_it) {
-        if (gGame_to_join == NULL) {
-            return 0;
-        }
-        SolidPolyFontText("Joining a game", 200, 100, kPolyfont_hand_green_15pt_lit, eJust_left, 1);
-        gFrontend_net_car_index = -1;
-
-        do {
-            gNet_join_host_result = 0;
-
-            if (ChooseNetCar(gCurrent_net_game, &gFrontend_net_options, &gFrontend_net_car_index, 0)) {
-                InitNetStorageSpace();
-                gNet_join_host_result = NetJoinGame(gGame_to_join, gProgram_state.player_name, gFrontend_net_car_index);
-                if (gNet_join_host_result) {
-                    DisposeNetStorageSpace();
-                } else {
-                    LoadRaces(gRace_list, &gNumber_of_races, gCurrent_net_game->type);
-                    SetUpOtherNetThings(gGame_to_join);
-                    ReenableNetService();
-                    strcpy(gFrontend_host_join_buffer, gProgram_state.player_name);
-                    strcat(gFrontend_host_join_buffer, " ");
-                    strcat(gFrontend_host_join_buffer, GetMiscString(eMiscString_has_joined_the_game));
-                    NetSendHeadupToAllPlayers(gFrontend_host_join_buffer);
-                    gNet_join_host_result = 1;
-                }
-            }
-        } while (gNet_join_host_result == -4);
-        if (gNet_join_host_result > 0) {
-            return 1;
-        }
-        NetDisposeGameDetails(gGame_to_join);
-    } else {
-        gFrontend_net_car_index = -1;
-        gRace_index = gProgram_state.current_race_index;
-        if (ChooseNetCar(gCurrent_net_game, &gFrontend_net_options, &gFrontend_net_car_index, 1)) {
-            InitNetStorageSpace();
-            if (NetHostGame(gFrontend_game_type, &gFrontend_net_options, gRace_index,
-                             gProgram_state.player_name, gFrontend_net_car_index)) {
-
-                SetUpOtherNetThings(gCurrent_net_game);
-                ReenableNetService();
-                return 1;
-            }
-            DisposeNetStorageSpace();
-            ReenableNetService();
-            NetLeaveGame(gCurrent_net_game);
-        }
-    }
-    return 0;
-}
-
-int C2_HOOK_FASTCALL NetworkJoinGoAhead(tFrontend_spec* pFrontend) {
-    int i;
-
-    ClearAlwaysTyping();
-    if (gLast_graph_sel < 0) {
-        return 0;
-    }
-    for (i = 0; i < gLast_graph_sel; i++) {
-        tNet_game_details* game = gGames_to_join[i].game;
-
-        if (game != NULL) {
-            NetDisposeGameDetails(game);
-            gGames_to_join[i].game = NULL;
-        }
-    }
-    SaveOptions();
-    gGame_to_join = gGames_to_join[gLast_graph_sel].game;
-    if (DoMultiplayerStartStuff(gFrontend_net_mode) != 0) {
-        return 1;
-    }
-    InitGamesToJoin();
-    gLast_graph_sel = -1;
-    NetStartProducingJoinList(AddToJoinList);
-    return 0;
-}
-
 // FUNCTION: CARMA2_HW 0x00468460
 int C2_NAKED C2_HOOK_FASTCALL StartNetworkGame(tFrontend_spec* pFrontend) {
 #ifndef CARPOCALYPSE2_MATCHING
@@ -2537,7 +2457,7 @@ int C2_NAKED C2_HOOK_FASTCALL NetworkStartHost(tFrontend_spec* pFrontend) {
 #ifndef CARPOCALYPSE2_MATCHING
 
     gFrontend_net_mode = eNet_mode_host;
-    return NetworkJoinGoAhead(pFrontend);
+    return StartNetworkGame(pFrontend);
 #else
     __asm {
             push ebx
@@ -2810,7 +2730,7 @@ void C2_HOOK_FASTCALL NetworkUpdateSelectedGameInfo(tFrontend_spec* pFrontend) {
             DisposeJoinableGame(netgame_idx);
             return;
         }
-        len1 = sprintf(s, "Game: %s @R", gGames_to_join[netgame_idx].game->pd_net_info.addr + 14);
+        len1 = sprintf(s, "Game: %s @R", gGames_to_join[netgame_idx].game->host_name);
         len2 = sprintf(s + len1, "Type: %s @R", GetMiscString(eMiscString_network_type_start + gGames_to_join[netgame_idx].game->type));
         len3 = sprintf(s + len1 + len2, "Players: %d @R", gGames_to_join[netgame_idx].game->num_players);
         sprintf(s + len1 + len2 + len3, "Status: %s, %s ",
@@ -2989,7 +2909,7 @@ int C2_NAKED C2_HOOK_FASTCALL NetworkStartJoin(tFrontend_spec* pFrontend) {
 #ifndef CARPOCALYPSE2_MATCHING
 
     gFrontend_net_mode = eNet_mode_thinking_about_it;
-    return NetworkJoinGoAhead(pFrontend);
+    return StartNetworkGame(pFrontend);
 #else
     __asm {
             push ebx
