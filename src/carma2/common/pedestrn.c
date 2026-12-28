@@ -26591,7 +26591,7 @@ void C2_NAKED C2_HOOK_FASTCALL SetCharacterPosition(tPed_character_instance* pCh
     }
     if ((character->field_0x14 & 1) != 0 && gAction_replay_mode == 0) {
         BrMatrix34Copy(
-            &personality->form->simple_physicing[(tU8)character->field_0x5].collision_info->transform_matrix,
+            &personality->form->simple_physicing[(tS8)character->field_0x5].collision_info->transform_matrix,
             character_matrix);
     }
     SetCharacterBonePositions(character, 0, 0);
@@ -26893,7 +26893,7 @@ void C2_NAKED C2_HOOK_FASTCALL SetPedXZDirection(tPedestrian* pPed, br_vector3* 
 
     ped_cache->field_0x6c = 0;
     if ((character->field_0x14 & 1) != 0) {
-        collision_info = character->personality->form->simple_physicing[(tU8)character->field_0x5].collision_info;
+        collision_info = character->personality->form->simple_physicing[(tS8)character->field_0x5].collision_info;
     } else {
         collision_info = GetRootObject(character);
     }
@@ -34936,7 +34936,9 @@ void C2_HOOK_CDECL SetCharacterPhysicsLevelAR(tPed_character_instance* pCharacte
 #ifdef CARPOCALYPSE2_MATCHING
         ((int (C2_HOOK_CDECL *)(tPed_character_instance*, int))SetCharacterPhysicsLevel)(pCharacter, pLevel);
 #else
-        SetCharacterPhysicsLevel(pCharacter, pLevel, 0);
+        /* The original leaves the last argument out: the callee finds a saved register there, in practice
+         * always a pointer. A zero would let loose limbs fall through the world. */
+        SetCharacterPhysicsLevel(pCharacter, pLevel, 1);
 #endif
     }
 
