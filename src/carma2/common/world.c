@@ -14805,9 +14805,8 @@ intptr_t C2_NAKED C2_HOOK_CDECL DuplicatePowerupActorModel(br_actor* pActor, int
             new_model = BrModelAllocate(model_name, model->nvertices, model->nfaces);
             memcpy(new_model->vertices, model->vertices, model->nvertices * sizeof(br_vertex));
             memcpy(new_model->faces, model->faces, model->nfaces * sizeof(br_face));
-            new_model->flags |= BR_MODF_UPDATEABLE;
+            new_model->flags = model->flags;
             BrModelAdd(new_model);
-            BrModelUpdate(new_model, BR_MODU_ALL);
             pActor->model = new_model;
             gAdditional_models[gNumber_of_additional_models] = new_model;
             gNumber_of_additional_models++;
