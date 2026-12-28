@@ -1489,7 +1489,7 @@ void C2_NAKED C2_HOOK_FASTCALL DRMatrix34Rotate(br_matrix34* mat, br_angle r, br
     sz = s * a->v[2];
 
     mat->m[0][0] = a->v[0] * a->v[0] * t + c;
-    mat->m[0][1] = sx + txy;
+    mat->m[0][1] = sz + txy;
     mat->m[0][2] = txz - sy;
     mat->m[1][0] = txy - sz;
     mat->m[1][1] = a->v[1] * a->v[1] * t + c;
