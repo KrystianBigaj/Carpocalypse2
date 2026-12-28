@@ -3,6 +3,8 @@
 
 #include "carpocalypse2_types.h"
 
+#include <SDL3/SDL.h>
+
 extern int gASCII_table[151];
 extern int gASCII_shift_table[151];
 
@@ -49,5 +51,11 @@ extern int PDGetJoy2X(void);
 extern int PDGetJoy2Y(void);
 
 extern void PDInitJoysticks(void);
+
+extern int carpocalypse2_FindGamepad(SDL_JoystickID pWhich);
+
+extern void carpocalypse2_AddGamepad(SDL_JoystickID pWhich);
+
+extern void carpocalypse2_RemoveGamepad(SDL_JoystickID pWhich);
 
 #endif /* CARPOCALYPSE2_SDL3_INPUT_H */

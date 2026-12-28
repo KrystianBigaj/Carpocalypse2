@@ -90,17 +90,6 @@ char gExtendedAsciiToNormalAscii[128] = {
     'd', '}',  'o',  'o', 'o',  'o', 'o', '/', '0', 'u', 'u', 'u', 'u', 'y', 'b', 'y',
 };
 
-static int find_gamepad_index(SDL_JoystickID which) {
-    int i;
-
-    for (i = 0; i < g_Count_Joystick_infos; i++) {
-        if (g_Joystick_infos[i].which == which) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 void SDL3ServiceMessages(void) {
     SDL_Event event;
 
@@ -161,30 +150,22 @@ void SDL3ServiceMessages(void) {
         } else if (event.type == SDL_EVENT_WINDOW_HIDDEN || event.type == SDL_EVENT_WINDOW_SHOWN) {
             gWindowShown = event.type == SDL_EVENT_WINDOW_SHOWN;
         } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
-            if (g_Count_Joystick_infos < SDL_arraysize(g_Joystick_infos)) {
-                SDL_memset(&g_Joystick_infos[g_Count_Joystick_infos], 0, sizeof(tJoystick_info));
-                g_Count_Joystick_infos += 1;
-                g_Joystick_infos[g_Count_Joystick_infos].which = event.gdevice.which;
-            }
+            carpocalypse2_AddGamepad(event.gdevice.which);
         } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
-            int index = find_gamepad_index(event.gdevice.which);
-            if (index >= 0) {
-                SDL_memmove(&g_Joystick_infos[index], &g_Joystick_infos[index + 1], sizeof(tJoystick_info) * (g_Count_Joystick_infos - index - 1));
-                g_Count_Joystick_infos -= 1;
-            }
+            carpocalypse2_RemoveGamepad(event.gdevice.which);
         } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-            int index = find_gamepad_index(event.gdevice.which);
+            int index = carpocalypse2_FindGamepad(event.gbutton.which);
             if (index >= 0 && event.gbutton.button < 4 * sizeof(g_Joystick_infos[index].buttons)) {
                 g_Joystick_infos[index].buttons |= 0x1 << event.gbutton.button;
             }
         } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-            int index = find_gamepad_index(event.gbutton.which);
+            int index = carpocalypse2_FindGamepad(event.gbutton.which);
             if (index >= 0 && event.gbutton.button < 4 * sizeof(g_Joystick_infos[index].buttons)) {
                 g_Joystick_infos[index].buttons &= ~(0x1 << event.gbutton.button);
             }
         } else if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
-            int index = find_gamepad_index(event.gaxis.which);
-            if (index >= 0) {
+            int index = carpocalypse2_FindGamepad(event.gaxis.which);
+            if (index >= 0 && event.gaxis.axis < SDL_arraysize(g_Joystick_infos[index].axis_motions)) {
                 g_Joystick_infos[index].axis_motions[event.gaxis.axis] = event.gaxis.value;
             }
         }

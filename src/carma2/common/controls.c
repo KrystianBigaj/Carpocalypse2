@@ -7230,7 +7230,13 @@ void C2_HOOK_FASTCALL ShowCurrentJoystickName(void) {
             (gJoystickFFB & (1 << gJoystick_index)) != 0);
     NewTextHeadupSlot(4, 0, 3000, -1, buffer);
 #else
-    (void)0;
+    char buffer[256];
+
+    if (!PDIsJoystickAvailable(gJoystick_index)) {
+        return;
+    }
+    sprintf(buffer, "Joystick %d: %s %d", gJoystick_index, GetCurrentJoystickName(), 0);
+    NewTextHeadupSlot(4, 0, 3000, -1, buffer);
 #endif
 }
 

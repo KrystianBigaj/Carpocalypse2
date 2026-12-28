@@ -2,17 +2,37 @@
 
 #include "sdl3.h"
 
+#include "displays.h"
+#include "errors.h"
 #include "globvars.h"
 #include "joystick.h"
+#include "platform.h"
 
 #include <SDL3/SDL.h>
+
+#include <stdio.h>
+
+/* DirectInput reported the centre for the first 10 % of an axis */
+#define GAMEPAD_DEAD_ZONE (0x7fff / 10)
 
 int gASCII_table[151];
 int gASCII_shift_table[151];
 int gScan_code[SDL_SCANCODE_COUNT];
 int gJoystick_deadzone = 8000;
+static int gStick_state; /* 0: not used, 1: just moved, 2: in use */
 
 void Win32InitInputDevice(void) {
+    SDL_JoystickID* ids;
+    int count;
+    int i;
+
+    ids = SDL_GetGamepads(&count);
+    if (ids != NULL) {
+        for (i = 0; i < count; i++) {
+            carpocalypse2_AddGamepad(ids[i]);
+        }
+        SDL_free(ids);
+    }
 }
 
 void KeyBegin(void) {
@@ -209,6 +229,10 @@ void KeyBegin(void) {
 }
 
 void CloseDirectInput(void) {
+
+    while (g_Count_Joystick_infos > 0) {
+        carpocalypse2_RemoveGamepad(g_Joystick_infos[0].which);
+    }
 }
 
 void C2_HOOK_FASTCALL PDSetKeyArray(int *pKeys, int pMark) {
@@ -264,52 +288,166 @@ void C2_HOOK_FASTCALL PDSetKeyArray(int *pKeys, int pMark) {
     }
 }
 
+/* Position of an axis in the range of DirectInput: 0 .. 0xffff with the centre at 0x8000 */
+static int GetAxis(const tJoystick_info* pInfo, SDL_GamepadAxis pAxis, float pSensitivity) {
+    int value;
+
+    value = pInfo->axis_motions[pAxis];
+    if (value > GAMEPAD_DEAD_ZONE) {
+        value = (value - GAMEPAD_DEAD_ZONE) * 0x7fff / (0x7fff - GAMEPAD_DEAD_ZONE);
+    } else if (value < -GAMEPAD_DEAD_ZONE) {
+        value = (value + GAMEPAD_DEAD_ZONE) * 0x8000 / (0x8000 - GAMEPAD_DEAD_ZONE);
+    } else {
+        value = 0;
+    }
+    value = (int)(value * pSensitivity) + 0x8000;
+    return SDL_clamp(value, 0, 0xffff);
+}
+
+/* The current gamepad (0) or the one after it (1), NULL if there is none or the gamepads are switched off */
+static const tJoystick_info* GetGamepad(int pIndex) {
+
+    if (gJoystick_index < 0 || gJoystick_index >= g_Count_Joystick_infos || pIndex >= g_Count_Joystick_infos) {
+        return NULL;
+    }
+    return &g_Joystick_infos[(gJoystick_index + pIndex) % g_Count_Joystick_infos];
+}
+
+static tU32 IsButtonDown(int pIndex, int pButton) {
+    const tJoystick_info* info;
+
+    info = GetGamepad(pIndex);
+    return info != NULL && (info->buttons & (0x1 << pButton)) != 0;
+}
+
+int carpocalypse2_FindGamepad(SDL_JoystickID pWhich) {
+    int i;
+
+    for (i = 0; i < g_Count_Joystick_infos; i++) {
+        if (g_Joystick_infos[i].which == pWhich) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void carpocalypse2_AddGamepad(SDL_JoystickID pWhich) {
+    SDL_Gamepad* gamepad;
+    tJoystick_info* info;
+    const char* name;
+    int i;
+
+    if (carpocalypse2_FindGamepad(pWhich) >= 0 || g_Count_Joystick_infos >= SDL_arraysize(g_Joystick_infos)) {
+        return;
+    }
+    gamepad = SDL_OpenGamepad(pWhich);
+    if (gamepad == NULL) {
+        dr_dprintf("Cannot open gamepad %u: %s", (unsigned)pWhich, SDL_GetError());
+        return;
+    }
+    info = &g_Joystick_infos[g_Count_Joystick_infos];
+    SDL_memset(info, 0, sizeof(*info));
+    info->which = pWhich;
+    info->gamepad = gamepad;
+    name = SDL_GetGamepadName(gamepad);
+    SDL_strlcpy(info->name, name != NULL && name[0] != '\0' ? name : "Gamepad", sizeof(info->name));
+    SDL_strlcpy(info->data.productName, info->name, sizeof(info->data.productName));
+    for (i = 0; i < SDL_arraysize(info->data.buttons); i++) {
+        info->data.buttons[i] = -1;
+        if (i < SDL_arraysize(gJoystick_headup_texts) && SDL_GamepadHasButton(gamepad, (SDL_GamepadButton)i)) {
+            info->data.count_buttons = i + 1;
+        }
+    }
+    for (i = 0; i < (int)info->data.count_buttons; i++) {
+        info->data.buttons[i] = i;
+    }
+    info->data.field_0xd4 = 1;
+    info->data.field_0xd8 = 1.f;
+    info->data.field_0xdc = 1.f;
+    info->data.field_0xe0 = 0;
+    info->data.field_0xe4 = 50;
+    info->data.field_0xe8 = 1; /* on until the player switches it off */
+    g_Count_Joystick_infos += 1;
+    if (g_Count_Joystick_infos == 1) {
+        gJoystick_index = 0;
+        gUNK_00595f8c = -1;
+        LoadJoystickPreferences();
+    }
+}
+
+void carpocalypse2_RemoveGamepad(SDL_JoystickID pWhich) {
+    int index;
+
+    index = carpocalypse2_FindGamepad(pWhich);
+    if (index < 0) {
+        return;
+    }
+    SDL_CloseGamepad(g_Joystick_infos[index].gamepad);
+    g_Count_Joystick_infos -= 1;
+    SDL_memmove(&g_Joystick_infos[index], &g_Joystick_infos[index + 1], sizeof(tJoystick_info) * (g_Count_Joystick_infos - index));
+    if (gJoystick_index > index || gJoystick_index >= g_Count_Joystick_infos) {
+        gJoystick_index -= 1;
+    }
+    if (gUNK_00595f8c > index || gUNK_00595f8c >= g_Count_Joystick_infos) {
+        gUNK_00595f8c -= 1;
+    }
+}
+
+/* A stick that rests must not get in the way of the keyboard: it counts from the time that it is moved until
+ * a key is pressed while it rests. */
 void C2_HOOK_FASTCALL PDReadJoysticks(void) {
+    const tJoystick_info* info;
+
+    info = GetGamepad(0);
+    if (info == NULL) {
+        gStick_state = 0;
+    } else if (SDL_abs(info->axis_motions[SDL_GAMEPAD_AXIS_LEFTX]) > GAMEPAD_DEAD_ZONE
+            || SDL_abs(info->axis_motions[SDL_GAMEPAD_AXIS_LEFTY]) > GAMEPAD_DEAD_ZONE) {
+        if (gStick_state < 2) {
+            gStick_state += 1;
+        }
+    } else if (gKeys_pressed != 0) {
+        gStick_state = 0;
+    }
+}
+
+static int GetStick(SDL_GamepadAxis pAxis, float pSensitivity) {
+
+    if (gStick_state == 0 || GetGamepad(0) == NULL) {
+        return -1;
+    }
+    if (gStick_state == 1) {
+        /* The game looks for the moment when the stick leaves the centre */
+        return 0x8000;
+    }
+    return GetAxis(GetGamepad(0), pAxis, pSensitivity);
 }
 
 int C2_HOOK_FASTCALL GetDirectInputJoy1X(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return -1;
-    }
-    return (Sint32)g_Joystick_infos[0].axis_motions[SDL_GAMEPAD_AXIS_LEFTX] + 0x10000;
+    return GetStick(SDL_GAMEPAD_AXIS_LEFTX, gJoystick_x_steering);
 }
 
 int C2_HOOK_FASTCALL GetDirectInputJoy1Y(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return -1;
-    }
-    return (Sint32)g_Joystick_infos[0].axis_motions[SDL_GAMEPAD_AXIS_LEFTY] + 0x10000;
+    return GetStick(SDL_GAMEPAD_AXIS_LEFTY, gJoystick_y_throttle);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy1Button1(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[0].buttons & (0x1 << 0));
+    return IsButtonDown(0, 0);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy1Button2(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[0].buttons & (0x1 << 1));
+    return IsButtonDown(0, 1);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy1Button3(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[0].buttons & (0x1 << 2));
+    return IsButtonDown(0, 2);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy1Button4(void) {
-    if (g_Count_Joystick_infos < 1) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[0].buttons & (0x1 << 3));
+    return IsButtonDown(0, 3);
 }
 
-int PDGetJoy1X(void) {
+int C2_HOOK_FASTCALL PDGetJoy1X(void) {
     return GetDirectInputJoy1X();
 }
 
@@ -318,51 +456,60 @@ int C2_HOOK_FASTCALL PDGetJoy1Y(void) {
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy2Button1(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[1].buttons & (0x1 << 0));
+    return IsButtonDown(1, 0);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy2Button2(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[1].buttons & (0x1 << 1));
+    return IsButtonDown(1, 1);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy2Button3(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[1].buttons & (0x1 << 2));
+    return IsButtonDown(1, 2);
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoy2Button4(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return 0;
-    }
-    return !!(g_Joystick_infos[1].buttons & (0x1 << 3));
+    return IsButtonDown(1, 3);
 }
 
 int C2_HOOK_FASTCALL PDGetJoy2X(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return -1;
-    }
-    return (Sint32)g_Joystick_infos[1].axis_motions[SDL_GAMEPAD_AXIS_LEFTX] + 0x10000;
+    const tJoystick_info* info;
+
+    info = GetGamepad(1);
+    return info != NULL ? GetAxis(info, SDL_GAMEPAD_AXIS_LEFTX, 1.f) : -1;
 }
 
 int C2_HOOK_FASTCALL PDGetJoy2Y(void) {
-    if (g_Count_Joystick_infos < 2) {
-        return -1;
-    }
-    return (Sint32)g_Joystick_infos[2].axis_motions[SDL_GAMEPAD_AXIS_LEFTY] + 0x10000;
+    const tJoystick_info* info;
+
+    info = GetGamepad(1);
+    return info != NULL ? GetAxis(info, SDL_GAMEPAD_AXIS_LEFTY, 1.f) : -1;
 }
 
 void C2_HOOK_FASTCALL PDInitJoysticks(void) {
 }
 
+/* Switches the joysticks off */
 void C2_HOOK_FASTCALL FUN_0045a0c0(void) {
+    gUNK_00595f8c = gJoystick_index;
+    gJoystick_index = -1;
+}
+
+/* Takes the next joystick with its settings */
+void C2_HOOK_FASTCALL FUN_0045c420(void) {
+    char buffer[256];
+    tButtonJoystickInfo* info;
+
+    if (GetGamepad(0) != NULL) {
+        gJoystick_index = (gJoystick_index + 1) % g_Count_Joystick_infos;
+        sprintf(buffer, "Joystick %d: %s %d", gJoystick_index, GetCurrentJoystickName(), 0);
+        NewTextHeadupSlot(4, 0, 3000, -1, buffer);
+    }
+    info = PDGetCurrentJoystickData();
+    if (info != NULL) {
+        gJoystick_x_steering = info->field_0xd8;
+        gJoystick_y_throttle = info->field_0xdc;
+        gUNK_00595f9c = info->field_0xd4;
+    }
 }
 
 void C2_HOOK_FASTCALL PDPlayFFBEffect(const char* effectName) {
@@ -379,11 +526,22 @@ int C2_HOOK_FASTCALL PDIsJoystickAvailable(int pIndex) {
 }
 
 int C2_HOOK_FASTCALL PDIsJoystickDPadEnabled(void) {
-    return 0;
+    tButtonJoystickInfo* info;
+
+    info = PDGetCurrentJoystickData();
+    return info != NULL ? info->field_0xe0 : 0;
 }
 
 int C2_HOOK_FASTCALL ToggleJoystickYInvert(void) {
-    return 0;
+    tButtonJoystickInfo* info;
+
+    info = PDGetCurrentJoystickData();
+    if (info == NULL) {
+        return 0;
+    }
+    info->field_0xd4 = !info->field_0xd4;
+    gUNK_00595f9c = info->field_0xd4;
+    return gUNK_00595f9c;
 }
 
 void C2_HOOK_FASTCALL SetAllFFBEffectsGain(int pGain) {
@@ -398,19 +556,37 @@ int C2_HOOK_FASTCALL SetJoystickFFBSteeringForce(int pMagnitude) {
 }
 
 int C2_HOOK_FASTCALL IncreaseJoystickFFBGain(void) {
-    return 0;
+
+    gUNK_00596310 += 25;
+    if (gUNK_00596310 > 100) {
+        gUNK_00596310 = 0;
+    }
+    SetAllFFBEffectsGain(gUNK_00596310);
+    return gUNK_00596310;
 }
 
 int C2_HOOK_FASTCALL PDEnableJoysticks(void) {
-    return 0;
+
+    if (g_Count_Joystick_infos != 0) {
+        gJoystick_index = gUNK_00595f8c == -1 ? 0 : gUNK_00595f8c;
+    }
+    return g_Count_Joystick_infos;
 }
 
 tButtonJoystickInfo* C2_HOOK_FASTCALL PDGetCurrentJoystickData(void) {
-    return NULL;
+
+    if (gJoystick_index < 0 || gJoystick_index >= g_Count_Joystick_infos) {
+        return NULL;
+    }
+    return &g_Joystick_infos[gJoystick_index].data;
 }
 
 const char* C2_HOOK_FASTCALL GetCurrentJoystickName(void) {
-    return "";
+
+    if (gJoystick_index < 0 || gJoystick_index >= g_Count_Joystick_infos) {
+        return "";
+    }
+    return g_Joystick_infos[gJoystick_index].name;
 }
 
 tU32 C2_HOOK_FASTCALL PDGetJoystickButtonStates(void) {
@@ -421,7 +597,7 @@ tU32 C2_HOOK_FASTCALL PDGetJoystickButtonStates(void) {
 }
 
 void C2_HOOK_FASTCALL PDSetKeysFromJoystick(int* keys) {
-    if (gJoystick_index != 1) {
+    if (gJoystick_index != -1) {
         tU32 button_mask;
 
         button_mask = PDGetJoystickButtonStates();
@@ -429,7 +605,7 @@ void C2_HOOK_FASTCALL PDSetKeysFromJoystick(int* keys) {
             int i;
 
             for (i = 0; i < 32; i++) {
-                keys[107 + i] = !!(button_mask & (i << i));
+                keys[107 + i] = (button_mask & (1u << i)) != 0;
             }
         }
     }
