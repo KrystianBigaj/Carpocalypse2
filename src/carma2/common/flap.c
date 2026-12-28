@@ -699,6 +699,7 @@ void C2_NAKED C2_HOOK_FASTCALL InitDetachedBitPhysicsObject(tPhysics_object* pOb
     float fVar3;
     float fVar4;
     float best_distance;
+    double distance;
     int iVar5;
     unsigned int uVar6;
 
@@ -758,9 +759,10 @@ void C2_NAKED C2_HOOK_FASTCALL InitDetachedBitPhysicsObject(tPhysics_object* pOb
     best_distance = 3.402823466e+38f;
     do {
         if (uVar6 != 2) {
-            fVar1 = (float)fabs(local_c[uVar6 >> 1] - local_20[uVar6 & 1][uVar6 >> 1]);
-            if (fVar1 < best_distance) {
-                best_distance = fVar1;
+            /* The precision decides which of two sides at the same distance is taken */
+            distance = fabs((double)local_c[uVar6 >> 1] - local_20[uVar6 & 1][uVar6 >> 1]);
+            if (distance < best_distance) {
+                best_distance = (float)distance;
                 iVar5 = uVar6;
             }
         }
