@@ -3142,15 +3142,15 @@ void C2_NAKED C2_HOOK_FASTCALL ActuallySmashCarPart(tCar_spec* pCar_spec, tCar_c
     flags = pSmashable->levels[pLevel].flags;
     if (pCar_spec == NULL || (flags & 0x1c) != 0) {
         if ((flags & 4) != 0 && PercentageChance(0x32)) {
-            pSmashable->funk_material->map_transform.m[0][0] *= 0.8f;
+            pSmashable->funk_material->map_transform.m[0][0] *= -1.f;
         }
         if ((flags & 8) != 0 && PercentageChance(0x32)) {
-            pSmashable->funk_material->map_transform.m[1][1] *= 0.8f;
+            pSmashable->funk_material->map_transform.m[1][1] *= -1.f;
         }
         if ((flags & 0x10) != 0) {
             i = IRandomBetween(0, 3);
             if (i == 0) {
-                goto random_scale;
+                goto random_rotate_2;
             }
             i--;
             if (i == 0) {
@@ -3174,9 +3174,9 @@ random_rotate_1:
             pSmashable->funk_material->map_transform.m[1][0] = -pSmashable->funk_material->map_transform.m[0][1];
             fVar1 = -fVar1;
             goto set_m11;
-random_scale:
-            pSmashable->funk_material->map_transform.m[0][0] *= 0.8f;
-            fVar1 = pSmashable->funk_material->map_transform.m[1][1] * 0.8f;
+random_rotate_2:
+            pSmashable->funk_material->map_transform.m[0][0] *= -1.f;
+            fVar1 = pSmashable->funk_material->map_transform.m[1][1] * -1.f;
 set_m11:
             pSmashable->funk_material->map_transform.m[1][1] = fVar1;
         }

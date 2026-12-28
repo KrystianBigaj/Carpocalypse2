@@ -69,13 +69,13 @@ void C2_NAKED C2_HOOK_FASTCALL SmoothificatePowerupMaterial(br_material* pMateri
     int need_update = 0;
     pMaterial->user = (void*)(uintptr_t)0x5ba0;
 
-    if (pMaterial->ka <= 0.999) {
+    if (pMaterial->ka <= 0.9999) {
         need_update = 1;
     }
     pMaterial->ka = 1.f;
 
     /* ka is tested twice, but kd is set the 2nd time */
-    if (pMaterial->ka < 0.999) {
+    if (pMaterial->ka < 0.9999) {
         need_update = 1;
     }
     pMaterial->kd = 1.f;
