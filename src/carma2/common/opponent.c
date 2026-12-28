@@ -9671,11 +9671,11 @@ int C2_HOOK_FASTCALL NearestSectionInStraight(const br_vector2* pPos2d, const br
     br_vector2 dir;
     br_vector2 rel_pos;
     br_scalar cumLength;
-    br_scalar unknown;
+    br_scalar dist_along;
 
     BrVector2Sub(&dir, pFinish2d, pStart2d);
     BrVector2Sub(&rel_pos, pPos2d, pStart2d);
-    unknown = BrVector2Dot(&dir, &rel_pos) / BrVector2Dot(&dir, &dir);
+    dist_along = BrVector2Dot(&dir, &rel_pos) / BrVector2Length(&dir);
     cumLength = 0.f;
     for (;;) {
         tS16 prev_section;
@@ -9691,7 +9691,7 @@ int C2_HOOK_FASTCALL NearestSectionInStraight(const br_vector2* pPos2d, const br
 #endif
         if (pSection_no != pEnd_section) {
             cumLength += SectionLength2D(pOpponent_spec, prev_section);
-            if (cumLength < unknown) {
+            if (cumLength < dist_along) {
                 smaller = 1;
             }
         }
