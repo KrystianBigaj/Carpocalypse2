@@ -83,41 +83,37 @@ br_uint_16 C2_NAKED C2_HOOK_CDECL BrZsPrimitiveBucketSelect(br_scalar* z, br_uin
     br_scalar range;
     br_scalar scale;
 
-#ifdef BRENDER_FIX_BUGS
     zprim = 0.f;
-#endif
 
     switch (type) {
     case BRT_POINT:
         zprim = z[0];
         break;
     case BRT_LINE:
+        zprim = z[0];
         switch (sort_type) {
         case 1:
             zprim = (z[0] + z[1]) / 2.f;
             break;
         case 2:
-            zprim = z[0];
             if (z[1] < zprim) {
                 zprim = z[1];
             }
             break;
         case 3:
-            zprim = z[0];
             if (zprim < z[1]) {
                 zprim = z[1];
             }
             break;
-        default:
-            abort();
         }
+        break;
     case BRT_TRIANGLE:
+        zprim = z[0];
         switch (sort_type) {
         case 1:
-            zprim = (z[0] + z[1] + z[3]) * (1.f / 3.f);
+            zprim = (z[0] + z[1] + z[2]) * (1.f / 3.f);
             break;
         case 2:
-            zprim = z[0];
             if (z[1] < zprim) {
                 zprim = z[1];
             }
@@ -126,7 +122,6 @@ br_uint_16 C2_NAKED C2_HOOK_CDECL BrZsPrimitiveBucketSelect(br_scalar* z, br_uin
             }
             break;
         case 3:
-            zprim = z[0];
             if (zprim < z[1]) {
                 zprim = z[1];
             }
@@ -134,14 +129,11 @@ br_uint_16 C2_NAKED C2_HOOK_CDECL BrZsPrimitiveBucketSelect(br_scalar* z, br_uin
                 zprim = z[2];
             }
             break;
-        default:
-            abort();
         }
-    default:
-        abort();
+        break;
     }
     range = max_z - min_z;
-    if (range < 0.001f) {
+    if (range <= 0.001f) {
         scale = 1000.f;
     } else {
         scale = size / range;
