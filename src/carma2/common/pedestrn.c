@@ -893,7 +893,7 @@ const tPed_anim_seq gPed_anim_sequence_0065e4e0 = {
 // GLOBAL: CARMA2_HW 0x0065e5b8
 const float gFlamed_ped_flame_scales[7] = {
     .275f,
-    .2245f,
+    .225f,
     .2f,
     .175f,
     .15f,

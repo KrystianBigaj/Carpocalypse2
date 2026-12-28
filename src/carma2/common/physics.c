@@ -70,10 +70,10 @@ extern const double gDOUBLE_0058a8c0;
 const br_scalar gFLOAT_00589954 = 0.0f;
 
 // GLOBAL: CARMA2_HW 0x0058a414
-const br_scalar gFLOAT_0058a414 = 39.2699f;
+const br_scalar gFLOAT_0058a414 = 39.269909f;
 
 // GLOBAL: CARMA2_HW 0x0058a420
-const br_scalar gFLOAT_0058a420 = 78.5398f;
+const br_scalar gFLOAT_0058a420 = 78.539818f;
 
 #define PHYSICS_BUFFER_PART_SIZE 40000
 #define PHYSICS_BUFFER_OTHER_SIZE 50000

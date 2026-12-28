@@ -278,7 +278,7 @@ tU32 gSwitch_time;
 
 // GLOBAL: CARMA2_HW 0x0058f6b0
 const float gCar_simplification_factor[2][5] = {
-    { 20.0f, 3.0f, 1.5f, 0.75f, 0.0f },
+    { 50.0f, 3.0f, 1.5f, 0.75f, 0.0f },
     { 50.0f, 5.0f, 2.5f, 1.50f, 0.0f }
 };
 

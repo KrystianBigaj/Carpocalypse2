@@ -117,7 +117,7 @@ const float gFLOAT_00589ff8 = -2.0f;
 const double gDouble_0058a000 = 0.002;
 
 // GLOBAL: CARMA2_HW 0x0058a038
-const float gUNK_0058a038 = -0.002f;
+const float gUNK_0058a038 = -0.005f;
 
 // GLOBAL: CARMA2_HW 0x0058f7f0
 const tPolyhedron_edge_indexes gBox_edges_0058f7f0[12] = {

@@ -60,7 +60,7 @@ const double gDouble_00589990 = 0.0005;
 const double gDouble_00589998 = -0.95;
 
 // GLOBAL: CARMA2_HW 0x005899a8
-const br_scalar gFLOAT_005899a8 = 2.384186e-07f;
+const br_scalar gFLOAT_005899a8 = 2.3841858e-07f;
 
 // GLOBAL: CARMA2_HW 0x005899b0
 const double gDouble_005899b0 = 1.0;

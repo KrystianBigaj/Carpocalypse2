@@ -16,7 +16,7 @@
 #include <limits.h>
 #include <string.h>
 // GLOBAL: CARMA2_HW 0x00655dfc
-int gMini_map_visible = 2;
+int gMini_map_visible = 1;
 
 // GLOBAL: CARMA2_HW 0x0074a780
 tCar_icon gCar_icons[128];
@@ -76,10 +76,10 @@ int gINT_0074abd0;
 br_pixelmap* gMini_map;
 
 // GLOBAL: CARMA2_HW 0x00655f04
-int gINT_00655f04;
+int gINT_00655f04 = 520;
 
 // GLOBAL: CARMA2_HW 0x00655f08
-int gINT_00655f08;
+int gINT_00655f08 = 380;
 
 // GLOBAL: CARMA2_HW 0x0068d8a0
 float gFLOAT_0068d8a0;
