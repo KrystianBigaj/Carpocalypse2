@@ -259,6 +259,7 @@ extern const br_scalar gFLOAT_00589330;
 // FUNCTION: CARMA2_HW 0x00403d60
 int C2_NAKED C2_HOOK_FASTCALL ARToggleReplay(tTurn_on_AR_callback* pTurn_on_AR_cb, tTurn_off_AR_callback* pTurn_off_AR_cb, tAfter_AR_callback* pAfter_AR_cb, tZappy_AR_callback* pZappy_AR_cb, tPreprocess_AR_callback* pPreprocess_cb, tPostProcess_AR_callback* pPostProcess_cb, int* pArg7, int* pArg8) {
 #ifndef CARPOCALYPSE2_MATCHING
+    float replay_rate;
 
     if (gPipe_buffer_start == NULL) {
         return 0;
@@ -1962,7 +1963,7 @@ int C2_NAKED C2_HOOK_FASTCALL CheckCar(tPipe_chunk* pChunk_ptr, int pChunk_count
         }
         if (car == gCar_ptr) {
             BrVector3Copy(&gCar_pos, (br_vector3*)&transformation->m[3][0]);
-            BrVector3InvScale(&com_offset_c, &car->pos, WORLD_SCALE);
+            BrVector3InvScale(&com_offset_c, &car->centre_of_mass_world_scale, WORLD_SCALE);
             BrMatrix34ApplyV(&com_offset_w, &com_offset_c, transformation);
             BrVector3Accumulate(&gCar_pos, &com_offset_w);
             BrVector3Sub(&difference, &gCar_pos, &gReference_pos);
@@ -2209,10 +2210,9 @@ int C2_NAKED C2_HOOK_FASTCALL ARScanBuffer(tU8** pPtr, tPipe_chunk_type pType, t
             }
         }
 
-        if (pTime_check != NULL && pTime_check(pDefault_time)) {
-            continue;
+        if (pTime_check != NULL && !pTime_check(pDefault_time)) {
+            return 0;
         }
-        return 0;
     }
 #else
     __asm {
@@ -5078,16 +5078,17 @@ replay_reset_callbacks:
                                 gPipe_buffer_end_marker = (tU8*)iVar3;
                                 switch (callback->flags) {
                                 case 1:
-                                    if (callback->reset != NULL) {
-                                        callback->reset();
+                                    if (callback->apply != NULL) {
+                                        callback->apply(&current_chunk);
                                         goto reverse_advance_chunk;
                                     }
                                     break;
                                 case 2:
-                                    if (callback->undo != NULL) {
+                                    /* Back to the chunk before this one */
+                                    if (callback->apply != NULL) {
                                         if (undo_target != NULL) {
                                             gPipe_undo_enabled = 1;
-                                            callback->undo(&current_chunk, (tPipe_chunk*)undo_target);
+                                            callback->apply((tPipe_chunk**)&undo_target);
                                             gPipe_undo_enabled = 0;
                                         }
                                         goto reverse_advance_chunk;
@@ -5097,12 +5098,17 @@ replay_reset_callbacks:
                                     if (callback->apply != NULL) {
                                         if (undo_target != NULL) {
                                             gPipe_undo_enabled = 1;
-                                            callback->undo(&current_chunk, (tPipe_chunk*)undo_target);
+                                            callback->apply((tPipe_chunk**)&undo_target);
                                             gPipe_undo_enabled = 0;
                                             goto reverse_advance_chunk;
                                         }
                                         callback->apply(&current_chunk);
+#ifdef CARPOCALYPSE2_FIX_BUGS
+                                        /* The original stays at this chunk and applies it again instead of the next ones */
+                                        goto reverse_advance_chunk;
+#else
                                         callback = &gPipe_callbacks[local_34->type];
+#endif
                                     }
                                     break;
                                 case 4:

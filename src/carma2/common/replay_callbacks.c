@@ -741,7 +741,9 @@ void C2_NAKED C2_HOOK_FASTCALL ApplySound(tPipe_chunk** pChunk) {
 #ifndef CARPOCALYPSE2_MATCHING
     tPipe_chunk_sound* chunk;
 
-    if (*(tU32*)0x676918 != 0) return;
+    if (gDisable_sound) {
+        return;
+    }
 
     chunk = (tPipe_chunk_sound*)*pChunk;
     if (chunk->field_0x16 == 0) {
@@ -759,7 +761,7 @@ void C2_NAKED C2_HOOK_FASTCALL ApplySound(tPipe_chunk** pChunk) {
             + chunk->field_0xc * chunk->field_0xc
             + chunk->field_0x10 * chunk->field_0x10;
 
-        if (dot >= 0.0f) {
+        if (dot == 0.0f) {
             DRS3StartSound2(
                 GetOutletFromIndex(((tPipe_chunk_sound*)*pChunk)->field_0x14),
                 ((tPipe_chunk_sound*)*pChunk)->field_0x0,
@@ -930,7 +932,7 @@ void C2_NAKED C2_HOOK_FASTCALL ApplyCar(tPipe_chunk** pChunk) {
     tU32 code = *(tU32*)*pChunk;
     tCar_spec* car;
     br_vector3 scaled;
-    br_vector4 out4;
+    br_vector3 com_offset;
 
     if ((code & 0xffffff00u) == 0) {
         car = &gProgram_state.current_car;
@@ -969,10 +971,8 @@ void C2_NAKED C2_HOOK_FASTCALL ApplyCar(tPipe_chunk** pChunk) {
     scaled.v[0] = car->centre_of_mass_world_scale.v[0] * 0.1449275f;
     scaled.v[1] = car->centre_of_mass_world_scale.v[1] * 0.1449275f;
     scaled.v[2] = car->centre_of_mass_world_scale.v[2] * 0.1449275f;
-    BrMatrix34ApplyV(&out4, &scaled, &car->car_master_actor->t.t.mat);
-    car->pos.v[0] += out4.v[3];
-    car->pos.v[1] += out4.v[0];
-    car->pos.v[2] += out4.v[0];
+    BrMatrix34ApplyV(&com_offset, &scaled, &car->car_master_actor->t.t.mat);
+    BrVector3Accumulate(&car->pos, &com_offset);
 
     *(float*)((tU8*)car + 0x4a4) = (float)((double)(int)*(tS16*)((tU8*)*pChunk + 0x40) * 2.1362956633198035e-06);
     *(float*)((tU8*)car + 0x1340) = (float)((int)(*(tU16*)((tU8*)*pChunk + 0x42) & 0x7ff) * 10);
