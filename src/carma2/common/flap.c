@@ -3011,7 +3011,9 @@ static __inline void C2_HOOK_FASTCALL FlapBits(tCar_spec* pCar) {
             AREndPipingSession();
         }
         BrVector3Copy(&car_crush_spec->field_0x138, &pCar->collision_info->v);
+#ifndef CARPOCALYPSE2_FIX_BUGS
         last_flap_bits = gPHIL_last_physics_tick;
+#endif
     }
 }
 #endif
@@ -3042,6 +3044,13 @@ void C2_NAKED C2_HOOK_FASTCALL DoFlapping(void) {
         }
     }
     gCount_toggled_doors = 0;
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    /* The original sets last_flap_bits after every car. The force on the doors of all cars but the
+     * first one, and of all cars between two steps of the physics, is then divided by zero. */
+    if (last_flap_bits == gPHIL_last_physics_tick) {
+        return;
+    }
+#endif
     for (i = 0; i < gNum_active_cars; i++) {
         tCar_spec* car;
 
@@ -3078,6 +3087,9 @@ void C2_NAKED C2_HOOK_FASTCALL DoFlapping(void) {
 #endif
         }
     }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    last_flap_bits = gPHIL_last_physics_tick;
+#endif
 #else
     __asm {
             sub esp, 0x34
