@@ -736,8 +736,8 @@ C2_NAKED br_quat* C2_HOOK_CDECL BrMatrix34ToQuat(br_quat* q, const br_matrix34* 
         q->z = (M(0, 1) - M(1, 0)) * s;
         return q;
     }
-    i = M_DIAG(1) >= M_DIAG(0) ? 1 : 0;
-    i = M_DIAG(2) >= M_DIAG(i) ? 2 : i;
+    i = M_DIAG(1) > M_DIAG(0) ? 1 : 0;
+    i = M_DIAG(2) > M_DIAG(i) ? 2 : i;
     j = (i + 1) % 3;
     k = (j + 1) % 3;
     tr = (br_scalar)sqrt(M_DIAG(i) - (M_DIAG(j) + M_DIAG(k)) + 1.f);
@@ -745,7 +745,7 @@ C2_NAKED br_quat* C2_HOOK_CDECL BrMatrix34ToQuat(br_quat* q, const br_matrix34* 
     Q_EL(i) = 0.5f * tr;
     Q_EL(j) = (M(i, j) + M(j, i)) * s;
     Q_EL(k) = (M(i, k) + M(k, i)) * s;
-    q->w = (M(k, j) - M(j, k)) * s;
+    q->w = (M(j, k) - M(k, j)) * s;
     return q;
 #else
     __asm {
