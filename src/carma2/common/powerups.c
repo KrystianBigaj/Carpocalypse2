@@ -6059,28 +6059,15 @@ int C2_NAKED C2_HOOK_FASTCALL GainAPOPotential(tPowerup* powerup, tCar_spec* car
 int C2_NAKED C2_HOOK_FASTCALL SetPissed(tPowerup* powerup, tCar_spec* car) {
 #ifndef CARPOCALYPSE2_MATCHING
     if (car != NULL && car->driver == eDriver_local_human) {
-        float* pOut;
-        int k;
-
         DRS3StartSound2(gXXX_outlet, 0xe11, 1, 0xff, 0xff, -1, -1);
         gPissed_next_time = GetTotalTime() + IRandomBetween(0x5dc, 0xbb8);
         gCredit_multiplier = *powerup->integer_params;
         gPissed_hold_time = powerup->float_params[3];
 
-        pOut = gPissed_flicker_frames;
-        do {
-            float* p = pOut;
-            for (k = 1; k; k--) {
-                float tmp;
-
-                p[-12] = powerup->float_params[0];
-                tmp = FRandomBetween(powerup->float_params[1], powerup->float_params[2]);
-                p[0] = tmp;
-                p[12] = FRandomBetween(0.0f, tmp);
-                p += 1;
-            }
-            pOut += 3;
-        } while ((int)pOut < (int)&gPissed_flicker_limit);
+        /* The only one of the twelve reserved waves */
+        gPissed_flicker[0] = powerup->float_params[0];
+        gPissed_flicker[12] = FRandomBetween(powerup->float_params[1], powerup->float_params[2]);
+        gPissed_flicker[24] = FRandomBetween(0.0f, gPissed_flicker[12]);
     }
     return powerup - gPowerup_array;
 #else
@@ -6949,16 +6936,12 @@ void C2_HOOK_FASTCALL MungeVouchers(tPowerup* powerup, tU32 time) {
 void C2_NAKED C2_HOOK_FASTCALL PissedEffect(tPowerup* powerup, tU32 time) {
 #ifndef CARPOCALYPSE2_MATCHING
     tU32 now;
-    float* pOut;
-    float* p;
-    int k;
-    float amp;
+    float amplitude;
     float period;
-    float phase_off;
-    double ph;
-    double c;
-    int idx;
-    float v;
+    float phase;
+    double angle;
+    double wave;
+    float fov;
 
     (void)powerup;
     (void)time;
@@ -6966,43 +6949,32 @@ void C2_NAKED C2_HOOK_FASTCALL PissedEffect(tPowerup* powerup, tU32 time) {
     if (gCredit_multiplier == 0) {
         return;
     }
-    pOut = gPissed_flicker_frames;
-    do {
-        p = pOut;
-        for (k = 1; k != 0; k--) {
-            amp = p[-12];
-            if (amp != 0.0f) {
-                period = p[0];
-                phase_off = p[12];
-                ph = fmod((double)now + phase_off, period) / period * 6.283185307179586;
-                if (ph > 4.71238898038469) {
-                    idx = (int)((6.283185307179586 - ph) * 40.74366543152521);
-                    c = (double)gCosine_array[idx];
-                } else if (ph > 3.141592653589793) {
-                    idx = (int)((ph - 3.141592653589793) * 40.74366543152521);
-                    c = -(double)gCosine_array[idx];
-                } else if (ph > 1.5707963267948966) {
-                    idx = (int)((3.141592653589793 - ph) * 40.74366543152521);
-                    c = -(double)gCosine_array[idx];
-                } else {
-                    idx = (int)(ph * 40.74366543152521);
-                    c = (double)gCosine_array[idx];
-                }
-                v = (float)((c * amp + 1.0f) * gCamera_angle * 182.04444444444445);
-                *(tU16*)((tU8*)gCamera->type_data + 6) = (tU16)(int)v;
-            }
-            p += 1;
+
+    /* The field of view swings */
+    amplitude = gPissed_flicker[0];
+    period = gPissed_flicker[12];
+    phase = gPissed_flicker[24];
+    if (amplitude != 0.0f) {
+        angle = fmod((double)now + phase, period) / period * 6.283185307179586;
+        if (angle > 4.71238898038469) {
+            wave = gCosine_array[(int)((6.283185307179586 - angle) * 40.74366543152521)];
+        } else if (angle > 3.141592653589793) {
+            wave = -gCosine_array[(int)((angle - 3.141592653589793) * 40.74366543152521)];
+        } else if (angle > 1.5707963267948966) {
+            wave = -gCosine_array[(int)((3.141592653589793 - angle) * 40.74366543152521)];
+        } else {
+            wave = gCosine_array[(int)(angle * 40.74366543152521)];
         }
-        pOut += 3;
-    } while (pOut < &gPissed_flicker_limit);
+        fov = (float)((wave * amplitude + 1.0f) * gCamera_angle * 182.04444444444445);
+        ((br_camera*)gCamera->type_data)->field_of_view = (br_angle)(int)fov;
+    }
+
     if (now > (tU32)gPissed_next_time) {
         int pitch;
-        int r;
         int sound;
 
         pitch = IRandomBetween(0x5dc, 0xbb8);
-        r = PercentageChance(50);
-        sound = r ? 0xe12 : 0xe13;
+        sound = PercentageChance(50) ? 0xe12 : 0xe13;
         DRS3StartSound2(gXXX_outlet, sound, 1, 0xff, 0xff, pitch, -1);
         gPissed_next_time = GetTotalTime() + IRandomBetween(0x5dc, 0xbb8);
     }
