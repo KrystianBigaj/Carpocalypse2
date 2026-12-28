@@ -234,7 +234,7 @@ tPhysics_object* gUnknown_006923d8;
 // GLOBAL: CARMA2_HW 0x0079d860
 tHeadup_text_buffer gHeadup_text_buffer_0079d860;
 
-extern int C2_HOOK_FASTCALL FUN_0045a7f0(char* pFilename, int* pArg2);
+extern int C2_HOOK_FASTCALL FUN_0045a7f0(char* pFilename, void** pArg2);
 extern const char* gSelected_actor_name;
 extern void C2_HOOK_CDECL MurderLastActor(void);
 
@@ -6145,7 +6145,41 @@ void C2_NAKED C2_HOOK_FASTCALL PollCarControls(tU32 pTime_difference) {
 void C2_NAKED C2_HOOK_FASTCALL FUN_0045a670(void) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    NOT_IMPLEMENTED();
+    if (gINT_0068b8e4) {
+        gINT_0068b8e4 = 0;
+        if (gAcc_poly_actor != NULL && gRender_acc_poly_actor) {
+            BrActorRemove(gAcc_poly_actor);
+            gRender_acc_poly_actor = 0;
+        }
+        return;
+    }
+    gINT_0068b8e4 = 1;
+    FUN_0044a8a0(gProgram_state.frame_rate_headup, 10, 350);
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gRace_head_ups); i++) {
+        FUN_0044a8a0(gRace_head_ups[i], 10, 120 + 10 * i);
+        ChangeHeadupFont(gRace_head_ups[i], -2);
+    }
+    CreateAccentPolyActor(8.f, 118.f, 130.f, 224.f);
+    if (gHeadup_text_buffer_0079d860.count == 0) {
+        /* The list of the actors of this race */
+        PathCat(path, gRace_path, "");
+        if (gHeadup_text_buffer_0079d860.field_0x14 < 5) {
+            gHeadup_text_buffer_0079d860.field_0x14 = 10;
+        }
+        gHeadup_text_buffer_0079d860.texts = NULL;
+        gHeadup_text_buffer_0079d860.field_0x4 = NULL;
+        gHeadup_text_buffer_0079d860.text_last_add = NULL;
+        gHeadup_text_buffer_0079d860.count = 0;
+        gHeadup_text_buffer_0079d860.pos_last_add = 0;
+        gHeadup_text_buffer_0079d860.field_0x10 = 22;
+        strcpy(extension, ".ACT");
+        DRstrlwr(extension);
+        args[0] = &gHeadup_text_buffer_0079d860;
+        args[1] = extension;
+        PDEnumPath(path, (tEnumPathCallback)FUN_0045a7f0, args);
+        gHeadup_text_buffer_0079d860.pos_last_add = 0;
+        gHeadup_text_buffer_0079d860.text_last_add = gHeadup_text_buffer_0079d860.texts;
+    }
 #else
     __asm {
             mov eax, dword ptr [gINT_0068b8e4]
@@ -6259,7 +6293,40 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0045a670(void) {
 void C2_NAKED C2_HOOK_FASTCALL FUN_0045acf0(void) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    NOT_IMPLEMENTED();
+    if (gINT_0068b8e4) {
+        gINT_0068b8e4 = 0;
+        if (gAcc_poly_actor != NULL && gRender_acc_poly_actor) {
+            BrActorRemove(gAcc_poly_actor);
+            gRender_acc_poly_actor = 0;
+        }
+        return;
+    }
+    gINT_0068b8e4 = 2;
+    FUN_0044a8a0(gProgram_state.frame_rate_headup, 10, 350);
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gRace_head_ups); i++) {
+        FUN_0044a8a0(gRace_head_ups[i], 10, 120 + 10 * i);
+        ChangeHeadupFont(gRace_head_ups[i], -2);
+    }
+    CreateAccentPolyActor(8.f, 118.f, 130.f, 224.f);
+    if (gHeadup_text_buffer_0079d880.count == 0) {
+        if (gHeadup_text_buffer_0079d880.field_0x14 < 5) {
+            gHeadup_text_buffer_0079d880.field_0x14 = 10;
+        }
+        gHeadup_text_buffer_0079d880.texts = NULL;
+        gHeadup_text_buffer_0079d880.field_0x4 = NULL;
+        gHeadup_text_buffer_0079d880.text_last_add = NULL;
+        gHeadup_text_buffer_0079d880.count = 0;
+        gHeadup_text_buffer_0079d880.pos_last_add = 0;
+        gHeadup_text_buffer_0079d880.field_0x10 = 22;
+        for (i = 0; i < 10; i++) {
+            text = malloc(sizeof(tHeadup_text));
+            if (text != NULL) {
+                memset(text, 0, sizeof(tHeadup_text));
+                sprintf(text->text, "WANKER  %02d", i);
+                FUN_0045a920(&gHeadup_text_buffer_0079d880, text, 0);
+            }
+        }
+    }
 #else
     __asm {
             mov eax, dword ptr [gINT_0068b8e4]

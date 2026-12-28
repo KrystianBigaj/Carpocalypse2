@@ -1863,15 +1863,15 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0045b790(void* pThis) {
 }
 
 // FUNCTION: CARMA2_HW 0x0045a7f0
-int C2_NAKED C2_HOOK_FASTCALL FUN_0045a7f0(char* pFilename, int* pArg2) {
+int C2_NAKED C2_HOOK_FASTCALL FUN_0045a7f0(char* pFilename, void** pArg2) {
 #ifndef CARPOCALYPSE2_MATCHING
     char local_100[256];
     char* substr;
     void* this_ptr;
     tHeadup_text* mem;
 
-    this_ptr = (void*)pArg2[0];
-    substr = (char*)pArg2[1];
+    this_ptr = pArg2[0];
+    substr = pArg2[1];
     memcpy(local_100, pFilename, strlen(pFilename) + 1);
     DRstrlwr(local_100);
     if (strstr(local_100, "POWERUP") == NULL && strstr(local_100, "CPOINT") == NULL && strstr(local_100, "TRACKX") == NULL) {
