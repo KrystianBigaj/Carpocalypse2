@@ -23547,9 +23547,11 @@ steer_centre:
             if (pCar->max_force_rear <= v87) {
                 pCar->torque = -(pCar->revs * pCar->revs / 100000000.f) - 0.1f;
             } else {
-                float v177 = sqrt(pCar->max_force_rear * pCar->max_force_rear - v87 * v87);
+                /* stay just below the limit */
+                double limit = pCar->max_force_rear * 0.99f;
+                float v177 = (float)sqrt(limit * limit - (double)v87 * v87);
                 ts3 = ts2 < 0.f ? -1.f : 1.f;
-                ts4 = (ts2 - ts3 * v177) * 0.99f;
+                ts4 = ts2 - ts3 * v177;
                 if (fabs(ts2) > fabs(ts4)) {
                     ts2 = ts4;
                 }
@@ -23677,6 +23679,13 @@ steer_centre:
                 pCar->wheel_slip |= 2;
             }
             break;
+        }
+        if (pCar->wheel_slip
+                && pCar->turn_speed * pCar->curvature > 0.f
+                && fabs(v109) > gFloat_005897ec
+                && pCar->curvature * v109 < 0.f
+                && !pCar->keys.brake && !pCar->keys.change_down) {
+            pCar->turn_speed = 0.f;
         }
         v135 = sqrt(v108 * v108 + v98 * v98) / 2.0;
         if (v135 > 0.0001f) {
