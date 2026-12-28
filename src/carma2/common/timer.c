@@ -351,7 +351,7 @@ void C2_NAKED C2_HOOK_FASTCALL Timers_Draw(br_pixelmap* pScreen) {
         BrPixelmapRectangle(pScreen,
             gTimers_draw_x - 2,
             gTimers_draw_y + longest_duration_timer * gTimers_draw_y_stride - 2,
-            (int)(gTimers[longest_duration_timer].total_duration * draw_factor - 5.0f),
+            (int)(gTimers[longest_duration_timer].total_duration * draw_factor + 5.0f),
             6,
             RGB565_TO_BACKSCREEN_COLOUR(0x1f, 0x3e, 0x1f));
     }

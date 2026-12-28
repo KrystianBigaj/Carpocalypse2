@@ -7972,20 +7972,20 @@ void C2_NAKED C2_HOOK_FASTCALL ScalePedPersonality(tPed_personality* pPersonalit
             for (a = 0; a < 2; a++) {
                 for (j = 0; j < 4; j++) {
                     br_model* model = (*bone).models[j].models[a];
+                    br_vertex* v;
+                    int n;
 
-                    if (model != NULL) {
-                        br_vertex* v;
-                        int n;
-
-                        v = model->vertices;
-                        for (n = 0; n < model->nvertices; n++) {
-                            v->p.v[0] *= s[0];
-                            v->p.v[1] *= s[1];
-                            v->p.v[2] *= s[2];
-                            v = (br_vertex*)((char*)v + 0x28);
-                        }
-                        BrModelUpdate(model, BR_MODU_VERTEX_POSITIONS);
+                    if (model == NULL) {
+                        break;
                     }
+                    v = model->vertices;
+                    for (n = 0; n < model->nvertices; n++) {
+                        v->p.v[0] *= s[0];
+                        v->p.v[1] *= s[1];
+                        v->p.v[2] *= s[2];
+                        v = (br_vertex*)((char*)v + 0x28);
+                    }
+                    BrModelUpdate(model, BR_MODU_VERTEX_POSITIONS);
                 }
             }
 
