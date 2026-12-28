@@ -1,9 +1,13 @@
 #include "interface-network_options.h"
 
+#include "frontend_network_options.h"
 #include "interface.h"
+#include "interface-main.h"
+
+extern int C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend);
+
 // GLOBAL: CARMA2_HW 0x00610208
 tFrontend_spec gFrontend_NETWORK_OPTIONS = {
-#if 0 // FIXME: enable this
     "NetworkOptions",
     0,
     33,
@@ -49,10 +53,7 @@ tFrontend_spec gFrontend_NETWORK_OPTIONS = {
         { 0x403,    NetOptions_CreditsRoller,   NULL, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
         { 0x403,    NetOptions_TargetRoller,    NULL, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
         { 0x403,    NetOptions_TargetRoller,    NULL, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
-        { 0x7,      NetOptions_Ok,              NULL, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
-        { 0x8,      NetOptions_Cancel,          NULL, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
+        { 0x7,      NetOptions_Ok,              (void*)1, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
+        { 0x8,      NetOptions_Cancel,          (void*)1, 0, 17, 18, 0, 0, 0, 0, 1, 1, },
     }
-#else
-    0
-#endif
 };

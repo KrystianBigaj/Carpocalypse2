@@ -1,9 +1,14 @@
 #include "interface-network.h"
 
+#include "frontend_network.h"
 #include "interface.h"
+#include "interface-main.h"
+#include "interface-network_options.h"
+
+extern tFrontend_spec gFrontend_OPTIONS;
+
 // GLOBAL: CARMA2_HW 0x005b39b8
 tFrontend_spec gFrontend_NETWORK = {
-#if 0 // FIXME: enable this
     "Network",
     0,
     31,
@@ -50,7 +55,4 @@ tFrontend_spec gFrontend_NETWORK = {
         { 0x99,     NetworkStartJoin,       NULL,                               0, 17, 18, 0, 0, 0, 0, 1, 1, },
         { 0x404,    temp,                   NULL,                               0, 17, 18, 0, 0, 0, 0, 0, 1, },
     }
-#else
-    0
-#endif
 };

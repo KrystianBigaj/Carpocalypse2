@@ -63,7 +63,7 @@ tFrontend_spec gFrontend_GRAPHICS = {
         { 0x41, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
         { 0x42, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
         { 0x43, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
-        { 0x25, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
+        { 0x25, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 0, 1 },
         { 0x40, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
         { 0x41, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
         { 0x42, temp, NULL,         0, 0, 0, 0, 0, 0, 0, 1, 1 },
