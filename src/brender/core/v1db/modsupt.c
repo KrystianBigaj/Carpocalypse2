@@ -49,6 +49,11 @@ extern char gMatchFloat_0058b7c4[];
 extern char gMatchFloat_0058b7c8[];
 extern char gMatchFloat_00663348[];
 #endif
+#ifndef CARPOCALYPSE2_MATCHING
+/* Unlike BrAngleToDegrees, this keeps the part behind the point */
+#define ANGLE_TO_DEGREES(A) ((br_angle)(A) * 0.0054931640625)
+#endif
+
 // FUNCTION: CARMA2_HW 0x00521490
 void C2_NAKED C2_HOOK_CDECL BrModelApplyMap(br_model* model, int map_type, br_matrix34* xform) {
 #ifndef CARPOCALYPSE2_MATCHING
@@ -71,16 +76,16 @@ void C2_NAKED C2_HOOK_CDECL BrModelApplyMap(br_model* model, int map_type, br_ma
             vp->map.v[1] = (mv.v[1] + 1.f) * 0.5f;
             break;
         case BR_APPLYMAP_SPHERE:
-            vp->map.v[0] = BrAngleToDegrees(BR_ATAN2(-mv.v[2], mv.v[0])) / 360.f;
-            d = BR_MAC2(mv.v[0], mv.v[0], mv.v[2], mv.v[2]);
-            vp->map.v[1] = 1.f - BrAngleToDegrees(BR_ATAN2(d, mv.v[1])) / 180.f;
+            vp->map.v[0] = (br_scalar)(ANGLE_TO_DEGREES(BR_ATAN2(-mv.v[2], mv.v[0])) * (1.f / 360.f));
+            d = (br_scalar)sqrt(BR_MAC2(mv.v[0], mv.v[0], mv.v[2], mv.v[2]));
+            vp->map.v[1] = (br_scalar)(1.f - ANGLE_TO_DEGREES(BR_ATAN2(d, mv.v[1])) * (1.f / 180.f));
             break;
         case BR_APPLYMAP_CYLINDER:
-            vp->map.v[0] = BrAngleToDegrees(BR_ATAN2(-mv.v[2], mv.v[0])) / 360.f;
+            vp->map.v[0] = (br_scalar)(ANGLE_TO_DEGREES(BR_ATAN2(-mv.v[2], mv.v[0])) * (1.f / 360.f));
             vp->map.v[1] = (mv.v[1] + 1.f) * 0.5f;
             break;
         case BR_APPLYMAP_DISC:
-            vp->map.v[0] = BrAngleToDegrees(BR_ATAN2(-mv.v[1], mv.v[0])) / 360.f;
+            vp->map.v[0] = (br_scalar)(ANGLE_TO_DEGREES(BR_ATAN2(-mv.v[1], mv.v[0])) * (1.f / 360.f));
             vp->map.v[1] = (br_scalar)sqrt(BR_MAC2(mv.v[0], mv.v[0], mv.v[1], mv.v[1]));
             break;
         case BR_APPLYMAP_NONE:
