@@ -288,10 +288,6 @@ void C2_NAKED C2_HOOK_FASTCALL ReadShrapnelSideEffects(FILE* pF, tShrapnel_side_
         int i;
 
         C2_HOOK_BUG_ON(sizeof(tSmash_side_effect) != 0x4c);
-#if 0
-        /* FIXME: remove once we found something */
-        PDFatalError("Non-zero non shash side effect detected! Notify carpocalypse2 developers!");
-#endif
         pShrapnel_side_effects->side_effects = BrMemAllocate(pShrapnel_side_effects->count_side_effects * sizeof(tSmash_side_effect), kMem_smash_side_effects);
         for (i = 0; i < pShrapnel_side_effects->count_side_effects; i++) {
             int i1, i2;
@@ -307,7 +303,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReadShrapnelSideEffects(FILE* pF, tShrapnel_side_
                 pShrapnel_side_effects->side_effects[i].field_0x28 = 0;
             } else if (s[0] == '*' && DRStricmp(s + strlen(s) - 4, ".MAT") == 0) {
                 pShrapnel_side_effects->side_effects[i].field_0x28 = 1;
-            } else if (DRStricmp(s + strlen(s) - 4, ".DAT") == 0 || DRStricmp(s + strlen(s) - 4, ".ACT") == 0) {
+            } else if (s[0] == '*' && (DRStricmp(s + strlen(s) - 4, ".DAT") == 0 || DRStricmp(s + strlen(s) - 4, ".ACT") == 0)) {
                 pShrapnel_side_effects->side_effects[i].field_0x28 = 2;
             } else if (DRStricmp(s, "&*") == 0) {
                 pShrapnel_side_effects->side_effects[i].field_0x28 = 3;
@@ -593,10 +589,6 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarCuboidActivation(FILE* pF, tNon_car_cub
 
         C2_HOOK_BUG_ON(sizeof(tNon_car_cuboid_activation) != 0x40);
 
-#if 1
-        /* FIXME: remove once we found something */
-        PDFatalError("Non-zero non car cuboid activation detected! Notify carpocalypse2 developers!");
-#endif
         pNon_car_cuboid_activations->activations = BrMemAllocate(pNon_car_cuboid_activations->count_activations * sizeof(tNon_car_cuboid_activation), kMem_smash_side_effects);
         for (i = 0; i < pNon_car_cuboid_activations->count_activations; i++) {
             int i1, i2;
@@ -614,7 +606,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarCuboidActivation(FILE* pF, tNon_car_cub
             pNon_car_cuboid_activations->activations[i].field_0x30 = GetAScalar(pF);
             pNon_car_cuboid_activations->activations[i].field_0x34 = GetAScalar(pF);
             pNon_car_cuboid_activations->activations[i].field_0x38 = GetAScalar(pF);
-            pNon_car_cuboid_activations->activations[i].field_0x3c = GetAScalar(pF) / 10.f;
+            pNon_car_cuboid_activations->activations[i].field_0x3c = GetAScalar(pF) * 0.1f;
         }
     }
 #else
