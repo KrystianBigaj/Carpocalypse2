@@ -938,7 +938,7 @@ select_initial_it:
                         car_left = j;
                     }
                 }
-                gNet_players[i].score += (&gScore_winner)[-cars_left];
+                gNet_players[i].score += gNet_points[CARPOCALYPSE2_ASIZE(gNet_points) - 1 - cars_left];
                 if (cars_left == 1) {
                     DeclareWinner(car_left);
                 } else if (cars_left <= 0) {
@@ -1063,7 +1063,7 @@ select_wasted_it:
         if (cars_left) {
             lowest_score_player->car->knackered = 1;
             lowest_score_player->wasted = 1;
-            lowest_score_player->score2 += (&gScore_winner)[-cars_left];
+            lowest_score_player->score2 += gNet_points[CARPOCALYPSE2_ASIZE(gNet_points) - 1 - cars_left];
             lowest_score_player->score2 = -1;
             if (player_left == -1) {
                 for (i = 0; i < gNumber_of_net_players; i++) {

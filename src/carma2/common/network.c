@@ -97,6 +97,10 @@ extern tNet_message_memory* gDynamic_messages;
 // GLOBAL: CARMA2_HW 0x00688b1c
 int gNet_storage_space_initialized;
 
+// GLOBAL: CARMA2_HW 0x00659bfc
+const int gNet_points[13] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20 };
+
+// The last one of gNet_points
 // GLOBAL: CARMA2_HW 0x00659c2c
 int gScore_winner = 20;
 

@@ -261,6 +261,8 @@ extern int gNet_service_disable;
 
 extern int gNet_storage_space_initialized;
 
+extern const int gNet_points[13];
+
 extern int gScore_winner;
 
 extern int gReceived_game_scores;
