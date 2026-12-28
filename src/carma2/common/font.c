@@ -36,19 +36,6 @@
 #define POLYFONT_PACK_USER(FONT_CHARACTER, GENERATION) ((void*)(uintptr_t)((FONT_CHARACTER) + ((GENERATION) << 16)))
 #define POLYFONT_MATERIAL_GET_FONT_CHARACTER(MATERIAL) (((uintptr_t)(MATERIAL)->user) & 0xffff)
 #define POLYFONT_MATERIAL_GET_GENERATION(MATERIAL) ((((uintptr_t)(MATERIAL)->user) >> 16) & 0xffff)
-typedef struct tPolyPixGlyph {
-    int used;
-    int w;
-    int h;
-    br_uint_16* pixels; /* RGB_565, magenta already keyed to 0 */
-} tPolyPixGlyph;
-
-typedef struct tPolyPixSet {
-    char path[256];
-    int ascii_offset;
-    tPolyPixGlyph glyphs[256];
-    void* res;
-} tPolyPixSet;
 
 // GLOBAL: CARMA2_HW 0x00686498
 tU16 polyFontMaterialCounter;
@@ -157,7 +144,6 @@ int gDRFont_to_polyfont_mapping[24] = {
 // GLOBAL: CARMA2_HW 0x0059ad28
 int gRender_poly_text = 1;
 
-static tPolyPixSet* poly_pix_sets[16];
 
 #ifdef CARPOCALYPSE2_MATCHING
 extern br_actor* C2_HOOK_CDECL BrActorAdd();
@@ -1382,8 +1368,8 @@ br_model* C2_HOOK_FASTCALL CreateFontCharacterModel(int pIndex, int pAscii, int 
         model = model->user;
     }
     model = BrModelAllocate("String Model", 4, 2);
-    model->user = gPoly_fonts[pIndex].glyphs[pIndex].model;
-    gPoly_fonts[pIndex].glyphs[pIndex].model = model;
+    model->user = gPoly_fonts[pIndex].model;
+    gPoly_fonts[pIndex].model = model;
     if (model == NULL) {
         FatalError(kFatalError_CouldNotCreateTexturesPages_S, pName);
     }
@@ -1868,163 +1854,6 @@ void C2_NAKED C2_HOOK_FASTCALL LoadInterfaceFonts(void) {
 }
 
 
-#ifndef CARPOCALYPSE2_MATCHING
-/* ==== direct PIXIES.P16 parser (x64-safe) ====
- * The retail BrPixelmapLoadMany chunk walker misparses multi-chunk font
- * archives on 64-bit hosts, so CreatePolyFont sources glyphs from this
- * instead: big-endian {id,size} chunks; id 0x3d = pixelmap header
- * (type u8, row_bytes/w/h/origin u16 BE, mip u16, asciz name), id 0x21 =
- * pixel block; names are ASCII codes ("65.PIX" = 'A'); ARGB_4444 pixels
- * with magenta chroma key. */
-static tPolyPixSet* PolyPixGet(const char* the_path) {
-    int i;
-    tPolyPixSet* ps;
-    FILE* f;
-    long sz;
-    tU8* buf;
-    tU32 nbFiles;
-    tU8* rec;
-    tU8* cur;
-    tU8* p16 = NULL;
-    long p16_len = 0;
-    tU32 k;
-    char (*names)[256];
-    tU8** datas;
-
-    for (i = 0; i < 16; i++) {
-        if (poly_pix_sets[i] != NULL && strcmp(poly_pix_sets[i]->path, the_path) == 0) {
-            return poly_pix_sets[i];
-        }
-    }
-    for (i = 0; i < 16; i++) {
-        if (poly_pix_sets[i] == NULL) break;
-    }
-    if (i == 16) return NULL;
-    ps = BrResAllocate(NULL, sizeof(*ps), BR_MEMORY_APPLICATION);
-    if (ps == NULL) return NULL;
-    strcpy(ps->path, the_path);
-    poly_pix_sets[i] = ps;
-
-    f = PFfopen(the_path, "rb"); /* TWT-aware: reads from mounted archive */
-    if (f == NULL) return ps;
-    fseek(f, 0, SEEK_END);
-    sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    buf = BrMemAllocate(sz, BR_MEMORY_APPLICATION);
-    if (buf == NULL || fread(buf, 1, sz, f) != (size_t)sz) {
-        BrMemFree(buf);
-        PFfclose(f);
-        return ps;
-    }
-    PFfclose(f);
-    nbFiles = *(tU32*)(buf + 4);
-    rec = buf + 8;
-    cur = buf + 8 + nbFiles * 56;
-    for (k = 0; k < nbFiles; k++) {
-        tU32 fsz = *(tU32*)rec;
-        const char* nm = (const char*)(rec + 4);
-        if (strcmp(nm, "PIXIES.P16") == 0) {
-            p16 = cur;
-            p16_len = fsz;
-        }
-        cur += (fsz + 3u) & ~3u;
-        rec += 56;
-    }
-    if (p16 == NULL) {
-        BrMemFree(buf);
-        return ps;
-    }
-    memset(ps->glyphs, 0, sizeof(ps->glyphs));
-    ps->ascii_offset = 31;
-    /* walk chunks */
-    {
-        long pos = 0;
-        int cur_valid = 0;
-        int cur_rb = 0, cur_w = 0, cur_h = 0;
-        char cur_name[33];
-        while (pos + 8 <= p16_len) {
-            tU32 cid = ((tU32)p16[pos] << 24) | ((tU32)p16[pos+1] << 16) | ((tU32)p16[pos+2] << 8) | p16[pos+3];
-            tU32 csize = ((tU32)p16[pos+4] << 24) | ((tU32)p16[pos+5] << 16) | ((tU32)p16[pos+6] << 8) | p16[pos+7];
-            if (pos + 8 + (long)csize > p16_len) break;
-            if (cid == 0x3d && csize >= 13) {
-                tU8* p = &p16[pos + 8];
-                size_t nl;
-                cur_rb = (p[1] << 8) | p[2];
-                cur_w = (p[3] << 8) | p[4];
-                cur_h = (p[5] << 8) | p[6];
-                for (nl = 0; nl < 32 && p[13 + nl] != 0; nl++) cur_name[nl] = (char)p[13 + nl];
-                cur_name[nl] = '\0';
-                cur_valid = (cur_rb > 0 && cur_w > 0 && cur_h > 0 && nl > 0);
-            } else if (cid == 0x21 && cur_valid) {
-                tU8* px = &p16[pos + 8 + csize - (long)cur_h * cur_rb];
-                int x, y;
-                int ascii = atoi(cur_name);
-                if (ascii >= 0 && ascii < 256) {
-                    tPolyPixGlyph* g = &ps->glyphs[ascii];
-                    if (g->pixels == NULL) {
-                        g->pixels = BrMemAllocate((cur_w * cur_h) * 2, BR_MEMORY_APPLICATION);
-                        if (g->pixels != NULL) {
-                            g->w = cur_w;
-                            g->h = cur_h;
-                            for (y = 0; y < cur_h; y++) {
-                                for (x = 0; x < cur_w; x++) {
-                                    tU16 v = (tU16)(px[y * cur_rb + x * 2] | (px[y * cur_rb + x * 2 + 1] << 8));
-                                    unsigned r = (v >> 8) & 0xF;
-                                    unsigned gg = (v >> 4) & 0xF;
-                                    unsigned b = v & 0xF;
-                                    unsigned a = (v >> 12) & 0xF;
-                                    tU16 r5, g6, b5;
-                                    if (a == 0 || (r == 15 && gg == 0 && b == 15)) {
-                                        g->pixels[y * cur_w + x] = 0;
-                                        continue;
-                                    }
-                                    r5 = (tU16)((r << 1 | r >> 3));
-                                    g6 = (tU16)((gg << 2 | gg >> 2));
-                                    b5 = (tU16)((b << 1 | b >> 3));
-                                    g->pixels[y * cur_w + x] = (tU16)((r5 << 11) | (g6 << 5) | b5);
-                                }
-                            }
-                            g->used = 1;
-                        }
-                    }
-                }
-                cur_valid = 0;
-            } else if (cid == 0) {
-                /* separator chunk, keep walking */
-            }
-            pos += 8 + csize;
-        }
-    }
-    BrMemFree(buf);
-    return ps;
-}
-
-static br_pixelmap* PolyPixGetGlyphMap(tPolyPixSet* ps, int ascii) {
-    tPolyPixGlyph* g;
-    br_pixelmap* pm;
-    int x, y;
-    if (ps == NULL || ascii < 0 || ascii >= 256 || !ps->glyphs[ascii].used) {
-        return NULL;
-    }
-    g = &ps->glyphs[ascii];
-    pm = BrPixelmapAllocate(BR_PMT_RGBA_4444, g->w, g->h, NULL, 0);
-    if (pm == NULL) return NULL;
-    strcpy(pm->identifier, "polypix");
-    for (y = 0; y < g->h; y++) {
-        br_uint_16* row = (br_uint_16*)((char*)pm->pixels + y * pm->row_bytes);
-        for (x = 0; x < g->w; x++) {
-            tU16 src = g->pixels[y * g->w + x];
-            tU16 r5 = (src >> 11) & 0x1F;
-            tU16 g6 = (src >> 5) & 0x3F;
-            tU16 b5 = src & 0x1F;
-            /* back to 4444 nibbles: r@8-11, g@4-7, b@0-3, alpha@12-15;
-             * src==0 is the magenta chroma key -> fully transparent */
-            row[x] = src == 0 ? 0 : (tU16)(0xF000 | ((r5 >> 1) << 8) | ((g6 >> 1) << 4) | (b5 >> 1));
-        }
-    }
-    return pm;
-}
-#endif
 
 // FUNCTION: CARMA2_HW 0x004643f0
 void C2_NAKED C2_HOOK_FASTCALL CreatePolyFont(const char* pName, int pSize, int pIndex) {
@@ -2095,14 +1924,6 @@ void C2_NAKED C2_HOOK_FASTCALL CreatePolyFont(const char* pName, int pSize, int 
         ascii = gPoly_fonts[pIndex].asciiOffset + i;
         sprintf(s2, "%d.PIX", ascii);
         PathCat(s, s, s2);
-#ifndef CARPOCALYPSE2_MATCHING
-        {
-            static tPolyPixSet* poly_ps;
-            if (poly_ps == NULL) poly_ps = PolyPixGet(the_path);
-            map = PolyPixGetGlyphMap(poly_ps, ascii);
-        }
-        if (map == NULL)
-#endif
         map = GetThisFuckingPixelmap(the_path, s2, 0);
         if (map != NULL) {
             if (gTexture_maps[gSize_font_texture_pages] == NULL) {
@@ -2117,41 +1938,6 @@ void C2_NAKED C2_HOOK_FASTCALL CreatePolyFont(const char* pName, int pSize, int 
                 fflush(stdout);
                 BrFailure("BLOODY FONTS :(");
             } else {
-#ifndef CARPOCALYPSE2_MATCHING
-                /* Tint the glyph with this font slot's border colours
-                 * (bilinear across the four corners) before packing, so the
-                 * text colour matches the retail vertex-colour modulation
-                 * without relying on the software vertex pipeline. */
-                {
-                    int px, py;
-                    tRGBColour* tl = &gPoly_font_border_colours[pIndex].tl;
-                    tRGBColour* tr = &gPoly_font_border_colours[pIndex].tr;
-                    tRGBColour* bl = &gPoly_font_border_colours[pIndex].bl;
-                    tRGBColour* br = &gPoly_font_border_colours[pIndex].br;
-                    for (py = 0; py < pSize; py++) {
-                        for (px = 0; px < pSize; px++) {
-                            tU16 v;
-                            int r, g, b;
-                            float fx = (pSize > 1) ? (float)px / (pSize - 1) : 0.f;
-                            float fy = (pSize > 1) ? (float)py / (pSize - 1) : 0.f;
-                            v = *(tU16*)((char*)map->pixels + py * map->row_bytes + px * 2);
-                            if ((v >> 12) == 0) {
-                                continue;
-                            }
-                            /* multiply, mirroring the retail vertex-colour
-                             * modulation (texel * border colour / 255) */
-                            r = (int)((((tl->r * (1-fx) + tr->r * fx) * (1-fy)) + ((bl->r * (1-fx) + br->r * fx) * fy)) * ((v >> 8 & 0xF) * 17) / 255.f);
-                            g = (int)((((tl->g * (1-fx) + tr->g * fx) * (1-fy)) + ((bl->g * (1-fx) + br->g * fx) * fy)) * ((v >> 4 & 0xF) * 17) / 255.f);
-                            b = (int)((((tl->b * (1-fx) + br->b * fx) * (1-fy)) + ((bl->b * (1-fx) + br->b * fx) * fy)) * ((v & 0xF) * 17) / 255.f);
-                            if (r > 255) r = 255;
-                            if (g > 255) g = 255;
-                            if (b > 255) b = 255;
-                            v = (tU16)(0xF000 | ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
-                            *(tU16*)((char*)map->pixels + py * map->row_bytes + px * 2) = v;
-                        }
-                    }
-                }
-#endif
                 DRPixelmapRectangleCopy(
                         gTexture_maps[gSize_font_texture_pages],
                         tex_x, tex_y,
