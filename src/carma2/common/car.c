@@ -541,10 +541,10 @@ const int gINT_0058f698[3] = {
 float gFloat_0058f6a8 = 0.2f;
 
 // GLOBAL: CARMA2_HW 0x00679400
-int gINT_00679400;
+tS3_sound_tag gScrape_tag;
 
 // GLOBAL: CARMA2_HW 0x00679404
-int gINT_00679404;
+tS3_volume gLast_scrape_vol;
 
 // GLOBAL: CARMA2_HW 0x00589508
 const double gBrAngleToRadiansScale = 0.00009587379924285257;
@@ -10168,10 +10168,6 @@ int C2_NAKED C2_HOOK_FASTCALL ProcessForcesCallback(tCollision_contact* pContact
     int pitch;
     br_vector3 velocity;
     br_vector3 world_velocity;
-    // GLOBAL: CARMA2_HW 0x00679400
-    static tS3_sound_tag scrape_tag;
-    // GLOBAL: CARMA2_HW 0x00679404
-    static tS3_volume last_scrape_vol;
 
     num_impacts = 0;
     max_impulse = -1.f;
@@ -10555,17 +10551,17 @@ merge_done:
                         CrashNoise(&world_force, &world_point, material);
                         volume = (int)((int)(BrVector3Length(&world_velocity) * 7.0f) * 6.9);
                         if (gFriction_materials[material].scrape_noise_index != -1) {
-                            if (!(scrape_tag != 0 && DRS3SoundStillPlaying(scrape_tag)) && volume > 30) {
-                                last_scrape_vol = volume;
+                            if (!(gScrape_tag != 0 && DRS3SoundStillPlaying(gScrape_tag)) && volume > 30) {
+                                gLast_scrape_vol = volume;
                                 BrVector3Set(&zero_velocity, 0.f, 0.f, 0.f);
                                 pitch = IRandomBetween(0xc000, 0x14000);
-                                scrape_tag = DRS3StartSound3D(gXXX_outlet,
+                                gScrape_tag = DRS3StartSound3D(gXXX_outlet,
                                     gScrape_sound_id[IRandomBetween(0, 2)],
                                     &world_point, &zero_velocity, 1, volume,
                                     pitch, 0x10000);
-                            } else if (volume > last_scrape_vol) {
-                                DRS3ChangeVolume(scrape_tag, volume);
-                                last_scrape_vol = volume;
+                            } else if (volume > gLast_scrape_vol) {
+                                DRS3ChangeVolume(gScrape_tag, volume);
+                                gLast_scrape_vol = volume;
                             }
                         }
                     }
@@ -12440,7 +12436,7 @@ merge_done:
             mov edi, eax
             cmp ecx, -1
             je L0041d8e1
-            mov ecx, dword ptr [gINT_00679400]
+            mov ecx, dword ptr [gScrape_tag]
             test ecx, ecx
             je L0041d844
             call DRS3SoundStillPlaying
@@ -12469,16 +12465,16 @@ merge_done:
             mov edx, dword ptr [eax*4 + gScrape_sound_id]
             mov ecx, dword ptr [gXXX_outlet]
             call DRS3StartSound3D
-            mov dword ptr [gINT_00679400], eax
-            mov dword ptr [gINT_00679404], edi
+            mov dword ptr [gScrape_tag], eax
+            mov dword ptr [gLast_scrape_vol], edi
             jmp L0041d8e1
     L0041d8bd:
-            cmp edi, dword ptr [gINT_00679404]
+            cmp edi, dword ptr [gLast_scrape_vol]
             jle L0041d8e1
-            mov ecx, dword ptr [gINT_00679400]
+            mov ecx, dword ptr [gScrape_tag]
             mov edx, edi
             call DRS3ChangeVolume
-            mov dword ptr [gINT_00679404], edi
+            mov dword ptr [gLast_scrape_vol], edi
             jmp L0041d8e1
     L0041d8da:
             mov ebp, dword ptr [esp + 0x94]
