@@ -82,7 +82,7 @@
             }                                                                                   \
             break;                                                                              \
         case eMove_flash:                                                                       \
-            if (2 * fmodf(f_the_time, (PERIOD)) > (PERIOD)) { \
+            if (!(2 * fmodf(f_the_time, (PERIOD)) <= (PERIOD))) { \
                 DEST = (FLASH_VALUE);                                                           \
             } else {                                                                            \
                 DEST = -(FLASH_VALUE);                                                          \
@@ -7787,9 +7787,9 @@ static __inline int C2_HOOK_FASTCALL CalculateTextureBitsValue(tFunk_texturebits
                                                         * (AMPLITUDE) \
                                                     : 0.0f) \
                                           : ((MODE) == eMove_flash \
-                                                    ? (fmod((TIME), (PERIOD)) * 2.0 > (PERIOD) \
-                                                              ? -(AMPLITUDE) \
-                                                              : (AMPLITUDE)) \
+                                                    ? (fmod((TIME), (PERIOD)) * 2.0 <= (PERIOD) \
+                                                              ? (AMPLITUDE) \
+                                                              : -(AMPLITUDE)) \
                                                     : ((MODE) == eMove_texturebits \
                                                               ? CalculateTextureBitsValue(TEXTUREBITS) \
                                                               : GROOVE_PATH_SIN_COS(sinf, TIME, PERIOD, AMPLITUDE)))))))
@@ -7804,7 +7804,7 @@ static __inline int C2_HOOK_FASTCALL CalculateTextureBitsValue(tFunk_texturebits
                                 : ((MODE) == eMove_linear \
                                           ? ((PERIOD) != 0.0f ? MapSawToTriangle((float)(GROOVE_SAW(TIME, PERIOD))) * 360.0 : 0.0) \
                                           : ((MODE) == eMove_flash \
-                                                    ? (fmod((TIME), (PERIOD)) * 2.0 > (PERIOD) ? -360.0 : 360.0) \
+                                                    ? (fmod((TIME), (PERIOD)) * 2.0 <= (PERIOD) ? 360.0 : -360.0) \
                                                     : ((MODE) == eMove_texturebits \
                                                               ? CalculateTextureBitsValue(TEXTUREBITS) \
                                                               : ((PERIOD) != 0.0f ? sin(BrAngleToRadian(BrDegreeToAngle(GROOVE_SAW(TIME, PERIOD) * 360.0))) * 360.0 : 0.0))))))))
@@ -7819,7 +7819,7 @@ static __inline int C2_HOOK_FASTCALL CalculateTextureBitsValue(tFunk_texturebits
                                 : ((MODE) == eMove_linear \
                                           ? ((PERIOD) != 0.0f ? MapSawToTriangle((float)(GROOVE_SAW(TIME, PERIOD))) * (AMPLITUDE) : 0.0f) \
                                           : ((MODE) == eMove_flash \
-                                                    ? (fmod((TIME), (PERIOD)) * 2.0 > (PERIOD) ? -(AMPLITUDE) : (AMPLITUDE)) \
+                                                    ? (fmod((TIME), (PERIOD)) * 2.0 <= (PERIOD) ? (AMPLITUDE) : -(AMPLITUDE)) \
                                                     : ((MODE) == eMove_texturebits \
                                                               ? CalculateTextureBitsValue(TEXTUREBITS) \
                                                               : ((PERIOD) != 0.0f ? BR_SIN(BrDegreeToAngle(GROOVE_SAW(TIME, PERIOD) * 360.0)) * (AMPLITUDE) : 0.0f)))))))
