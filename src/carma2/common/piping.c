@@ -113,7 +113,7 @@ volatile br_scalar gUNK_0069410c;
 const double gDouble_0058a908 = 468099.99999999994;
 
 // GLOBAL: CARMA2_HW 0x0058ab98
-const double gDouble_0058ab98 = 0.000004;
+const double gDouble_0058ab98 = 0.000004000000000000001;
 
 
 // GLOBAL: CARMA2_HW 0x00676908

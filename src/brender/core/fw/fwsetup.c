@@ -248,7 +248,7 @@ void* functionPointers_BRCORE1[185] = {
     _M_br_object_queryBuffer,
     _M_br_object_queryMany,
     _M_br_object_queryManySize,
-    _PRO
+    _EPI /* _PRO does the same */
 };
 
 // GLOBAL: CARMA2_HW 0x00665710

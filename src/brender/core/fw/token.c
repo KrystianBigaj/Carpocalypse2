@@ -510,7 +510,7 @@ token_type tokenTypes[37] = {
     { "_O",     BRT_OBJECT,           2, },
     { "_F",     BRT_FLOAT,            2, },
     { "_B",     BRT_BOOLEAN,          2, },
-    { NULL,     BRT_NONE,             0, },
+    { "",       BRT_NONE,             0, },
 };
 
 #ifdef CARPOCALYPSE2_MATCHING

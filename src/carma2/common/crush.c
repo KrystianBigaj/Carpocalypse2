@@ -1540,11 +1540,11 @@ tU8 gCrush_data_entry_counter;
 
 // GLOBAL: CARMA2_HW 0x0058f808
 const char* gSoftness_names[6] = {
-    "very soft",
+    "very_soft",
     "soft",
     "normal",
     "hard",
-    "very hard",
+    "very_hard",
     "uncrushable",
 };
 
@@ -1557,11 +1557,11 @@ const char* gCrush_type_names[3] = {
 
 // GLOBAL: CARMA2_HW 0x0058f820
 const char* gEase_of_detachment_names[5] = {
-    "very easy",
+    "very_easy",
     "easy",
     "normal",
     "difficult",
-    "very difficult",
+    "very_difficult",
 };
 
 // GLOBAL: CARMA2_HW 0x0058f858
@@ -1707,8 +1707,8 @@ int gLast_credit_award_time = 0;
 
 // GLOBAL: CARMA2_HW 0x00590068
 unsigned char gSmoke_part_table[12] = {
-    0x14, 0x14, 0x00,
-    0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10
+    20, 20, 0,
+    10, 10, 10, 10, 10, 10, 10, 10, 10
 };
 
 // C2PORT-NONMATCHING: best 29.32% | difftest PASS 2000 trials (spec difftest/specs/004ee290_FUN_004ee290.json) | reason VC5 register/stack allocation and branch layout

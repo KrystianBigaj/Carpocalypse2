@@ -141,10 +141,10 @@ char* gRaces_file_names[9] = {
     "RACES.TXT",
     "NETRACES.TXT",
     "NETRACES.TXT",
-    "PEDRACES.TXT",
-    "RACES.TXT",
-    "RACES.TXT",
     "NETRACES.TXT",
+    "RACES.TXT",
+    "RACES.TXT",
+    "RACES.TXT",
     "NETRACES.TXT",
     "NETRACES.TXT"
 };
@@ -298,7 +298,7 @@ const char* gReverseness_type_names[2] = {
 
 // GLOBAL: CARMA2_HW 0x005947a0
 const char* gFunk_speed_control_names[2] = {
-    "controller",
+    "controlled",
     "dronespeed",
 };
 

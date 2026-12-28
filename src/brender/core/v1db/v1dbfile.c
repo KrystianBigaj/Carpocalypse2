@@ -23,9 +23,9 @@
 
 // GLOBAL: CARMA2_HW 0x00663490
 br_file_struct_member br_vertex_FM[] = {
-    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[0]), "p.v[x]", NULL },
-    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[1]), "p.v[y]", NULL },
-    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[2]), "p.v[z]", NULL },
+    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[0]), "p.v[X]", NULL },
+    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[1]), "p.v[Y]", NULL },
+    { DF_TYPE_BR_SCALAR, offsetof(br_vertex, p.v[2]), "p.v[Z]", NULL },
 };
 
 // GLOBAL: CARMA2_HW 0x006634c0
@@ -324,9 +324,13 @@ br_file_struct br_plane_F = { "br_plane", BR_ASIZE(br_plane_FM), br_plane_FM, si
 // GLOBAL: CARMA2_HW 0x00663ce0
 br_file_enum_member light_type_FM[] = {
     { 0, "BR_LIGHT_POINT"},
+    { 8, "BR_LIGHT_POINT_LOCAL_1"},
+    { 16, "BR_LIGHT_POINT_LOCAL_2"},
     { 1, "BR_LIGHT_DIRECT"},
     { 2, "BR_LIGHT_SPOT"},
     { 4, "BR_LIGHT_VIEW|BR_LIGHT_POINT"},
+    { 12, "BR_LIGHT_VIEW|BR_LIGHT_POINT_LOCAL_1"},
+    { 20, "BR_LIGHT_VIEW|BR_LIGHT_POINT_LOCAL_2"},
     { 5, "BR_LIGHT_VIEW|BR_LIGHT_DIRECT"},
     { 6, "BR_LIGHT_VIEW|BR_LIGHT_SPOT"},
 };

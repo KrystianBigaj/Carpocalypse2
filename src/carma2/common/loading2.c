@@ -31,9 +31,9 @@ extern tNet_game_player_info gNet_players[12];
 extern int gThis_net_player_index;
 const char* gNet_avail_names[4] = {
     "never",
-    "human",
-    "stiff",
-    "always"
+    "eagle",
+    "hawk",
+    "all"
 };
 
 int gGroove_funk_offset;

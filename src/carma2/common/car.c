@@ -417,7 +417,7 @@ const br_scalar gFloat_0058984c = 0.0002f;
 const br_scalar gFlyCarZero = 0.0f;
 
 // GLOBAL: CARMA2_HW 0x00589920
-const double gFlyCarRadiansToAngle = 10430.37835047045;
+const double gFlyCarRadiansToAngle = 10430.378350470453;
 
 // GLOBAL: CARMA2_HW 0x00589928
 const br_scalar gFlyCarCollisionStep = -0.05f;
@@ -426,7 +426,7 @@ const br_scalar gFlyCarCollisionStep = -0.05f;
 const br_scalar gFlyCarCollisionStep2 = -0.05f;
 
 // GLOBAL: CARMA2_HW 0x00589930
-const double gFlyCarRadiansToAngleNeg = -10430.37835047045;
+const double gFlyCarRadiansToAngleNeg = -10430.378350470453;
 
 // GLOBAL: CARMA2_HW 0x0058f704
 int gFlyCarMode = 2;

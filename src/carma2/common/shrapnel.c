@@ -31,7 +31,7 @@ br_actor* gSmashable_noncar_shrapnel_actors[100];
 // GLOBAL: CARMA2_HW 0x0065fef0
 const char* gSmash_side_effect_direction_names[3] = {
     "parallel",
-    "towards",
+    "toward",
     "away",
 };
 

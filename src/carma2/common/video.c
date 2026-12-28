@@ -88,7 +88,7 @@ struct Rect gQuicktime_rect;
 int gQuicktime_frame_flags = 1;
 
 // GLOBAL: CARMA2_HW 0x0065ef34
-undefined2 DAT_0065ef34;
+undefined2 DAT_0065ef34 = 16;
 
 // GLOBAL: CARMA2_HW 0x006a0c28
 int gRecording_paused;
