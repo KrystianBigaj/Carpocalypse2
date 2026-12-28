@@ -10223,6 +10223,9 @@ int C2_NAKED C2_HOOK_FASTCALL NetGetContentsSize(tU8 pType, int pOption) {
             break;
         }
         break;
+    case 0x1b:
+        size = 0x18;
+        break;
     case 0x1c:
         size = 0x40;
         break;
