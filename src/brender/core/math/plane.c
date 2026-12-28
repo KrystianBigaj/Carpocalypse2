@@ -42,7 +42,8 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrPlaneEquation(br_vector4* eqn, const br_vecto
     nz = ax * by - ay * bx;
     l = nx * nx + ny * ny + nz * nz;
     l = BrFloatSqrt(l);
-    if (isnan(l)) {
+    if (l == 0.f || isnan(l)) {
+        /* The points lie on one line */
         nx = 0.f;
         ny = 0.f;
         nz = 1.f;
@@ -56,7 +57,7 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrPlaneEquation(br_vector4* eqn, const br_vecto
     eqn->v[1] = ny;
     eqn->v[2] = nz;
     eqn->v[3] = d;
-    return !isnan(l);
+    return l == 0.f || isnan(l);
 #else
     __asm {
             sub esp, 0x18
