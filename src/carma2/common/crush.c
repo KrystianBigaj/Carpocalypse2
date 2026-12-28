@@ -14547,49 +14547,48 @@ int C2_HOOK_FASTCALL GetAverageCrushLevel(tCar_spec* pCar);
 void C2_HOOK_FASTCALL DeleteFarCrushes(tCar_spec* pCar);
 int C2_HOOK_FASTCALL DRActorRecurseWithPredicate(br_actor* pActor, void* pPredicate, tCar_spec* pCar);
 int C2_HOOK_CDECL PredicateSpamPanel(br_actor* pActor, tCar_spec* pCar);
-void C2_HOOK_FASTCALL InitialiseSpamCrush(tCar_spec* pCar, void* pContext);
+/* What the callbacks that crush the parts of a car get */
+typedef struct {
+    tCar_spec* car;
+    tCar_crush* crush;
+    float force;
+} tCrush_car_context;
+
+void C2_HOOK_FASTCALL InitialiseSpamCrush(tCar_spec* pCar, tCrush_car_context* pContext);
+float C2_HOOK_FASTCALL CrushShapeBendFactor(br_vector3* pVertexPos, int pCount, br_vector3* pVectors, br_scalar pMaxDistSq);
+int C2_HOOK_FASTCALL CrushShapeFindAxis(br_vector3* pDirection);
+void C2_HOOK_FASTCALL CrushShapeMorphVertex(float* pOut, int pAxis, float pVertexComponent, float pDirectionComponent, tU32 pFlags, tCar_crush_limits* pLimits, int pFound);
+void C2_HOOK_FASTCALL CrushShapeFinishVertex(br_vector3* pVertexPos, tU16 pFlags, tCar_crush_limits* pLimits);
 intptr_t C2_HOOK_FASTCALL CrushCarActorCbfn(br_actor* pActor, br_matrix34* pMat, void* pContext);
 intptr_t C2_HOOK_FASTCALL CrushCarModelCbfn(br_actor* pActor, br_matrix34* pMat, void* pContext);
 
 // FUNCTION: CARMA2_HW 0x00431610
 void C2_NAKED C2_HOOK_FASTCALL TotallySpamTheModel(tCar_spec* pCar_spec, float pDamage) {
 #ifndef CARPOCALYPSE2_MATCHING
+    br_actor* part;
     tCar_crush_spec* spec;
-    br_actor* model_actor;
-    tPhysics_object* panel_actor;
-    void* pMorph_data;
-    float damage2;
-    float vdim[6];
-    float vlow[3];
-    float vhigh[3];
-    br_vector3 vec_dir;
-    struct {
-        int count;
-        br_vector3 v;
-    } spam_arg;
-    struct {
-        tCar_spec* car;
-        float* p_rate;
-        float rate;
-    } context;
-    int pCount;
+    tPhysics_object* collision_info;
+    tPhysics_object* detached;
+    tUser_crush_data* user;
+    br_actor* next;
+    br_bounds3 bounds;
+    tCar_crush crush;
+    tCrush_car_context context;
+    br_vector3 bend_point;
     int i;
     int j;
     int rnd;
-    int flip;
     int axis;
-    int found;
-    int count;
+    int from_min;
 
     if (gCrush_spam_gate) {
         return;
     }
     if (gCrush_deferred) {
-        count = gCount_car_damage_crush_list;
-        if (count == 8) {
+        if (gCount_car_damage_crush_list == CARPOCALYPSE2_ASIZE(gCar_damage_crush_list)) {
             return;
         }
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < gCount_car_damage_crush_list; i++) {
             if (gCar_damage_crush_list[i].car == pCar_spec) {
                 if (pDamage > gCar_damage_crush_list[i].damage) {
                     gCar_damage_crush_list[i].damage = pDamage;
@@ -14597,241 +14596,143 @@ void C2_NAKED C2_HOOK_FASTCALL TotallySpamTheModel(tCar_spec* pCar_spec, float p
                 return;
             }
         }
-        gCar_damage_crush_list[count].car = pCar_spec;
-        gCar_damage_crush_list[count].damage = pDamage;
-        gCount_car_damage_crush_list = count + 1;
+        gCar_damage_crush_list[gCount_car_damage_crush_list].car = pCar_spec;
+        gCar_damage_crush_list[gCount_car_damage_crush_list].damage = pDamage;
+        gCount_car_damage_crush_list++;
         return;
     }
 
     spec = pCar_spec->car_crush_spec;
-    if (spec == NULL) {
-
+    if (spec == NULL || pCar_spec->invulnerable_no_crushage || spec->field_0x4b8 || spec->field_0x144) {
         return;
     }
-    if (*(int*)((tU8*)pCar_spec + 0x1b4) != 0) {
-        return;
-    }
-    if (spec->field_0x4b8 != 0) {
-        return;
-    }
-    if (*(tU8*)&spec->field_0x144 != 0) {
-        return;
-    }
-    if (gNet_mode) {
+    if (gNet_mode != eNet_mode_none) {
         srand(spec->field_0x574);
         spec->field_0x574 = rand();
     }
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gCrush_panel_ids); i++) {
         gCrush_panel_ids[i] = IRandomBetween(1, spec->nb_entries);
     }
 
-    model_actor = pCar_spec->car_model_actor;
-    {
-        br_actor* pNode = *(br_actor**)((tU8*)model_actor + 0x8);
-        while (pNode != NULL) {
-            if (DRActorRecurseWithPredicate(pNode, (void*)PredicateSpamPanel, pCar_spec)) {
-                goto paint;
-            }
-            pNode = *(br_actor**)pNode;
+    /* One of the chosen panels comes off */
+    for (part = pCar_spec->car_model_actor->children; part != NULL; part = next) {
+        next = part->next;
+        if (DRActorRecurseWithPredicate(part, (void*)PredicateSpamPanel, pCar_spec)) {
+            break;
         }
     }
+    user = pCar_spec->car_model_actor->user;
+    if (part == NULL && user != NULL && user->crush_data != NULL && user->crush_data->detach_data != NULL) {
+        for (i = 0; i < CARPOCALYPSE2_ASIZE(gCrush_panel_ids); i++) {
+            if (gCrush_panel_ids[i] == user->crush_data->id) {
+                break;
+            }
+        }
+        if (i < CARPOCALYPSE2_ASIZE(gCrush_panel_ids)) {
+            detached = DetachBit(pCar_spec, pCar_spec->car_model_actor, NULL);
+            if (detached != NULL) {
+                br_vector3 car_centre;
+                br_vector3 panel_centre;
+                br_vector3 dir;
 
-    if (*(void**)((tU8*)model_actor + 0x60) != NULL) {
-        br_actor* pShell = *(br_actor**)((tU8*)model_actor + 0x60);
-        pShell = *(br_actor**)((tU8*)pShell + 0x8);
-        if (pShell != NULL) {
-            if (*(void**)((tU8*)pShell + 0x34) != NULL) {
-                rnd = *(tU8*)((tU8*)pShell + 0x20);
-                found = 0;
-                for (i = 0; i < 10; i++) {
-                    if (gCrush_panel_ids[i] == rnd) {
-                        found = 1;
-                        break;
-                    }
-                }
-                if (found != 0) {
-                    panel_actor = DetachBit(pCar_spec, model_actor, NULL);
-                    if (panel_actor != NULL) {
-                        br_vector3 tmp1;
-                        br_vector3 tmp2;
-
-                        double dx;
-                        double dy;
-                        double dz;
-                        double len;
-                        double inv_len;
-
-                        BrMatrix34ApplyP(&tmp1, &pCar_spec->collision_info->cmpos, (br_matrix34*)((tU8*)pCar_spec->collision_info->actor + 0x2c));
-                        BrMatrix34ApplyP(&tmp2, &panel_actor->cmpos, (br_matrix34*)((tU8*)panel_actor->actor + 0x2c));
-                        dx = tmp2.v[0] - tmp1.v[0];
-                        dy = tmp2.v[1] - tmp1.v[1];
-                        dz = tmp2.v[2] - tmp1.v[2];
-                        len = sqrt(dx * dx + dy * dy + dz * dz);
-                        if (len > 2.38419e-07f) {
-                            inv_len = 1.0 / len;
-                            panel_actor->v.v[0] = pCar_spec->collision_info->v.v[0] + (float)(dx * inv_len * 1.15942f);
-                            panel_actor->v.v[1] = pCar_spec->collision_info->v.v[1] + (float)(dy * inv_len * 1.15942f);
-                            panel_actor->v.v[2] = pCar_spec->collision_info->v.v[2] + (float)(dz * inv_len * 1.15942f);
-                        } else {
-                            panel_actor->v.v[0] = pCar_spec->collision_info->v.v[0] + 1.15942f;
-                            panel_actor->v.v[1] = pCar_spec->collision_info->v.v[1];
-                            panel_actor->v.v[2] = pCar_spec->collision_info->v.v[2];
-                        }
-                    }
-                }
+                /* Away from the car */
+                BrMatrix34ApplyP(&car_centre, &pCar_spec->collision_info->cmpos, &pCar_spec->collision_info->actor->t.t.mat);
+                BrMatrix34ApplyP(&panel_centre, &detached->cmpos, &detached->actor->t.t.mat);
+                BrVector3Sub(&dir, &panel_centre, &car_centre);
+                BrVector3Normalise(&dir, &dir);
+                BrVector3Scale(&dir, &dir, 1.15942f);
+                BrVector3Accumulate(&detached->v, &dir);
+                BrVector3Accumulate(&detached->v, &pCar_spec->collision_info->v);
             }
         }
     }
 
-paint:
-    damage2 = pDamage * 1.5f;
-    pMorph_data = *(void**)((tU8*)pCar_spec + 0x8);
-    pCount = 1;
-    {
-        float* pBBox = (float*)((tU8*)pMorph_data + 0x24);
-        vdim[0] = pBBox[0] - 0.0289855f;
-        vdim[1] = pBBox[1] - 0.0289855f;
-        vdim[2] = pBBox[2] - 0.0289855f;
-        vdim[3] = pBBox[3] - (-0.0289855f);
-        vdim[4] = pBBox[4] - (-0.0289855f);
-        vdim[5] = pBBox[5] - (-0.0289855f);
+    collision_info = pCar_spec->collision_info;
+    crush.field_0x40 = pDamage * 1.5f;
+    crush.count = 1;
+    crush.field_0x50 = gPHIL_last_physics_tick;
+    for (i = 0; i < 3; i++) {
+        bounds.min.v[i] = collision_info->bb1.min.v[i] - 0.0289855f;
+        bounds.max.v[i] = collision_info->bb1.max.v[i] + 0.0289855f;
     }
 
-    i = 10;
-    while (i != 0) {
+    for (i = 0; i < 10; i++) {
+        /* A blow from one side of the car to the opposite side */
         rnd = IRandomBetween(0, 5);
         axis = rnd >> 1;
-        flip = rnd & 1;
-        vlow[axis] = flip ? vdim[3 + axis] : vdim[axis];
-        vhigh[axis] = flip ? vdim[axis] : vdim[3 + axis];
-        j = (axis + 1) % 3;
-        vlow[j] = SRandomBetween(vdim[3 + j], vdim[j]);
-        vhigh[j] = SRandomBetween(vdim[3 + j], vdim[j]);
-        j = (j + 1) % 3;
-        vlow[j] = SRandomBetween(vdim[3 + j], vdim[j]);
-        vhigh[j] = SRandomBetween(vdim[3 + j], vdim[j]);
+        from_min = rnd & 1;
+        crush.vectors[0].v[axis] = from_min ? bounds.min.v[axis] : bounds.max.v[axis];
+        crush.field_0x44.v[axis] = from_min ? bounds.max.v[axis] : bounds.min.v[axis];
+        for (j = 1; j < 3; j++) {
+            int other = (axis + j) % 3;
 
-        vhigh[0] = vhigh[0] - vlow[0];
-        vhigh[1] = vhigh[1] - vlow[1];
-        vhigh[2] = vhigh[2] - vlow[2];
-        {
-            float len = (float)sqrt((double)(vhigh[0] * vhigh[0] + vhigh[1] * vhigh[1] + vhigh[2] * vhigh[2]));
-            if (len > 2.38419e-07f) {
-                float scale = (float)(1.0 / len);
-                vhigh[0] = vhigh[0] * scale;
-                vhigh[1] = vhigh[1] * scale;
-                vhigh[2] = vhigh[2] * scale;
-            } else {
-                vhigh[0] = 1.0f;
-                vhigh[1] = 0.0f;
-                vhigh[2] = 0.0f;
-            }
+            crush.vectors[0].v[other] = SRandomBetween(bounds.min.v[other], bounds.max.v[other]);
+            crush.field_0x44.v[other] = SRandomBetween(bounds.min.v[other], bounds.max.v[other]);
         }
-        memcpy(&vec_dir, &vlow, sizeof(vec_dir));
+        BrVector3Sub(&crush.field_0x44, &crush.field_0x44, &crush.vectors[0]);
+        BrVector3Normalise(&crush.field_0x44, &crush.field_0x44);
+        BrVector3Copy(&crush.field_0x34, &crush.vectors[0]);
 
         spec = pCar_spec->car_crush_spec;
-        if (spec != NULL) {
-            if (*(int*)((tU8*)pCar_spec + 0x1b4) == 0) {
-                if (spec->field_0x4b8 == 0) {
-                    float x = damage2;
-                    if (x > gMax_crush_force) {
-                        x = gMax_crush_force;
-                    }
-                    context.car = pCar_spec;
-                    context.p_rate = (float*)&pCount;
-                    context.rate = (float)(x / (double)pCount);
-                    if (*(tU8*)&spec->field_0x144 != 0) {
-                        ARStartPipingSession(3);
-                        DRActorEnumRecurseWithSnart(pCar_spec->car_model_actor, NULL, CrushCarModelCbfn, &context);
-                        AREndPipingSession();
-                    } else {
-                        InitialiseSpamCrush(pCar_spec, &context);
-                        ARStartPipingSession(3);
-                        DRActorEnumRecurseWithSnart(pCar_spec->car_master_actor, NULL, CrushCarActorCbfn, &context);
-                        AREndPipingSession();
-                        pCar_spec->use_shell_model = 0;
-                    }
-                }
+        if (spec != NULL && !pCar_spec->invulnerable_no_crushage && !spec->field_0x4b8) {
+            context.car = pCar_spec;
+            context.crush = &crush;
+            context.force = MIN(crush.field_0x40, gMax_crush_force) / crush.count;
+            if (spec->field_0x144) {
+                ARStartPipingSession(3);
+                DRActorEnumRecurseWithSnart(pCar_spec->car_model_actor, NULL, CrushCarModelCbfn, &context);
+                AREndPipingSession();
+            } else {
+                InitialiseSpamCrush(pCar_spec, &context);
+                ARStartPipingSession(3);
+                DRActorEnumRecurseWithSnart(pCar_spec->car_master_actor, NULL, CrushCarActorCbfn, &context);
+                AREndPipingSession();
+                pCar_spec->use_shell_model = 0;
             }
         }
-        i--;
     }
 
-    if (*(tU8*)&pCar_spec->car_crush_spec->field_0x144 != 0) {
+    spec = pCar_spec->car_crush_spec;
+    if (spec->field_0x144) {
         return;
     }
-    if (GetAverageCrushLevel(pCar_spec) >= 0x4b) {
+    if (GetAverageCrushLevel(pCar_spec) >= 75) {
         return;
     }
-    if (PercentageChance((int)(*(float*)((tU8*)pCar_spec->car_crush_spec + 0x4bc) * 25.0f))) {
+    if (PercentageChance((int)(spec->snappability_factor * 25.f))) {
         DeleteFarCrushes(pCar_spec);
         return;
     }
-    if (*(float*)((tU8*)pCar_spec->car_crush_spec + 0x148) == gCrushZero) {
+    if (spec->bendability_factor == 0.f) {
         return;
     }
-    rnd = IRandomBetween(1, 8) - 1;
-    if ((tU32)rnd > 7) {
-        return;
-    }
-    switch (rnd) {
-    case 0:
-    {
-        tCar_crush_spec* pSpec_a = pCar_spec->car_crush_spec;
-        void* pMorph_a = *(void**)((tU8*)pCar_spec + 0x8);
-        spam_arg.count = 0;
-        spam_arg.v.v[1] = *(float*)((tU8*)pMorph_a + 0x34);
-        spam_arg.v.v[2] = *(float*)((tU8*)pSpec_a + 0x14c);
-        BendCar(pCar_spec, 0xe002, 0, 0, &spam_arg.v, *(float*)((tU8*)pMorph_a + 0x38), 0);
-        return;
-    }
-
+    switch (IRandomBetween(1, 8)) {
     case 1:
-    {
-        tCar_crush_spec* pSpec_b = pCar_spec->car_crush_spec;
-        void* pMorph_b = *(void**)((tU8*)pCar_spec + 0x8);
-        spam_arg.count = 0;
-        spam_arg.v.v[1] = *(float*)((tU8*)pMorph_b + 0x28);
-        spam_arg.v.v[2] = *(float*)((tU8*)pSpec_b + 0x14c);
-        BendCar(pCar_spec, 0x1ffe, 0, 0, &spam_arg.v, *(float*)((tU8*)pMorph_b + 0x38), 0);
-        return;
-    }
-
+        BrVector3Set(&bend_point, 0.f, collision_info->bb1.max.v[1], spec->bend_z_min);
+        BendCar(pCar_spec, 0xe002, 0, 0, &bend_point, collision_info->bb1.max.v[2], 0);
+        break;
     case 2:
-    {
-        tCar_crush_spec* pSpec_c = pCar_spec->car_crush_spec;
-        void* pMorph_c = *(void**)((tU8*)pCar_spec + 0x8);
-        spam_arg.v.v[0] = *(float*)((tU8*)pMorph_c + 0x24);
-        spam_arg.v.v[1] = 0.0f;
-        spam_arg.v.v[2] = *(float*)((tU8*)pSpec_c + 0x14c);
-        BendCar(pCar_spec, 0, 0xe002, 0, &spam_arg.v, *(float*)((tU8*)pMorph_c + 0x38), 0);
-        return;
-    }
-
+        BrVector3Set(&bend_point, 0.f, collision_info->bb1.min.v[1], spec->bend_z_min);
+        BendCar(pCar_spec, 0x1ffe, 0, 0, &bend_point, collision_info->bb1.max.v[2], 0);
+        break;
     case 3:
-    {
-        tCar_crush_spec* pSpec_d = pCar_spec->car_crush_spec;
-        void* pMorph_d = *(void**)((tU8*)pCar_spec + 0x8);
-        spam_arg.v.v[0] = *(float*)((tU8*)pMorph_d + 0x30);
-        spam_arg.v.v[1] = 0.0f;
-        spam_arg.v.v[2] = *(float*)((tU8*)pSpec_d + 0x14c);
-        BendCar(pCar_spec, 0, 0x1ffe, 0, &spam_arg.v, *(float*)((tU8*)pMorph_d + 0x38), 0);
-        return;
-    }
-
+        BrVector3Set(&bend_point, collision_info->bb1.min.v[0], 0.f, spec->bend_z_min);
+        BendCar(pCar_spec, 0, 0xe002, 0, &bend_point, collision_info->bb1.max.v[2], 0);
+        break;
     case 4:
+        BrVector3Set(&bend_point, collision_info->bb1.max.v[0], 0.f, spec->bend_z_min);
+        BendCar(pCar_spec, 0, 0x1ffe, 0, &bend_point, collision_info->bb1.max.v[2], 0);
+        break;
     case 5:
     case 6:
     case 7:
-    {
-        tCar_crush_spec* pSpec_e = pCar_spec->car_crush_spec;
-        void* pMorph_e = *(void**)((tU8*)pCar_spec + 0x8);
-        spam_arg.v.v[0] = (*(float*)((tU8*)pMorph_e + 0x24) + *(float*)((tU8*)pMorph_e + 0x30)) * 0.5f;
-        spam_arg.v.v[1] = (*(float*)((tU8*)pMorph_e + 0x28) + *(float*)((tU8*)pMorph_e + 0x34)) * 0.5f;
-        spam_arg.v.v[2] = *(float*)((tU8*)pSpec_e + 0x150);
-        BendCar(pCar_spec, 0, 0x1ffe, 0, &spam_arg.v, *(float*)((tU8*)pMorph_e + 0x2c), 0);
-        return;
-    }
+    case 8:
+        BrVector3Set(&bend_point,
+            (collision_info->bb1.min.v[0] + collision_info->bb1.max.v[0]) * .5f,
+            (collision_info->bb1.min.v[1] + collision_info->bb1.max.v[1]) * .5f,
+            spec->bend_z_max);
+        BendCar(pCar_spec, 0, 0, 0x1ffe, &bend_point, collision_info->bb1.min.v[2], 0);
+        break;
     }
 #else
     __asm {
@@ -15487,10 +15388,71 @@ paint:
 #pragma auto_inline(off)
 
 // FUNCTION: CARMA2_HW 0x00432e70
-void C2_NAKED C2_HOOK_FASTCALL InitialiseSpamCrush(tCar_spec* pCar, void* pContext) {
+void C2_NAKED C2_HOOK_FASTCALL InitialiseSpamCrush(tCar_spec* pCar, tCrush_car_context* pContext) {
 #ifndef CARPOCALYPSE2_MATCHING
+    tCar_crush_spec* spec = pCar->car_crush_spec;
+    tCar_crush* pCrush = pContext->crush;
+    tCar_crush_limits* crush_limits;
+    br_vector3 crush;
+    float crush_len;
+    float bend;
+    float movement;
+    int axis;
+    int flip;
+    int found;
+    int i;
+    int j;
 
-    NOT_IMPLEMENTED();
+    /* The shape of the car is not crushed sideways or upwards */
+    crush.v[0] = 0.f;
+    crush.v[1] = MIN(pCrush->field_0x44.v[1] * pContext->force, 0.f);
+    crush.v[2] = pCrush->field_0x44.v[2] * pContext->force;
+    crush_len = (float)sqrt(crush.v[1] * crush.v[1] + crush.v[2] * crush.v[2]);
+    if (crush_len < gCrushEps) {
+        return;
+    }
+    crush.v[1] /= crush_len;
+    crush.v[2] /= crush_len;
+
+    axis = CrushShapeFindAxis(&crush);
+    flip = crush.v[axis] > 0.f;
+    crush_limits = &spec->field_0xbc;
+    found = 0;
+    for (i = 0; i < spec->field_0xa4.counts[axis][flip]; i++) {
+        float limit = crush_limits->limits[axis][flip].values[i];
+
+        if (flip ? limit > pCrush->field_0x34.v[axis] : limit < pCrush->field_0x34.v[axis]) {
+            found = i;
+            break;
+        }
+    }
+
+    for (i = 0; i < spec->count_shapes; i++) {
+        tCar_crush_shape_info* shape = &spec->field_0x4[i];
+
+        if (shape->field_0x8 != 0) {
+            continue;
+        }
+        for (j = 0; j < shape->count_points; j++) {
+            tCar_crush_reordered_shape_info* point = &shape->field_0x18[j];
+
+            bend = CrushShapeBendFactor(&point->field_0x18, pCrush->count, pCrush->vectors, gMax_crush_dist_sq);
+            if (bend != 0.f) {
+                movement = gForce_to_movement_factor * (point->field_0x24 * crush_len) * bend;
+                CrushShapeMorphVertex(&movement, axis, point->field_0x18.v[axis], crush.v[axis], point->field_0x28, crush_limits, found);
+                if (movement != 0.f) {
+                    point->field_0x18.v[0] += crush.v[0] * movement;
+                    point->field_0x18.v[1] += crush.v[1] * movement;
+                    point->field_0x18.v[2] += crush.v[2] * movement;
+                }
+            }
+            if (DRVector3TestForNan(&point->field_0x18)) {
+                PDEnterDebugger("NaN");
+            }
+            CrushShapeFinishVertex(&point->field_0x18, point->field_0x28, crush_limits);
+        }
+    }
+    spec->expand_bounding_box = 7;
 #else
     __asm {
             sub esp, 0x34
@@ -27667,32 +27629,13 @@ found_second:
 void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_crush* pCrush) {
 #ifndef CARPOCALYPSE2_MATCHING
     tCar_crush_spec* spec;
-    tCar_crush_limits* crush_limits;
-    struct {
-        tCar_spec* car;
-        tCar_crush* crush;
-        float force;
-    } context;
-    float rate;
-    float crush_len;
-    br_vector3 crush;
-    int axis;
-    int flip;
-    int limit_count;
-    int found;
-    int shape_index;
-    int vertex_count;
-    float val;
-    float bend;
-    float aux;
-    int new_axis;
-    int k;
+    tCrush_car_context context;
 
     spec = pCar->car_crush_spec;
     if (spec == NULL) {
         return;
     }
-    if (*(int*)((tU8*)pCar + 0x1b4) != 0) {
+    if (pCar->invulnerable_no_crushage) {
         return;
     }
     if (spec->field_0x4b8 != 0) {
@@ -27702,14 +27645,7 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
     context.car = pCar;
     context.crush = pCrush;
 
-    {
-        float x = pCrush->field_0x40;
-        if (x > gMax_crush_force) {
-            x = gMax_crush_force;
-        }
-        rate = (float)(x / (double)pCrush->count);
-    }
-    context.force = rate;
+    context.force = MIN(pCrush->field_0x40, gMax_crush_force) / pCrush->count;
 
     if (spec->field_0x144 != 0) {
         ARStartPipingSession(3);
@@ -27718,83 +27654,9 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
         return;
     }
 
-    if (pActor != pCar->car_master_actor) {
-        goto tail;
+    if (pActor == pCar->car_master_actor) {
+        InitialiseSpamCrush(pCar, &context);
     }
-
-    crush.v[0] = pCrush->field_0x44.v[0] * rate;
-    crush.v[1] = pCrush->field_0x44.v[1] * rate;
-    if (crush.v[1] > gCrushZero) {
-        crush.v[1] = 0.0f;
-    }
-    crush.v[2] = pCrush->field_0x44.v[2] * rate;
-    crush.v[0] = gCrushZero;
-    crush_len = (float)sqrt((double)(crush.v[1] * crush.v[1] + crush.v[2] * crush.v[2]));
-    if (crush_len < gCrushEps) {
-        goto tail;
-    }
-
-    crush.v[0] = gCrushZero / crush_len;
-    crush.v[1] = crush.v[1] / crush_len;
-    crush.v[2] = crush.v[2] / crush_len;
-
-    if (fabsf(crush.v[0]) > gCrushSqrtHalf) {
-        axis = 0;
-    } else if (fabsf(crush.v[1]) > gCrushSqrtHalf) {
-        axis = 1;
-    } else {
-        axis = 2;
-    }
-
-    flip = (crush.v[axis] > gCrushZero) ? 1 : 0;
-    limit_count = spec->field_0xa4.counts[axis][flip];
-    crush_limits = &spec->field_0xbc;
-    found = 0;
-    for (k = 0; k < limit_count; k++) {
-        if (flip != 0) {
-            if (crush_limits->limits[axis][1].values[k] > pCrush->field_0x34.v[axis]) {
-                found = k;
-                break;
-            }
-        } else {
-            if (crush_limits->limits[axis][0].values[k] < pCrush->field_0x34.v[axis]) {
-                found = k;
-                break;
-            }
-        }
-    }
-
-    for (shape_index = 0; shape_index < spec->count_shapes; shape_index++) {
-        tCar_crush_shape_info* shape = &spec->field_0x4[shape_index];
-        if (shape->field_0x8 != 0 || shape->count_points <= 0) {
-            continue;
-        }
-
-        for (vertex_count = 0; vertex_count < shape->count_points; vertex_count++) {
-            tCar_crush_reordered_shape_info* vertex_info = &shape->field_0x18[vertex_count];
-
-            val = vertex_info->field_0x24 * crush_len;
-            bend = CrushShapeBendFactor(&vertex_info->field_0x18, pCrush->count, pCrush->vectors, gMax_crush_dist_sq);
-            if (bend != 0.f) {
-                aux = gForce_to_movement_factor * val * bend;
-                new_axis = CrushShapeFindAxis(&crush);
-                CrushShapeMorphVertex(&aux, new_axis, vertex_info->field_0x18.v[new_axis], crush.v[new_axis], (tU32)vertex_info->field_0x28, crush_limits, found);
-                if (aux != 0.f) {
-                    vertex_info->field_0x18.v[1] += crush.v[1] * aux;
-                    vertex_info->field_0x18.v[2] += crush.v[2] * aux;
-                    vertex_info->field_0x18.v[0] += crush.v[0] * aux;
-                }
-            }
-
-            if (DRVector3TestForNan(&vertex_info->field_0x18)) {
-                PDEnterDebugger("NaN");
-            }
-            CrushShapeFinishVertex(&vertex_info->field_0x18, vertex_info->field_0x28, crush_limits);
-        }
-    }
-    spec->expand_bounding_box = 7;
-
-tail:
     ARStartPipingSession(3);
     DRActorEnumRecurseWithSnart(pActor, NULL, CrushCarActorCbfn, &context);
     AREndPipingSession();
