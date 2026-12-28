@@ -941,7 +941,7 @@ void SDL3GPUREND_EnsureRecording(HVIDEO hVideo) {
 
     hVideo->commandBuffer = SDL3_AcquireGPUCommandBuffer(hVideo->device);
     if (!hVideo->commandBuffer) {
-        BR_FATAL("SDL3GPU: Failed to acquire command buffer.");
+        BR_FATAL1("SDL3GPU: Failed to acquire command buffer: %s", SDL3_GetError());
         return;
     }
     hVideo->isRecording = 1;
@@ -1072,7 +1072,7 @@ int SDL3GPUREND_Present(HVIDEO hVideo) {
             SDL3_EndGPUCopyPass(copy);
             hVideo->ringUploadFence[f] = SDL3_SubmitGPUCommandBufferAndAcquireFence(upCmd);
             if (!hVideo->ringUploadFence[f])
-                BR_FATAL("SDL3GPU: Failed to submit ring upload.");
+                BR_FATAL1("SDL3GPU: Failed to submit ring upload: %s", SDL3_GetError());
         }
     }
 
@@ -1107,7 +1107,7 @@ int SDL3GPUREND_Present(HVIDEO hVideo) {
 
     hVideo->frameFence[f] = SDL3_SubmitGPUCommandBufferAndAcquireFence(hVideo->commandBuffer);
     if (!hVideo->frameFence[f])
-        BR_FATAL("SDL3GPU: Failed to submit frame command buffer.");
+        BR_FATAL1("SDL3GPU: Failed to submit frame command buffer: %s", SDL3_GetError());
 
     hVideo->commandBuffer = NULL;
     hVideo->isRecording = 0;
