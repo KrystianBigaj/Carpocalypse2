@@ -1420,6 +1420,7 @@ void C2_NAKED C2_HOOK_FASTCALL DisposeKevStuff(void) {
         }
         BrActorFree(gShrapnel[i].actor);
     }
+    gShrapnel_flags = 0;
     BrModelRemove(gShrapnel_model[0]);
     BrModelRemove(gShrapnel_model[1]);
     BrModelFree(gShrapnel_model[0]);
