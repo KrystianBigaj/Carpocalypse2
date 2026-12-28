@@ -309,6 +309,14 @@ br_error carpocalypse2_OpenHardwareScreen(br_pixelmap** screen) {
     return r;
 }
 
+void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_screen) {
+    if (carpocalypse2_UseSDL3GPU()) {
+        SDL3GPUREND_SetHideFrames(1);
+        BrPixelmapDoubleBuffer(screen, back_screen);
+        SDL3GPUREND_SetHideFrames(0);
+    }
+}
+
 void PDDisplayFlush(br_pixelmap* pm) {
     if (carpocalypse2_UseHardwareRenderer() && pm != NULL) {
         BrPixelmapFlush(pm);

@@ -47,6 +47,9 @@ SDL_WindowFlags carpocalypse2_RendererWindowFlags(void);
 /* Opens the selected hardware device into *screen. Returns a BRender error. */
 br_error carpocalypse2_OpenHardwareScreen(br_pixelmap** screen);
 
+/* Ends a frame without showing it: the GPU gets the work, the window keeps the last picture. */
+void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_screen);
+
 /* Converts a position in the window to one on the 640x480 screen of the game. */
 void carpocalypse2_MapMousePosition(float pX, float pY, float* pGame_x, float* pGame_y);
 

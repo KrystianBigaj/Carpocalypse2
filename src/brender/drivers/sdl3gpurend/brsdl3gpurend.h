@@ -55,6 +55,12 @@ void SDL3GPUREND_GetDeviceInfo(SDL3GPUREND_DeviceInfo* info);
  */
 void SDL3GPUREND_SetExternalRenderCallback(void (*cb)(void* cmd, void* ud), void* ud);
 
+/*
+ * Nonzero: the frames are finished and submitted as usual, but the window
+ * keeps showing the last one before.
+ */
+void SDL3GPUREND_SetHideFrames(int hide);
+
 #ifdef __cplusplus
 }
 #endif

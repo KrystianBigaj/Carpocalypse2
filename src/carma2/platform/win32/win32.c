@@ -199,6 +199,9 @@ int C2_HOOK_FASTCALL carpocalypse2_MenuQuitRequested(void) {
     return menu_quit_requested;
 }
 
+void C2_HOOK_FASTCALL carpocalypse2_DiscardFrame(void) {
+}
+
 void C2_HOOK_FASTCALL carpocalypse2_RequestQuit(void) {
     menu_quit_requested = 1;
 }

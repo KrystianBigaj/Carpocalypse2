@@ -1066,6 +1066,9 @@ void C2_NAKED C2_HOOK_FASTCALL RenderAFrame(int pDepth_mask_on) {
     gRender_screen->pixels = old_pixels;
     if (!gPalette_fade_time || GetRaceTime() > gPalette_fade_time + 500u) {
         PDScreenBufferSwap(0);
+    } else {
+        /* The picture stands still, but the renderer must not collect the work of all these frames */
+        carpocalypse2_DiscardFrame();
     }
     if (gAction_replay_mode) {
         DoActionReplayPostSwap();

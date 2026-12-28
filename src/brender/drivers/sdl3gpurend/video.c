@@ -29,6 +29,7 @@
 
 static HVIDEO g_sdl3gpurend_video = NULL;
 static void (*g_sdl3gpurend_external_cb)(void* cmd, void* ud) = NULL;
+static int g_sdl3gpurend_hide_frames = 0;
 static void* g_sdl3gpurend_external_ud = NULL;
 
 static void WaitFence(SDL_GPUDevice* device, SDL_GPUFence* fence) {
@@ -1076,11 +1077,12 @@ int SDL3GPUREND_Present(HVIDEO hVideo) {
         }
     }
 
-    /* 2. Blit the offscreen frame into the swapchain and submit the main
-     * command buffer. */
+    /* 2. Blit the offscreen frame into the swapchain (if it may be seen) and
+     * submit the main command buffer. */
     SDL_GPUTexture* swapchainTexture = NULL;
     Uint32 sw = 0, sh = 0;
-    int acq = SDL3_AcquireGPUSwapchainTexture(hVideo->commandBuffer, hVideo->window, &swapchainTexture, &sw, &sh);
+    int acq = g_sdl3gpurend_hide_frames
+        || SDL3_AcquireGPUSwapchainTexture(hVideo->commandBuffer, hVideo->window, &swapchainTexture, &sw, &sh);
     if (acq) {
         if (swapchainTexture) {
             SDL_GPUBlitInfo blit = {0};
@@ -1403,4 +1405,8 @@ void SDL3GPUREND_GetDeviceInfo(SDL3GPUREND_DeviceInfo* info) {
 void SDL3GPUREND_SetExternalRenderCallback(void (*cb)(void* cmd, void* ud), void* ud) {
     g_sdl3gpurend_external_cb = cb;
     g_sdl3gpurend_external_ud = ud;
+}
+
+void SDL3GPUREND_SetHideFrames(int hide) {
+    g_sdl3gpurend_hide_frames = hide;
 }

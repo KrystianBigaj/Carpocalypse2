@@ -406,6 +406,14 @@ void PDScreenBufferSwap(int pRendering_area_only) {
     carpocalypse2_PresentFrame();
 }
 
+/* The end of a frame that the player must not see. */
+void carpocalypse2_DiscardFrame(void) {
+    SDL3ServiceMessages();
+    if (carpocalypse2_UseHardwareRenderer()) {
+        carpocalypse2_DiscardHardwareFrame(gScreen, gBack_screen);
+    }
+}
+
 void carpocalypse2_LoadingScreenHold(int pMilliseconds) {
     extern void SDL3ServiceMessages(void);
     extern void carpocalypse2_PresentFrame(void);
