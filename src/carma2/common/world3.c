@@ -898,7 +898,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadTrack(const char* pFile_name, tTrack_spec* pT
         /* skid mark material */
         GetAString(f, s);
         str = strtok(s, ".");
-        if (strcmp(str, "NONE") == 0) {
+        if (strcmp(str, "none") == 0 || strcmp(str, "NONE") == 0) {
             modifier->skid_mark_material = NULL;
         } else if (strcmp(str, "0") == 0) {
             modifier->skid_mark_material = NULL;

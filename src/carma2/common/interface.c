@@ -5691,7 +5691,7 @@ int C2_HOOK_FASTCALL Frontend_FindNextVisibleItem(tFrontend_spec* pFrontend, int
     int i;
 
     if (pIndex < pFrontend->count_items - 1) {
-        for (i = pIndex + 1; pIndex < pFrontend->count_items; i++) {
+        for (i = pIndex + 1; i < pFrontend->count_items; i++) {
             if (pFrontend->items[i].enabled > 0 && pFrontend->items[i].visible) {
                 return i;
             }
