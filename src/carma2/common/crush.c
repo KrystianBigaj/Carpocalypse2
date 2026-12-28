@@ -14363,6 +14363,9 @@ found_shrapnel_actor:
                 srand(pAction->random_seed);
                 if (PercentageChance(pAction->smoke_chance) && pAction->smoke_count > 0) {
                     for (smoke_i = 0; smoke_i < pAction->smoke_count; smoke_i++) {
+                        int vertex;
+
+                        vertex = IRandomBetween(0, pActor->model->prepared->groups->nvertices);
                         CreateSmokeColumn2(2, pActor, (tCar_spec*)pNon_car_spec, NULL,
                             IRandomBetween(pAction->smoke_min, pAction->smoke_max), vertex, 10000000);
                     }
@@ -16392,12 +16395,12 @@ void C2_HOOK_FASTCALL DoDamage(tCar_spec *pCar, tDamage_type pDamage_type, int p
 // FUNCTION: CARMA2_HW 0x0043fb70
 void C2_NAKED C2_HOOK_FASTCALL DamageCarInDirection(tCar_spec* pCar, float* pPosition, float* pImpulse, int pCollision_with_car) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_bounds3 bounds;
-    float impact_strength;
-    float x_from_min;
     float wobble_amplitude_x;
     float wobble_amplitude_y;
     float wobble_period;
+    br_bounds3 bounds;
+    float impact_strength;
+    float x_from_min;
     float x_from_max;
     float y_from_min;
     float y_from_max;
@@ -16533,6 +16536,7 @@ void C2_NAKED C2_HOOK_FASTCALL DamageCarInDirection(tCar_spec* pCar, float* pPos
     if (pCar == NULL || pCar->driver != eDriver_local_human) {
         return;
     }
+    /* The original draws the last argument first. */
     switch (impact_location) {
     case eImpact_top:
     case eImpact_bottom:
@@ -27667,6 +27671,7 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
     struct {
         tCar_spec* car;
         tCar_crush* crush;
+        float force;
     } context;
     float rate;
     float crush_len;
@@ -27704,6 +27709,7 @@ void C2_NAKED C2_HOOK_FASTCALL CrushCar(tCar_spec* pCar, br_actor* pActor, tCar_
         }
         rate = (float)(x / (double)pCrush->count);
     }
+    context.force = rate;
 
     if (spec->field_0x144 != 0) {
         ARStartPipingSession(3);
@@ -28872,16 +28878,16 @@ void C2_NAKED C2_HOOK_FASTCALL CrushBendFlapRend(void) {
                 if (amount > gMin_bend_force) {
                     if (PercentageChance((int)gChance_of_bending)) {
                         crush->field_0x40 = -crush->field_0x40;
-                    } else {
-                        if (gNet_mode != eNet_mode_none) {
-                            tCompressed_car_crush compressed_crush;
-
-                            CompressCrush(&compressed_crush, crush);
-                            SendCrush(car, &compressed_crush);
-                            ExpandCrush(crush, &compressed_crush);
-                        }
-                        CrushCar(car, car->car_master_actor, crush);
                     }
+                } else {
+                    if (gNet_mode != eNet_mode_none) {
+                        tCompressed_car_crush compressed_crush;
+
+                        CompressCrush(&compressed_crush, crush);
+                        SendCrush(car, &compressed_crush);
+                        ExpandCrush(crush, &compressed_crush);
+                    }
+                    CrushCar(car, car->car_master_actor, crush);
                 }
             }
         }
