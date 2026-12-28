@@ -1521,11 +1521,10 @@ void C2_NAKED C2_HOOK_CDECL BrModelUpdate(br_model* model, br_uint_16 flags) {
         }
 
         if (flags & BR_MODU_VERTEX_POSITIONS) {
-            if (model->flags & BR_MODF_CUSTOM_NORMALS) {
-                RegenerateFaceNormals(v11m);
-            } else {
+            if (!(model->flags & BR_MODF_CUSTOM_NORMALS)) {
                 RegenerateVertexNormals(v11m);
             }
+            RegenerateFaceNormals(v11m);
         }
     } else {
 
