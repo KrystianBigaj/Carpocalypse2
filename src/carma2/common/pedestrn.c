@@ -17085,24 +17085,24 @@ int C2_NAKED C2_HOOK_FASTCALL CBMoveCompleted(tPed_character_instance* pCharacte
         if (ped->hit_points > 0) {
             SetPedMove(ped, 0x5d, -1, 0, 0, time, 5);
             if (ped->hit_points > 0 && ped->field_0x0c != NULL) {
-                int bone_index;
+                int head_bone;
+                int pose;
                 tPed_character_instance* character;
 
                 ped->field_0x0c->field_0x1c = &gPed_anim_sequence_0065e4e0;
                 ped->field_0x0c->field_0x78 = time;
                 ped->field_0x0c->field_0x1a = 0;
                 character = ped->character;
-                bone_index = character->personality->form->index_head_bone;
+                pose = ((const tPed_anim_seq*)ped->field_0x0c->field_0x1c)->poses[0];
+                head_bone = character->personality->form->index_head_bone;
                 if (character->field_0x4 >= 0) {
-                    if (bone_index < 0) {
-                        SetCharacterAllBonesModel(character,
-                                ((const tPed_anim_seq*)ped->field_0x0c->field_0x1c)->poses[0], 0);
+                    if (head_bone < 0) {
+                        PipeSinglePedModelChange(character->ped, head_bone, NULL, -1, GetCharacterModelSet(character), 0);
+                        SetCharacterAllBonesModel(character, pose, 0);
                     } else {
-                        SetCharacterBoneModel(character,
-                                GetCharacterBoneModel(character, bone_index),
-                                ((const tPed_anim_seq*)ped->field_0x0c->field_0x1c)->poses[0], 0);
-                        SetCharacterAllBonesModel(character,
-                                ((const tPed_anim_seq*)ped->field_0x0c->field_0x1c)->poses[0], 0);
+                        PipeSinglePedModelChange(character->ped, head_bone,
+                            GetCharacterBoneModel(character, head_bone), pose, GetCharacterModelSet(character), 0);
+                        SetCharacterBoneModel(character, head_bone, pose, 0);
                     }
                 }
             }
