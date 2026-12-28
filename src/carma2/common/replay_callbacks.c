@@ -502,7 +502,12 @@ const tReplay_callback gReplay_callbacks[70] = {
     },
     {
         NULL,
+#ifdef CARPOCALYPSE2_FIX_BUGS
+        /* The original loses the car and gives the powerup what follows in the buffer */
+        0x4,
+#else
         0x0,
+#endif
         NULL,
         ApplyPowerupGot,
         0x5,
@@ -510,7 +515,12 @@ const tReplay_callback gReplay_callbacks[70] = {
     },
     {
         NULL,
+#ifdef CARPOCALYPSE2_FIX_BUGS
+        /* The original loses the car and gives the powerup what follows in the buffer */
+        0x4,
+#else
         0x0,
+#endif
         NULL,
         ApplyPowerupLose,
         0x5,
@@ -1659,11 +1669,11 @@ void C2_HOOK_FASTCALL AdjustProxRay(int pRay_index, tU16 pCar_ID, tU16 pPed_inde
 // FUNCTION: CARMA2_HW 0x004d61f0
 void C2_NAKED C2_HOOK_FASTCALL ResetProxRay(void) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tProximity_ray* ray = gProximity_rays;
-    do {
-        ray->car = NULL;
-        ray++;
-    } while ((int)ray < (int)&gProximity_rays[CARPOCALYPSE2_ASIZE(gProximity_rays)]);
+    int i;
+
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gProximity_rays); i++) {
+        gProximity_rays[i].start_time = 0;
+    }
 #else
     __asm {
             mov eax, offset gProximity_rays+0x8
@@ -2175,16 +2185,16 @@ void C2_HOOK_FASTCALL UndoSmashTextureChange(tPipe_chunk** pChunk, tPipe_chunk* 
 
 // FUNCTION: CARMA2_HW 0x004da990
 void C2_HOOK_FASTCALL ResetRepulseRay(void) {
-    int i = 0;
+    int i;
 
-    do {
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gRepulse_links); i++) {
         tRepulse_link* link = &gRepulse_links[i];
+
         if (link->actor->parent == gNon_track_actor) {
             BrActorRemove(link->actor);
         }
         link->time = 0;
-        i++;
-    } while ((int)&gRepulse_links[i].actor < (int)&gINT_006a0a5c);
+    }
 }
 
 // FUNCTION: CARMA2_HW 0x004c9a50
