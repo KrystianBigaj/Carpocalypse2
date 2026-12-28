@@ -65,51 +65,6 @@ typedef void (C2_HOOK_FASTCALL *tCreateSmokeColumn2Worker)(int, br_actor*, int, 
 // inline the stub bodies into the wrappers, letting the wrappers emit a tail
 // call/jmp to this external symbol.
 
-void C2_HOOK_FASTCALL WorkerFrameBoundary(int field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerGrooveOff(br_actor* pActor, tU32 pBlock_flags) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerFunkEnable(int field_0x0, tU16 field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPowerupGot(int field_0x0, int field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPowerupLose(int field_0x0, int field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPowerupRespawn(int field_0x0, int field_0x4) {
-
-    *(char*)(field_0x0 + 0x20) = 4;
-}
-
-void C2_HOOK_FASTCALL WorkerPowerupRespawnUndo(int field_0x0, int field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerShitMine(int field_0x0, br_vector3* pPos) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerEndShitMine(int field_0x0, br_vector3* pPos) {
-
-    NOT_IMPLEMENTED();
-}
-
 #ifdef CARPOCALYPSE2_MATCHING
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
@@ -231,16 +186,6 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerPedPos(tPedestrian* pPed, br_vector3* pVec)
 #endif
 }
 
-void C2_HOOK_FASTCALL WorkerNapalmBolt(int field_0x0, int field_0x4, br_vector3* pVec) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPedDir(int field_0x0, br_vector3* pDir) {
-
-    NOT_IMPLEMENTED();
-}
-
 // FUNCTION: CARMA2_HW 0x004ca7d0
 void C2_HOOK_FASTCALL WorkerPedPhysics(int pPedestrian_id, br_matrix34* pMatrix) {
     tPedestrian* ped;
@@ -278,61 +223,6 @@ void C2_HOOK_FASTCALL WorkerDroneCornerPos(int pDrone_index, tU16 pSpeed, tU16 p
     DoDroneFunkyGroovyThings(drone);
 }
 
-void C2_HOOK_FASTCALL WorkerFlap(br_actor* pActor, tS16 pDelta) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerModelMash(int field_0x4, tU8* pField_0x8) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerModelMashUndo(int field_0x4, tU8* pField_0x8) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerExplosion(int field_0x0, br_vector3* pField_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerNonCarCreation(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerNonCarCreationUndo(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmashRemoveFaces(int field_0x0, int count) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmashDecal(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPHILObject(int field_0x0, br_matrix34* pField_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerNonCar(int field_0x4, br_vector3* pField_0x8) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmokeColumn(int column_flags, br_vector3* pPos, tU16 vertex, int pFlags_hi) {
-
-    NOT_IMPLEMENTED();
-}
-
 // FUNCTION: CARMA2_HW 0x004f6060
 void C2_HOOK_FASTCALL WorkerSmashTextureChange(br_material* pMaterial, tCar_spec* pCar, int field_0xc, br_pixelmap* pColour_map) {
     if (pCar != NULL && pCar->field_0x1960 != NULL) {
@@ -344,21 +234,6 @@ void C2_HOOK_FASTCALL WorkerSmashTextureChange(br_material* pMaterial, tCar_spec
     if (pCar == &gProgram_state.current_car && gAction_replay_camera_mode == 8) {
         MungeCarMaterials(pCar, 1);
     }
-}
-
-void C2_HOOK_FASTCALL WorkerUndoSmashRemoveFaces(int field_0x0, int field_0x8, void* pField_0xc, int field_0x4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmashDecalUndo(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerExtendedSplash(int field_0x0, tU8 field_0x4, int field_0x8, br_vector3* pField_0xc, br_vector3* pField_0x18) {
-
-    NOT_IMPLEMENTED();
 }
 
 // FUNCTION: CARMA2_HW 0x004ca900
@@ -454,11 +329,6 @@ void C2_HOOK_FASTCALL WorkerPedDismemberUndo(tPedestrian* pPed, int pBone, tS8 p
     if (actor->parent != NULL) {
         BrActorRemove(actor);
     }
-}
-
-void C2_HOOK_FASTCALL WorkerPedFPChange(int field_0x0, tPipe_stack_word field_0x4) {
-
-    NOT_IMPLEMENTED();
 }
 
 // FUNCTION: CARMA2_HW 0x004ca8d0
@@ -617,20 +487,6 @@ void C2_HOOK_FASTCALL WorkerRepulseRay(int pIndex, br_vector3* pOrigin, br_vecto
     gRepulse_links[pIndex].time = pTime;
 }
 
-void C2_HOOK_FASTCALL WorkerSmashModelChangeApply(int field_0x0, int field_0x4, int field_0x8) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmashModelChangeB(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmashModelChangeBUndo(int field_0x0) {
-
-    NOT_IMPLEMENTED();
-}
 // FUNCTION: CARMA2_HW 0x0043bd70
 void C2_NAKED C2_HOOK_FASTCALL WorkerCrush(int field_0x4, void* pField_0x8, void* pField_0xe) {
 #ifndef CARPOCALYPSE2_MATCHING
@@ -773,16 +629,6 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerCrush(int field_0x4, void* pField_0x8, void
 #endif
 }
 
-void C2_HOOK_FASTCALL WorkerCrushUndo(int field_0x4, void* pField_0x8, void* pField_0xe) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSpark(int field_0x0, void* pField_0x4, void* pField_0x10) {
-
-    NOT_IMPLEMENTED();
-}
-
 // FUNCTION: CARMA2_HW 0x004f86f0
 void C2_HOOK_FASTCALL WorkerShrapnel(int pShrapnel_num, br_vector3* pPos, tU16 pAge, br_material* pMaterial) {
     int i;
@@ -799,26 +645,6 @@ void C2_HOOK_FASTCALL WorkerShrapnel(int pShrapnel_num, br_vector3* pPos, tU16 p
         gShrapnel[i].age = pAge;
         gShrapnel[i].actor->material = pMaterial;
     }
-}
-
-void C2_HOOK_FASTCALL WorkerProxRay(int field_0x0, tU16 field_0x6, tU16 field_0x4, int field_0x8) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerGrooveStop(int field_0x0, br_vector3* pField_0x14, int field_0x4, int field_0x8, int field_0xc, int field_0x10) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerOilSpill(int field_0x0, br_vector3* pField_0x4, int field_0x34, int field_0x38, int field_0x3c, int zero, int field_0x44, br_vector3* pField_0x48, int field_0x54) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerGibShower(int field_0x0, int field_0xc, int field_0x8, int field_0x10, int field_0x4, br_vector3* pField_0x14, br_vector3* pField_0x20, br_vector3* pField_0x2c) {
-
-    NOT_IMPLEMENTED();
 }
 
 // FUNCTION: CARMA2_HW 0x004ca500
@@ -867,16 +693,6 @@ void C2_HOOK_FASTCALL WorkerPedMoveUndo(tPedestrian* pPed, int pMove_id, float f
     if (field_0x30 != -1) {
         pPed->action = field_0x30;
     }
-}
-
-void C2_HOOK_FASTCALL WorkerSpecial(void) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSpecialUndo(void) {
-
-    NOT_IMPLEMENTED();
 }
 
 // FUNCTION: CARMA2_HW 0x004ca680
@@ -1088,21 +904,6 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerPedStatusUndo(int field_0x0, tU8 field_0x4,
             nop
     }
 #endif
-}
-
-void C2_HOOK_FASTCALL WorkerGibShowerUndo(int field_0xc, int prev_0x0, int prev_0xc, int prev_0x8, int prev_0x10, int prev_0x4, br_vector3* prev_0x14, br_vector3* prev_0x20, br_vector3* prev_0x2c) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSplitWeldApply(void* roadMachine, br_vector3* pVector) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSplitWeldUndo(void* roadMachine) {
-
-    NOT_IMPLEMENTED();
 }
 
 // FUNCTION: CARMA2_HW 0x004eb8f0
@@ -2239,26 +2040,6 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
             _emit 0x90
     }
 #endif
-}
-
-void C2_HOOK_FASTCALL WorkerShrapnelShowerUndo(tU32 chunk_0x48, tU32 prev_0x4, tU32 prev_0x84, tU32 prev_0x44, br_vector3* prev_0x8, br_vector3* prev_0x20, br_vector3* prev_0x2c, tU32 prev_0x50, tU32 prev_0x48, tU32 prev_0x0, br_vector3* prev_0x54, br_vector3* prev_0x88, br_vector3* prev_0x14, tU32 prev_0xa0, br_vector3* prev_0x38) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerSmoke(int index, tU8 flag, float f1, float f2, br_vector3* pVec) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerFlame(int index, int flag, float f1, float f2, float f3, float f4) {
-
-    NOT_IMPLEMENTED();
-}
-
-void C2_HOOK_FASTCALL WorkerPedDiagnostics(void* pOpponent, void* pField_0x4, void* pField_0x58, void* pField_0x144) {
-
-    NOT_IMPLEMENTED();
 }
 
 typedef struct {
