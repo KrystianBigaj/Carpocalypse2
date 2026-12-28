@@ -133,7 +133,7 @@ void C2_HOOK_FASTCALL ReadExplosionInfo(FILE* pF, int* pChance_explosion, int* p
 int C2_HOOK_FAKE_THISCALL PointOutOfSightNotAR(const br_vector3* pPoint, undefined4 pArg2, float pMax_distance) {
 
     if (gAction_replay_mode) {
-        return 1;
+        return 0;
     }
     return PointOutOfSight(pPoint, pArg2, pMax_distance);
 }
