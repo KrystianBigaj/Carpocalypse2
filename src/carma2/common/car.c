@@ -5307,7 +5307,7 @@ int C2_NAKED C2_HOOK_FASTCALL IncidentCam(tCar_spec* c, tU32 pTime) {
             }
             if (removed) {
                 XZToColumnXZ(&col_x, &col_z, ((br_actor*)gIncident_car_data[1])->t.t.translate.t.v[0], ((br_actor*)gIncident_car_data[1])->t.t.translate.t.v[2], &gProgram_state.track_spec);
-                BrActorAdd(&gProgram_state.track_spec.columns[col_z][col_x].actor_0x0, (br_actor*)gIncident_car_data[1]);
+                BrActorAdd(gProgram_state.track_spec.columns[col_z][col_x].actor_0x0, (br_actor*)gIncident_car_data[1]);
             }
             BrVector3Sub(&tv, &cam1, &gCamera->t.t.translate.t);
             if (tv.v[0] * tv.v[0] + tv.v[2] * tv.v[2] < 0.0225) {
