@@ -10700,7 +10700,6 @@ int C2_HOOK_FASTCALL SetPixelmap(br_material* pMaterial) {
 
 // FUNCTION: CARMA2_HW 0x004f8f30
 void C2_HOOK_FASTCALL DoCamouflageThing(tCar_spec* pCar) {
-#ifdef CARPOCALYPSE2_MATCHING
     br_vector3 direction;
     br_vector3 position;
     br_vector3 collision_position;
@@ -10720,9 +10719,6 @@ void C2_HOOK_FASTCALL DoCamouflageThing(tCar_spec* pCar) {
         gRecalc_mass_car = pCar;
         ForEveryCarMaterial(pCar, SetPixelmap, 1);
     }
-#else
-    BlendifyCar(pCar);
-#endif
 }
 
 // DoSolidGraniteThing
