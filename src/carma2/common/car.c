@@ -8412,9 +8412,10 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
                     rev_reducer = (11.f - (float)(gCountdown)) / 10.f;
                     the_car->revs = rev_reducer * raw_revs;
                 } else {
-                    the_car->revs = (the_car->speedo_speed / 0.003f - (float)(int)(the_car->speedo_speed / 0.003))
-                                    * (float)(the_car->red_line - 800)
-                                    + 800.f;
+                    /* Only the fraction counts, so it needs the precision */
+                    double steps = the_car->speedo_speed / 0.003;
+
+                    the_car->revs = (float)((steps - (int)steps) * (the_car->red_line - 800) + 800.);
                 }
             }
             for (i = 0; i < the_car->number_of_steerable_wheels; i++) {
