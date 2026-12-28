@@ -51,7 +51,6 @@ const double gDouble_0058aee8 = 0.001;
 const double gDouble_0058aef0 = 6.283185307179586;
 extern void C2_HOOK_FASTCALL FUN_004f8b50(const br_vector3* pPosition, const br_vector3* pVelocity, const br_vector3* pDirection, br_scalar pStrength, int pMaterialCount, br_material** pMaterials);
 extern void C2_HOOK_FASTCALL FUN_004c8940(uintptr_t pOwner);
-typedef void (C2_HOOK_FASTCALL *tCreateSmokeColumn2Worker)(int, br_actor*, int, int, int);
 
 #include "powerups.h"
 #include "spark.h"
@@ -920,11 +919,22 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
     undefined4 uVar9;
     undefined4 uVar10;
     undefined4 uVar11;
-    int bVar12;
     tU8* local_c8;
     int local_c4;
-    int local_c0;
-    tU32 local_70;
+    tShrapnel_spec* spec;
+    tSmashable_noncar_action* action;
+    tNon_car_spec* non_car;
+    tNet_message* message;
+    tPhysics_object* object;
+    br_actor* actor;
+    float speed;
+    tU32 seed;
+    tU32 next_seed;
+    int count;
+    int colour;
+    int vertex;
+    int i;
+    int j;
     br_matrix34 basis;
     br_matrix34 scale_matrix;
     br_matrix34 emission_transform;
@@ -1075,97 +1085,85 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
         }
         break;
     case 3:
-        bVar12 = gINT_006a3334 != 0;
-        local_c0 = 0;
-        if (gNet_mode != 3 || gINT_006a8294 != 0) {
-            iVar3 = pShrapnel_spec[0xe];
-            if (iVar3 >= 0) {
-                iVar4 = IRandomBetween(iVar3, pShrapnel_spec[0xf]);
+        /* The clients get their objects from the host */
+        if (gNet_mode == eNet_mode_client && gINT_006a8294 == 0) {
+            break;
+        }
+        spec = (tShrapnel_spec*)pShrapnel_spec;
+        if (spec->type_info.noncar.amount_min < 0) {
+            count = spec->type_info.noncar.count_actors;
+        } else {
+            count = IRandomBetween(spec->type_info.noncar.amount_min, spec->type_info.noncar.amount_max);
+        }
+        for (i = 0; i < count; i++) {
+            seed = rand();
+            if (gProgram_state.track_spec.count_non_cars >= gMax_count_non_cars) {
+                break;
+            }
+            message = NULL;
+            action = NULL;
+            if (gNet_mode == eNet_mode_host) {
+                message = NetBuildGuaranteedMessage(0x22, 0);
+                action = (tSmashable_noncar_action*)&message->contents;
+                action->random_seed = seed;
+                action->non_car_index = (tU16)gProgram_state.track_spec.count_non_cars;
+            }
+            if (spec->type_info.noncar.amount_min < 0) {
+                actor = spec->type_info.noncar.actors[i];
             } else {
-                iVar4 = pShrapnel_spec[0x10];
+                actor = spec->type_info.noncar.actors[IRandomBetween(0, spec->type_info.noncar.count_actors - 1)];
             }
-            local_c4 = 0;
-            if (iVar4 > 0) {
-                do {
-                    uVar5 = rand();
-                    local_70 = uVar5;
-                    if (gMax_count_non_cars <= gProgram_state.track_spec.count_non_cars) {
-                        break;
-                    }
-                    if (gNet_mode == 2) {
-                        local_c0 = (int)NetBuildGuaranteedMessage(0x22, 0);
-                        *(tU32*)(local_c0 + 0x1c) = uVar5;
-                        *(tU16*)(local_c0 + 0x20) = (tU16)gProgram_state.track_spec.count_non_cars;
-                    }
-                    if (iVar3 >= 0) {
-                        iVar6 = IRandomBetween(0, pShrapnel_spec[0x10] - 1);
-                        iVar6 = *(int*)((tU8*)pShrapnel_spec[0x11] + iVar6 * 4);
-                    } else {
-                        iVar6 = *(int*)((tU8*)pShrapnel_spec[0x11] + local_c4 * 4);
-                    }
-                    if (gNet_mode == 2) {
-                        *(tU16*)(local_c0 + 0x22) = *(tU16*)(*(int*)(iVar6 + 0x14) + 1);
-                    }
-                    iVar6 = (int)CloneActor((br_actor*)iVar6);
-                    sprintf((char*)(*(int*)(iVar6 + 0x14) + 4), "%04d.ACT", gProgram_state.track_spec.count_non_cars);
-                    gProgram_state.track_spec.non_car_list[gProgram_state.track_spec.count_non_cars] = (br_actor*)iVar6;
-                    gProgram_state.track_spec.count_non_cars++;
-                    BrActorAdd(gDont_render_actor, (br_actor*)iVar6);
-                    fVar1 = PositionFragment((br_actor*)iVar6,
-                            (tSmashable_initial_position_spec*)(pShrapnel_spec + 10), iVar6,
-                            (br_vector3*)pArg5, (br_vector3*)pArg6, pArg7,
-                            (undefined4*)pFragment_owner, (int)(uintptr_t)&basis);
-                    if (*(int*)(iVar6 + 0x5c) != 0 || (iVar7 = (int)DoPullActorFromWorld((br_actor*)iVar6)) == 0) {
-                        BrActorRemove((br_actor*)iVar6);
-                        BrActorFree((br_actor*)iVar6);
-                        gProgram_state.track_spec.count_non_cars--;
-                        break;
-                    }
-                    uVar5 = rand();
-                    ApplyInitialMovement((undefined4*)(pShrapnel_spec + 1),
-                            (br_vector3*)pArg4, &initial_velocity, &initial_omega,
-                            fVar1, &gZero_vector__smash, (br_vector3*)pArg14,
-                            &((br_actor*)iVar6)->t.t.translate.t);
-                    *(float*)(*(int*)(iVar7 + 8) + 0x68) = initial_velocity.v[0] * gDouble_0058aeb8;
-                    *(float*)(*(int*)(iVar7 + 8) + 0x6c) = initial_velocity.v[1] * gDouble_0058aeb8;
-                    *(float*)(*(int*)(iVar7 + 8) + 0x70) = initial_velocity.v[2] * gDouble_0058aeb8;
-                    *(float*)(*(int*)(iVar7 + 8) + 0x74) = initial_omega.v[0] * gDouble_0058aef0;
-                    *(float*)(*(int*)(iVar7 + 8) + 0x78) = initial_omega.v[1] * gDouble_0058aef0;
-                    *(float*)(*(int*)(iVar7 + 8) + 0x7c) = initial_omega.v[2] * gDouble_0058aef0;
-                    *(tU8*)(*(int*)(iVar7 + 8) + 0xec) = 0;
-                    srand(local_70);
-                    iVar8 = PercentageChance(pShrapnel_spec[0x12]);
-                    if (iVar8 != 0 && pShrapnel_spec[0x13] > 0) {
-                        iVar8 = 0;
-                        do {
-                            uVar9 = IRandomBetween(0, *(tU16*)(*(int*)(*(int*)(*(int*)(iVar6 + 0x18) + 0x4c) + 0x18) + 0x1e));
-                            IRandomBetween(pShrapnel_spec[0x14], pShrapnel_spec[0x15]);
-                            ((tCreateSmokeColumn2Worker)CreateSmokeColumn2)(2, (br_actor*)iVar6,
-                                    iVar7, 0, (int)uVar9);
-                            iVar8++;
-                        } while (iVar8 < pShrapnel_spec[0x13]);
-                    }
-                    if (gNet_mode == 2) {
-                        BrMatrix34Copy(&basis, &gMatrix34_006b78a0);
-                        *(undefined4*)(local_c0 + 0x24) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x68);
-                        *(undefined4*)(local_c0 + 0x28) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x6c);
-                        *(undefined4*)(local_c0 + 0x2c) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x70);
-                        *(undefined4*)(local_c0 + 0x30) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x74);
-                        *(undefined4*)(local_c0 + 0x34) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x78);
-                        *(undefined4*)(local_c0 + 0x38) = *(undefined4*)(*(int*)(iVar7 + 8) + 0x7c);
-                        *(int*)(local_c0 + 0x6c) = pShrapnel_spec[0x12];
-                        *(int*)(local_c0 + 0x70) = pShrapnel_spec[0x13];
-                        *(int*)(local_c0 + 0x74) = pShrapnel_spec[0x14];
-                        *(int*)(local_c0 + 0x78) = pShrapnel_spec[0x15];
-                    }
-                    FUN_004c8940(gProgram_state.track_spec.count_non_cars - 1);
-                    if (gNet_mode == 2) {
-                        NetGuaranteedSendMessageToAllPlayers(gCurrent_net_game, (tNet_message*)local_c0, 0);
-                    }
-                    srand(uVar5);
-                    local_c4++;
-                } while (local_c4 < iVar4);
+            if (action != NULL) {
+                action->shrapnel_actor_identifier[0] = actor->identifier[1];
+                action->shrapnel_actor_identifier[1] = actor->identifier[2];
             }
+            actor = CloneActor(actor);
+            sprintf(&actor->identifier[4], "%04d.ACT", gProgram_state.track_spec.count_non_cars);
+            gProgram_state.track_spec.non_car_list[gProgram_state.track_spec.count_non_cars] = actor;
+            gProgram_state.track_spec.count_non_cars++;
+            BrActorAdd(gDont_render_actor, actor);
+            speed = PositionFragment(actor, &spec->initial_pos, (int)actor, (br_vector3*)pArg5, (br_vector3*)pArg6, pArg7,
+                (undefined4*)pFragment_owner, (int)(gINT_006a3334 != 0 ? &basis : NULL));
+            non_car = NULL;
+            if (actor->type_data == NULL) {
+                non_car = DoPullActorFromWorld(actor);
+            }
+            if (non_car == NULL) {
+                BrActorRemove(actor);
+                BrActorFree(actor);
+                gProgram_state.track_spec.count_non_cars--;
+                break;
+            }
+            next_seed = rand();
+            ApplyInitialMovement((undefined4*)&spec->initial_speed, (br_vector3*)pArg4, &initial_velocity, &initial_omega,
+                speed, &gZero_vector__smash, (br_vector3*)pArg14, &actor->t.t.translate.t);
+            object = non_car->collision_info;
+            BrVector3Scale(&object->v, &initial_velocity, gDouble_0058aeb8);
+            BrVector3Scale(&object->omega, &initial_omega, gDouble_0058aef0);
+            object->disable_move_rotate = 0;
+            /* The clients draw the same numbers for the smoke */
+            srand(seed);
+            if (PercentageChance(spec->type_info.noncar.probability_fire)) {
+                for (j = 0; j < spec->type_info.noncar.count_fire_columns; j++) {
+                    vertex = IRandomBetween(0, actor->model->prepared->groups->nvertices);
+                    colour = IRandomBetween(spec->type_info.noncar.min_smokiness, spec->type_info.noncar.max_smokiness);
+                    CreateSmokeColumn2(2, actor, (tCar_spec*)non_car, NULL, colour, vertex, 10000000);
+                }
+            }
+            if (action != NULL) {
+                BrMatrix34Copy(&action->transform, &actor->t.t.mat);
+                BrVector3Copy(&action->velocity, &object->v);
+                BrVector3Copy(&action->angular_velocity, &object->omega);
+                action->smoke_chance = spec->type_info.noncar.probability_fire;
+                action->smoke_count = spec->type_info.noncar.count_fire_columns;
+                action->smoke_min = spec->type_info.noncar.min_smokiness;
+                action->smoke_max = spec->type_info.noncar.max_smokiness;
+            }
+            FUN_004c8940(gProgram_state.track_spec.count_non_cars - 1);
+            if (message != NULL) {
+                NetGuaranteedSendMessageToAllPlayers(gCurrent_net_game, message, NULL);
+            }
+            srand(next_seed);
         }
         break;
     }

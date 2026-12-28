@@ -1895,7 +1895,7 @@ void C2_NAKED C2_HOOK_FASTCALL AddFunkotronics(FILE* pF, int pOwner, int pRef_of
             case eMove_controlled:
             case eMove_absolute:
                 g0 = GetAnInt(pF);
-                AddFunkGrooveBinding(pRef_offset + g1, &the_funk->lighting_animation_data.controlled.period);
+                AddFunkGrooveBinding(pRef_offset + g0, &the_funk->lighting_animation_data.controlled.period);
                 break;
             case eMove_texturebits:
                 the_funk->lighting_animation_data.texture_info.data = BrMemAllocate(sizeof(tFunk_texturebits), kMem_funk_spec);

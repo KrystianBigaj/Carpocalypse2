@@ -7429,8 +7429,8 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarMechanicsData(FILE* pF, tNon_car_spec* 
                     /* pause at the top */
                     pNon_car_spec->translation_parameters->pause_at_top = GetAnInt(pF);
 
-                    pNon_car_spec->translation_parameters->forward_resistance = (float)exp(0.43 * (double)pNon_car_spec->translation_parameters->forward_resistance);
-                    pNon_car_spec->translation_parameters->reverse_resistance = (float)exp(0.43 * (double)pNon_car_spec->translation_parameters->reverse_resistance);
+                    pNon_car_spec->translation_parameters->forward_resistance = (float)exp(-0.43 * (double)pNon_car_spec->translation_parameters->forward_resistance);
+                    pNon_car_spec->translation_parameters->reverse_resistance = (float)exp(-0.43 * (double)pNon_car_spec->translation_parameters->reverse_resistance);
                 } else if (DRStricmp(s, "RISE_WHEN_HIT") == 0) {
                     pNon_car_spec->flags |= 0x20000;
                 } else if (DRStricmp(s, "RISE_WHEN_DRIVEN_ON") == 0) {
