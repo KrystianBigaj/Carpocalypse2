@@ -1377,12 +1377,12 @@ void C2_NAKED C2_HOOK_CDECL BrMatrix34RollingBall(br_matrix34* mat, int dx, int 
 
     // The rolling ball, Graphics Gems III (1993), pages 51-60, Academic Press
 
-    dr = (br_scalar)sqrt((float)(dx * dx + dy * dy));
+    dr = (br_scalar)sqrt((float)dx * (float)dx + (float)dy * (float)dy);
     if (dr == BR_SCALAR(.0f)) {
         BrMatrix34Identity(mat);
         return;
     }
-    h = (br_scalar)sqrt(dr * dr + radius * radius);
+    h = (br_scalar)sqrt(dr * dr + (float)radius * (float)radius);
     ca = radius / h;
     sa = dr / h;
     nx = -dy / dr;
@@ -1393,9 +1393,9 @@ void C2_NAKED C2_HOOK_CDECL BrMatrix34RollingBall(br_matrix34* mat, int dx, int 
 
     M(0, 0) = nx * nx * h + ca;
     M(0, 1) = nx * ny * h;
-    M(0, 2) = ny * sa;
+    M(0, 2) = -ny * sa;
     M(1, 1) = ca + ny * ny * h;
-    M(1, 2) = -nx * sa;
+    M(1, 2) = nx * sa;
     M(2, 2) = ca;
 
     M(1, 0) = M(0, 1);
