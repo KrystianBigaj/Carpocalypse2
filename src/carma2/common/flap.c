@@ -3549,13 +3549,14 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042f5d0(br_model* pSource_model, br_model** 
     negative_vertex_count = 0;
     for (i = 0; i < nvertices; i++) {
         br_vertex* vertex = &source_vertices[i];
-        float distance;
+        double distance;
 
-        distance = vertex->p.v[1] * pPlane[1];
-        distance += vertex->p.v[2] * pPlane[2];
-        distance += vertex->p.v[0] * pPlane[0];
+        /* The cuts of edges along the plane are sensitive to rounding */
+        distance = (double)vertex->p.v[1] * pPlane[1];
+        distance += (double)vertex->p.v[2] * pPlane[2];
+        distance += (double)vertex->p.v[0] * pPlane[0];
         distance -= pPlane[3];
-        distances[i] = distance;
+        distances[i] = (float)distance;
         if (distance <= gCrushZero) {
             vertex_sides[i] = 1;
             negative_vertex_count++;
@@ -7718,7 +7719,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00430150(tU16 pVertex_a, tU16 pVertex_b, tU16
             uVar7 = (tU32)pVertex_b;
             pfVar2 = gSplit_polyhedron_positive_vertices + (tU32)*pOutput_a * 10;
             fVar11 = SRandomBetween(-0.028985507786273956f, 0.028985507786273956f);
-            fVar11 = fabs((pDistances[uVar7] + fVar11) / (pDistances[(tU32)pVertex_a] - pDistances[uVar7]));
+            fVar11 = fabs((pDistances[uVar7] + fVar11) / ((double)pDistances[(tU32)pVertex_a] - pDistances[uVar7]));
             if (gCrushZero < fVar11) {
                 if (gFLOAT_00589a54 <= fVar11) {
                     fVar11 = gFLOAT_00589a9c;
