@@ -4482,6 +4482,9 @@ void C2_NAKED C2_HOOK_FASTCALL FlipUpCar(tCar_spec* pCar_spec) {
             BrVector3Copy((br_vector3*)pCar_spec->collision_info->transform_matrix.m[3], &pCar_spec->car_master_actor->t.t.translate.t);
             BrVector3Copy((br_vector3*)pCar_spec->old_frame_mat.m[3], &pCar_spec->car_master_actor->t.t.translate.t);
         }
+        if (j != 10) {
+            break;
+        }
     }
     BrVector3Copy((br_vector3*)pCar_spec->collision_info->transform_matrix.m[3],
         &pCar_spec->car_master_actor->t.t.translate.t);
