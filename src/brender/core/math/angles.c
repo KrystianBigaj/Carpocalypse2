@@ -87,12 +87,12 @@ C2_NAKED br_matrix34* C2_HOOK_CDECL BrEulerToMatrix34(br_matrix34* mat, const br
     o = euler->order;
     if (o & 0x10) {
         ti = euler->c;
-        tj = euler->b;;
-        th = euler->a;
-    } else {
-        ti = euler->c;
         tj = euler->b;
         th = euler->a;
+    } else {
+        ti = euler->a;
+        tj = euler->b;
+        th = euler->c;
     }
     if (o & 0x4) {
         ti = -ti;
