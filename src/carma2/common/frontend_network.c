@@ -1250,7 +1250,7 @@ void C2_HOOK_FASTCALL UpdateNetGameTypeScroller(tFrontend_spec* pFrontend) {
     for (i = scroller->indexFirstScrollableItem; i < scroller->indexFirstScrollableItem + scroller->nbDisplayedAtOnce; i++) {
         int text_idx;
 
-        text_idx = i - scroller->indexTopItem;
+        text_idx = (scroller->indexTopItem - scroller->indexFirstScrollableItem) + (i - scroller->indexFirstScrollableItem);
         if (text_idx >= 2) {
             /* Skip "smashy things" network type */
             text_idx += 1;
