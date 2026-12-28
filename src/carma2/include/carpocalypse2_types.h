@@ -2314,6 +2314,18 @@ typedef struct {
     tExplosion_frame frames[10];
 } tExplosion;
 
+typedef struct tFace_ref {
+    br_material* material;
+    br_vector3 v[3];
+    br_vector2* map[3];
+    br_vector3 normal;
+    int flags;
+    br_scalar d;
+    br_actor* a;
+    tS16 g;
+    tS16 f;
+} tFace_ref;
+
 typedef struct {
     br_actor* actor;
     tU32 time;
@@ -2332,12 +2344,10 @@ typedef struct {
     br_vector3 field_0xc;
     tU32 field_0x18;
     br_vector3 field_0x1c;
-    undefined field_0x28[0x38 - 0x28];
-    undefined4 field_0x38;
-    undefined field_0x3c[0x80 - 0x3c];
-    br_actor *field_0x80;
-    undefined field_0x84[0x88 - 0x84];
-    undefined4 field_0x88;
+    undefined field_0x28[0x34 - 0x28];
+    void* field_0x34; /* tSmashable_item_spec* */
+    tFace_ref face;
+    int field_0x88; /* 0: the face, 1: the actor of the face */
     float field_0x8c;
     tPhysics_object* field_0x90;
     undefined field_0x94[0xc0 - 0x94];
@@ -5604,18 +5614,6 @@ typedef struct tDrone_path_node {
     tS16 type;
     undefined field_0x132[2];
 } tDrone_path_node;
-
-typedef struct tFace_ref {
-    br_material* material;
-    br_vector3 v[3];
-    br_vector2* map[3];
-    br_vector3 normal;
-    int flags;
-    br_scalar d;
-    br_actor* a;
-    tS16 g;
-    tS16 f;
-} tFace_ref;
 
 typedef struct {
     tSmoke_column_core core;

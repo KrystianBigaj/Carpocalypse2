@@ -32,7 +32,7 @@ extern br_vector3 gVector3_006a4688;
 extern int gINT_006a3334;
 
 void C2_HOOK_FASTCALL SmashItIntoVerySmallPiecesIndeed(tPhysics_object* pObject, tSmashable_item_spec* pSpec, undefined4 pArg3, tConnotations* pConnotations, tU32 pSeed, undefined4 pArg6, const br_vector3* pPoint, const br_vector3* pSound_position, br_actor* pActor, tU32 pTime, undefined4 pArg11, br_matrix34* pTransform, br_bounds3* pBounds, br_vector3* pPosition, float pDistance, undefined4 pArg16, int pFlag);
-void C2_HOOK_FASTCALL FUN_004edbe0(undefined4 pArg1, int* pArg2, int* pArg3, undefined4 pArg4, float pArg5);
+void C2_HOOK_FASTCALL FUN_004edbe0(undefined4 pArg1, tPhysics_object* pObject, tShrapnel_side_effects* pSide_effects, undefined4 pArg4, float pDistance);
 
 void C2_HOOK_FASTCALL InitGlassFragments(void);
 
