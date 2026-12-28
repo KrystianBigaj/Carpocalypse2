@@ -23308,9 +23308,9 @@ steer_centre:
                         + pCar->collision_info->omega.v[0] * pCar->road_normal.v[0])
                 * (pDt / (pCar->wpos[0].v[2] - pCar->wpos[2].v[2])));
             ts2 = -(pCar->curvature * pDt);
-            /* retail 0x4197c0..0x4197f4: the curvature decay ts2 is used only when it is at least as
-             * large as the yaw-based correction ts and has the same sign */
-            if (fabs(ts2) >= fabs(ts) && ts * ts2 >= 0.f) {
+            /* retail 0x4197c0..0x4197f4: the curvature decay ts2 is used when it is larger than the
+             * yaw-based correction ts or when both have different signs */
+            if (fabs(ts) < fabs(ts2) || ts * ts2 < 0.f) {
                 ts = ts2;
             }
             if (gKey_mapping[47] < 143 || gKey_mapping[48] < 143) {
