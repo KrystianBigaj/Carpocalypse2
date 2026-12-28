@@ -107,10 +107,6 @@ int gKey_mapping[77];
 // GLOBAL: CARMA2_HW 0x0068c1c4
 int gEdge_trigger_mode;
 
-// GLOBAL: CARMA2_HW 0x006571f8
-int gLast_mouse_x_coord;
-// GLOBAL: CARMA2_HW 0x006571fc
-int gLast_mouse_y_coord;
 
 int C2_HOOK_FASTCALL AnyModifiersDown(void) {
     int i;
@@ -924,7 +920,7 @@ int C2_HOOK_FASTCALL EitherMouseButtonDown(void) {
     int prev_y;
 
     prev_x = gCurrent_mouse_position.x;
-    prev_y = gLast_mouse_y_coord;
+    prev_y = gCurrent_mouse_position.y;
     GetMousePosition(&pos.x, &pos.y);
     if (prev_x == pos.x && prev_y == pos.y) {
         int ok = PDGetMouseClickPosition(&click_pos.x, &click_pos.y);
@@ -1363,7 +1359,7 @@ int C2_NAKED C2_HOOK_FASTCALL AnyKeyDown(void) {
             jne L00482ee5
     L00482e74:
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0x14]
             lea ecx, [esp + 0x10]
             call GetMousePosition
@@ -2108,7 +2104,7 @@ void C2_NAKED C2_HOOK_FASTCALL WaitForNoKeys(void) {
             jne L00483522
     L004834b7:
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0x14]
             lea ecx, [esp + 0x10]
             call GetMousePosition
@@ -2145,7 +2141,7 @@ void C2_NAKED C2_HOOK_FASTCALL WaitForNoKeys(void) {
             cmp eax, ebx
             jne L004833bc
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0x1c]
             lea ecx, [esp + 0x18]
             call GetMousePosition
@@ -2231,7 +2227,7 @@ void C2_HOOK_FASTCALL GetMousePosition(int *pX, int *pY) {
         *pY = gGraf_specs[gGraf_spec_index].total_height;
     }
     gCurrent_mouse_position.x = *pX;
-    gLast_mouse_y_coord = *pY;
+    gCurrent_mouse_position.y = *pY;
 }
 #pragma auto_inline(on)
 
@@ -2591,7 +2587,7 @@ mouse_activity_found:
             jne L0048379f
     L004836b0:
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0xc]
             lea ecx, [esp + 8]
             call GetMousePosition
@@ -2623,7 +2619,7 @@ mouse_activity_found:
             test eax, eax
             jne L0048379f
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0x14]
             lea ecx, [esp + 0x10]
             call GetMousePosition
@@ -2713,7 +2709,7 @@ mouse_activity_found:
             jne L004838b4
     L00483845:
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 0x10]
             lea ecx, [esp + 0x14]
             call GetMousePosition
@@ -2752,7 +2748,7 @@ mouse_activity_found:
             test eax, eax
             jne L004837a4
             mov esi, dword ptr [gCurrent_mouse_position]
-            mov edi, dword ptr [gLast_mouse_y_coord]
+            mov edi, dword ptr [gCurrent_mouse_position+4]
             lea edx, [esp + 8]
             lea ecx, [esp + 0xc]
             call GetMousePosition
