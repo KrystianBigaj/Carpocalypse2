@@ -5531,7 +5531,7 @@ void C2_NAKED C2_HOOK_FASTCALL SetCharacterDirection(tPed_character_instance* pP
     OrthogonalVector(&local_138, &local_114, &local_fc);
     BrVector3Normalise(&local_120, &local_138);
     DRMatrix34RotateCos(&pPed->field_0x8c, &local_120, BrVector3Dot(&local_fc, &local_114));
-    BrVector3Set(&local_138, -norm_up.v[0], 0.f, norm_up.v[2]);
+    BrVector3Set(&local_138, norm_up.v[2], 0.f, -norm_up.v[0]);
     BrVector3Normalise(&local_120, &local_138);
     local_120.v[1] = 0.0;
     DRMatrix34RotateCos(&local_60, &local_120, norm_up.v[1]);
