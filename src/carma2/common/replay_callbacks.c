@@ -2294,14 +2294,22 @@ void C2_HOOK_FASTCALL UndoPedDismember(tPipe_chunk** pChunk, tPipe_chunk* pPrev_
 void C2_HOOK_FASTCALL ApplyPedFPChange(tPipe_chunk** pChunk) {
     tPipe_chunk_ped_fp_change* chunk = (tPipe_chunk_ped_fp_change*)*pChunk;
 
+#ifndef CARPOCALYPSE2_MATCHING
+    FUN_004ca650((tPedestrian*)chunk->field_0x0, 0, *(float*)&chunk->field_0x8);
+#else
     return ((tPedFPChangeNoEdx)FUN_004ca650)((tPedestrian*)chunk->field_0x0, *(float*)&chunk->field_0x8);
+#endif
 }
 
 // FUNCTION: CARMA2_HW 0x004ca230
 void C2_HOOK_FASTCALL UndoPedFPChange(tPipe_chunk** pChunk, tPipe_chunk* pPrev_chunk) {
     tPipe_chunk_ped_fp_change* chunk = (tPipe_chunk_ped_fp_change*)*pChunk;
 
+#ifndef CARPOCALYPSE2_MATCHING
+    FUN_004ca650((tPedestrian*)chunk->field_0x0, 0, *(float*)&chunk->field_0x4);
+#else
     return ((tPedFPChangeNoEdx)FUN_004ca650)((tPedestrian*)chunk->field_0x0, *(float*)&chunk->field_0x4);
+#endif
 }
 
 // FUNCTION: CARMA2_HW 0x004c9b50
