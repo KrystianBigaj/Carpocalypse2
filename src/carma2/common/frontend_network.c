@@ -427,13 +427,12 @@ int C2_NAKED C2_HOOK_FASTCALL NetworkJoinMenuInfunc(tFrontend_spec* pFrontend) {
 int C2_NAKED C2_HOOK_FASTCALL NetworkJoinMenuOutfunc(tFrontend_spec* pFrontend) {
 #ifndef CARPOCALYPSE2_MATCHING
     int i;
-    int bound;
     (void)pFrontend;
 
     NetEndJoinList();
-    bound = gLast_graph_sel;
-    for (i = 0; i < bound; i++) {
-        if (gGames_to_join[i].game != NULL) {
+    /* The chosen game is still needed */
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gGames_to_join); i++) {
+        if (i != gLast_graph_sel && gGames_to_join[i].game != NULL) {
             NetDisposeGameDetails(gGames_to_join[i].game);
             gGames_to_join[i].game = NULL;
         }

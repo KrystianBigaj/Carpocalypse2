@@ -5826,7 +5826,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
                 for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
                     gCurrent_frontend_spec->scrollers[i].indexTopItem = gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop;
                 }
-                RefreshRacesScroller(gCurrent_frontend_spec);
+                UpdateScrollPositions(gCurrent_frontend_spec);
             }
             return pFrontend->items[original_selected_index].field_0xc;
         }
@@ -6419,7 +6419,6 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_FindNextActiveItem(tFrontend_spec* pFronte
         if (item == connected->field_0x8 + connected->range_length - 1 && connected->field_0x0 > connected->field_0x8 + connected->range_length) {
             connected->field_0x8 += 1;
             RefreshScrollSet(pFrontend);
-            gFrontend_selected_item_index = item;
             return pItem;
         }
     }
@@ -6436,7 +6435,7 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_FindNextActiveItem(tFrontend_spec* pFronte
         if (!pFrontend->items[next_item].visible) {
             continue;
         }
-        gFrontend_selected_item_index = pItem;
+        gFrontend_selected_item_index = next_item;
 
         next_active_slider = GetAnyActiveSlider();
         if (start_active_slider != NULL && next_active_slider == start_active_slider) {
@@ -6451,18 +6450,14 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_FindNextActiveItem(tFrontend_spec* pFronte
         if (connected != NULL && GetScrollSet(next_item) == connected) {
             continue;
         }
-        if (start_up_down == NULL) {
-            return next_item;
-        }
-        next_up_down = GetUpDown(next_item);
-        if (start_up_down != next_up_down) {
-            if (next_up_down == NULL) {
-                return next_item;
-            }
-            if (next_up_down->field_0x0 == next_item) {
-                return next_item;
+        if (start_up_down != NULL) {
+            next_up_down = GetUpDown(next_item);
+            if (next_up_down == start_up_down || (next_up_down != NULL && next_up_down->field_0x0 != next_item)) {
+                continue;
             }
         }
+        gFrontend_selected_item_index = original_selected_item_index;
+        return next_item;
     }
     gFrontend_selected_item_index = original_selected_item_index;
     return 0;
