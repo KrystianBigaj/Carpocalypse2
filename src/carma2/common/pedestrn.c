@@ -7940,6 +7940,12 @@ void C2_NAKED C2_HOOK_FASTCALL ScalePedPersonality(tPed_personality* pPersonalit
     int start;
     int count;
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    /* Bones without a remapped bone use the scale of the bone before, the first one uses what is on the stack */
+    s[0] = pScale[0];
+    s[1] = pScale[1];
+    s[2] = pScale[2];
+#endif
     count = (pIndex == -1) ? pPersonality->form->count_bones : pIndex + 1;
     start = (pIndex == -1) ? 0 : pIndex;
 
@@ -8421,6 +8427,12 @@ void C2_NAKED C2_HOOK_FASTCALL ScalePedForm(tPed_form* pForm, int pIndex, br_sca
     int start;
     int count;
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    /* Bones without a remapped bone use the scale of the bone before, the first one uses what is on the stack */
+    s[0] = pScale[0];
+    s[1] = pScale[1];
+    s[2] = pScale[2];
+#endif
     start = (pIndex == -1) ? 0 : pIndex;
     count = (pIndex == -1) ? pForm->count_bones : pIndex + 1;
 
