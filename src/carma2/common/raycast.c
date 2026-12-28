@@ -1966,11 +1966,11 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004228b0(tPhysics_object* pObject, void* pColl
     tFace_ref* closest_face;
     tCollision_shape_test_data shape_data;
     br_vector3 local_point;
-    br_vector3 object_center;
     br_vector3 scratch[8];
-    br_vector3 closest_point;
+    br_vector3 hit_position;
+    br_vector3 hit_normal;
     br_vector3 closest_normal;
-    br_vector3 world_point;
+    br_vector3 actor_normal;
     br_scalar distance;
     br_scalar closest_distance;
     br_matrix34 inverse_actor_matrix;
@@ -2049,39 +2049,43 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004228b0(tPhysics_object* pObject, void* pColl
         }
 
         if (gSensible_place_collect_active != 0) {
-            BrMatrix34ApplyP(&object_center, &pObject->cmpos, &pObject->transform_matrix);
+            /* The rays start in the centre of mass and end in the corners */
+            BrMatrix34ApplyP(&shape_data.points[0], &pObject->cmpos, &pObject->transform_matrix);
             for (point_index = 1; point_index < shape_data.point_count; point_index++) {
-                shape_data.points[64 + point_index] = object_center;
+                shape_data.points[point_index] = shape_data.points[0];
             }
         }
 
         if (pShape->common.type == kCollisionShapeType_Sphere) {
+            int sphere_count;
+
+            sphere_count = collision_count;
             closest_distance = 2.0f;
             closest_face = NULL;
             for (point_index = pObject->box_face_start; point_index < pObject->box_face_end; point_index++) {
                 SphereFaceCollide(&gFace_list__car[point_index], &shape_data.points[0], &shape_data.points[64],
-                        pShape->sphere.sphere.radius, &closest_normal, &closest_point, &distance);
+                        pShape->sphere.sphere.radius, &hit_position, &hit_normal, &distance);
                 if (distance < closest_distance) {
                     closest_distance = distance;
                     closest_face = &gFace_list__car[point_index];
-                    object_center = closest_point;
+                    closest_normal = hit_normal;
                 }
             }
             if (closest_distance <= gFLOAT_0058996c) {
-                BrMatrix34TApplyV(&world_point, &object_center, pShape_transform);
-                BrMatrix34TApplyV(&local_point, &object_center, &pObject->actor->t.t.mat);
-                closest_normal.v[0] = pShape->sphere.sphere.center.v[0] - pShape->sphere.sphere.radius * world_point.v[0];
-                closest_normal.v[1] = pShape->sphere.sphere.center.v[1] - pShape->sphere.sphere.radius * world_point.v[1];
-                closest_normal.v[2] = pShape->sphere.sphere.center.v[2] - pShape->sphere.sphere.radius * world_point.v[2];
-                collision_count = FUN_00422fe0((float*)((tU8*)pCollision_buffer + pIndex * 0x60), (float*)&closest_normal,
-                        closest_distance, (float*)&object_center, 0, collision_count, pObject, 3,
+                BrMatrix34TApplyV(&hit_normal, &closest_normal, &pObject->transform_matrix);
+                BrMatrix34TApplyV(&actor_normal, &closest_normal, &pObject->actor->t.t.mat);
+                hit_position.v[0] = pShape->sphere.sphere.center.v[0] - pShape->sphere.sphere.radius * actor_normal.v[0];
+                hit_position.v[1] = pShape->sphere.sphere.center.v[1] - pShape->sphere.sphere.radius * actor_normal.v[1];
+                hit_position.v[2] = pShape->sphere.sphere.center.v[2] - pShape->sphere.sphere.radius * actor_normal.v[2];
+                sphere_count = FUN_00422fe0((float*)((tU8*)pCollision_buffer + pIndex * 0x60), (float*)&hit_position,
+                        closest_distance, (float*)&hit_normal, 0, collision_count, pObject, 3,
                         closest_face, NULL);
             }
-            has_collision = collision_count;
-            result_index = FUN_00423c00(pObject, &pShape->sphere.sphere.radius,
-                    (tU8*)pCollision_buffer + pIndex * 0x60, collision_count, 0x28 - pIndex,
+            sphere_count = FUN_00423c00(pObject, &pShape->sphere.sphere.radius,
+                    (tU8*)pCollision_buffer + pIndex * 0x60, sphere_count, 0x28 - pIndex,
                     &shape_data.points[0], &shape_data.points[64], scratch);
-            collision_count = has_collision + (has_collision < result_index);
+            /* However many contacts were found: only one of them counts */
+            collision_count += sphere_count > collision_count;
         } else {
             has_collision = 0;
             if (pObject->field_0xed != 0) {
