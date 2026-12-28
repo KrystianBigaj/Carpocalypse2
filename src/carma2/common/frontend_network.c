@@ -2031,10 +2031,10 @@ int C2_NAKED C2_HOOK_FASTCALL NetCancel(tFrontend_spec* pFrontend) {
     int i;
 
     NetEndJoinList();
-    for (i = 0; i < gLast_graph_sel; i++) {
+    for (i = 0; i < CARPOCALYPSE2_ASIZE(gGames_to_join); i++) {
         tNet_game_details* game = gGames_to_join[i].game;
 
-        if (game != NULL) {
+        if (i != gLast_graph_sel && game != NULL) {
             NetDisposeGameDetails(game);
             gGames_to_join[i].game = NULL;
         }
