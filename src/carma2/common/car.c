@@ -15319,8 +15319,8 @@ void C2_NAKED C2_HOOK_FASTCALL GeneralisedPositionExternalCamera(tCar_spec* pCar
             br_scalar dist;
             br_scalar l;
 
-            BrVector3Sub(&a, pPos, &old_camera_pos);
             BrVector3Copy(&old_camera_pos, &gCamera_pos_before_collide);
+            BrVector3Sub(&a, pPos, &old_camera_pos);
             a.v[1] = 0.0f;
             if (manual_swing) {
                 DrVector3RotateY(&a, (gCamera_sign == 0 ? 1 : -1) * (gCamera_yaw - gOld_yaw__car));
@@ -15330,6 +15330,8 @@ void C2_NAKED C2_HOOK_FASTCALL GeneralisedPositionExternalCamera(tCar_spec* pCar
             if (gAction_replay_camera_mode != kActionReplayCameraMode_Standard || manual_swing
                     || BrVector3Dot((br_vector3*)pMat->m[2], &vn) < BrVector3Dot((br_vector3*)pMat->m[2], &gView_direction)) {
                 BrVector3Copy(&gView_direction, &vn);
+            } else {
+                BrVector3Copy(&vn, &gView_direction);
             }
             BrVector3Scale(&vn, &vn, -d);
             BrVector3Accumulate(&a, &vn);
