@@ -8512,33 +8512,37 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
                             gQuite_wild_end = the_time;
                         }
                     } else {
+                        int keep_waiting;
+
+                        keep_waiting = 0;
                         if (gQuite_wild_end == 0) {
                             gQuite_wild_end = the_time;
                         }
-                        if (gQuite_wild_start == 0
-                                || the_time - gLast_cunning_stunt <= 10000) {
-                            gWild_start = 0;
-                        } else if (gQuite_wild_end - gQuite_wild_start >= 2000
+                        if (gQuite_wild_start != 0
+                                && the_time - gLast_cunning_stunt > 10000
+                                && gQuite_wild_end - gQuite_wild_start >= 2000
                                 && gQuite_wild_start <= gWoz_upside_down_at_all
                                 && gWoz_upside_down_at_all <= gQuite_wild_end) {
 
-                            if (gOn_me_wheels_start != 0) {
-                                if (the_time - gOn_me_wheels_start > 500
-                                        && !(the_car->collision_info->last_special_volume != NULL && the_car->collision_info->last_special_volume->gravity_multiplier != 1.f)) {
-                                    DoFancyHeadup(18);
-                                    EarnCredits(gCunning_stunt_bonus[gProgram_state.skill_level]);
-                                    gLast_cunning_stunt = PDGetTotalTime();
-                                    gQuite_wild_start = 0;
-                                    gQuite_wild_end = 0;
-                                    gOn_me_wheels_start = 0;
-                                    gWoz_upside_down_at_all = 0;
-                                } else {
-                                    gWild_start = 0;
+                            if (gOn_me_wheels_start == 0) {
+                                if (the_time - gQuite_wild_end < 300) {
+                                    gOn_me_wheels_start = the_time;
+                                    keep_waiting = 1;
                                 }
-                            } else if (the_time - gQuite_wild_end < 300) {
-                                gOn_me_wheels_start = the_time;
-                                gWild_start = 0;
+                            } else if (the_time - gOn_me_wheels_start <= 500
+                                    || (the_car->collision_info->last_special_volume != NULL && the_car->collision_info->last_special_volume->gravity_multiplier != 1.f)) {
+                                keep_waiting = 1;
+                            } else {
+                                DoFancyHeadup(18);
+                                EarnCredits(gCunning_stunt_bonus[gProgram_state.skill_level]);
+                                gLast_cunning_stunt = PDGetTotalTime();
                             }
+                        }
+                        if (!keep_waiting) {
+                            gQuite_wild_end = 0;
+                            gQuite_wild_start = 0;
+                            gOn_me_wheels_start = 0;
+                            gWoz_upside_down_at_all = 0;
                         }
                     }
                 }
