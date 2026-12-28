@@ -268,6 +268,20 @@ static br_error open_sdl3gpu_screen(br_pixelmap** screen) {
 
 /* ------------------------------------------------------------------ API --- */
 
+void carpocalypse2_MapMousePosition(float pX, float pY, float* pGame_x, float* pGame_y) {
+    int w = 640, h = 480;
+
+    if (g_SDL_Window != NULL) {
+        SDL_GetWindowSize(g_SDL_Window, &w, &h);
+    }
+    if (carpocalypse2_UseHardwareRenderer()) {
+        C2GLMapMouse(w, h, pX, pY, pGame_x, pGame_y);
+    } else {
+        *pGame_x = pX * 640.f / SDL_max(w, 1);
+        *pGame_y = pY * 480.f / SDL_max(h, 1);
+    }
+}
+
 br_error carpocalypse2_OpenHardwareScreen(br_pixelmap** screen) {
     br_error r;
 

@@ -34,8 +34,6 @@
 #define DR_DPRINTF(...)
 #endif
 
-#define DELTA_DOUBLE_CLICK_NS (300 * 1000 * 1000)
-
 int gDefault_spec_index;
 int gDefault_data_index;
 tGraf_spec gGraf_specs[2] = {
@@ -54,8 +52,6 @@ void *gPDActionReplayBuffer;
 int gPDActionReplayBufferSize;
 int gKeyboardBufferLength;
 unsigned char gKeyboardBuffer[20];
-Uint64 last_left_button_down;
-Uint64 last_right_button_down;
 void *gHWnd;
 bool gMouseLButtonDown;
 bool gMouseRButtonDown;
@@ -95,8 +91,7 @@ void SDL3ServiceMessages(void) {
 
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_MOUSE_MOTION) {
-            gPD_mouse_position_x = event.motion.x;
-            gPD_mouse_position_y = event.motion.y;
+            carpocalypse2_MapMousePosition(event.motion.x, event.motion.y, &gPD_mouse_position_x, &gPD_mouse_position_y);
         } else if (event.type == SDL_EVENT_QUIT) {
             SDL_DestroyWindow(g_SDL_Window);
             g_SDL_Window = NULL;
@@ -104,15 +99,10 @@ void SDL3ServiceMessages(void) {
             PDShutdownSystem();
             abort();
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-            bool doubleclicked = false;
             switch (event.button.button) {
             case 1:
                 if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
                     gMouseLButtonDown = true;
-                    if (last_left_button_down - event.button.timestamp < DELTA_DOUBLE_CLICK_NS) {
-                        doubleclicked = true;
-                    }
-                    last_left_button_down = event.button.timestamp;
                 } else {
                     gMouseLButtonDown = false;
                 }
@@ -120,28 +110,29 @@ void SDL3ServiceMessages(void) {
             case 3:
                 if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
                     gMouseRButtonDown = true;
-                    if (last_right_button_down - event.button.timestamp < DELTA_DOUBLE_CLICK_NS) {
-                        doubleclicked = true;
-                    }
-                    last_right_button_down = event.button.timestamp;
                 } else {
                     gMouseRButtonDown = false;
                 }
                 break;
             }
-            if (doubleclicked) {
-                gPD_mouse_position_x = gCursorPos_LastClick_x = event.button.x;
-                gPD_mouse_position_y = gCursorPos_LastClick_y = event.button.y;
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && (event.button.button == 1 || event.button.button == 3)
+                    && event.button.clicks % 2 == 0) {
+                carpocalypse2_MapMousePosition(event.button.x, event.button.y, &gPD_mouse_position_x, &gPD_mouse_position_y);
+                gCursorPos_LastClick_x = gPD_mouse_position_x;
+                gCursorPos_LastClick_y = gPD_mouse_position_y;
                 gCursorPos_LastClick_Valid = true;
             }
         } else if (event.type == SDL_EVENT_KEY_DOWN) {
-            if (0x1f < event.key.key  && event.key.key != 0x7f) {
+            /* The character of the key with the modifiers that are held, like WM_CHAR */
+            SDL_Keycode character = SDL_GetKeyFromScancode(event.key.scancode, event.key.mod, false);
+
+            if (character > 0x1f && character < 0x7f) {
                 char buffer[256];
                 if (gKeyboardBufferLength >= SDL_arraysize(gKeyboardBuffer)) {
                     memmove(gKeyboardBuffer, &gKeyboardBuffer[1], SDL_arraysize(gKeyboardBuffer) - 1);
                     gKeyboardBufferLength = SDL_arraysize(gKeyboardBuffer) - 1;
                 }
-                gKeyboardBuffer[gKeyboardBufferLength] = event.key.key;
+                gKeyboardBuffer[gKeyboardBufferLength] = (unsigned char)character;
                 gKeyboardBufferLength++;
                 strncpy(buffer, (char*)gKeyboardBuffer, gKeyboardBufferLength);
                 buffer[gKeyboardBufferLength] = '\0';
@@ -251,7 +242,7 @@ int PDGetKeyboardCharacter(void) {
     }
     key = gKeyboardBuffer[0];
     if (gKeyboardBufferLength > 1) {
-        SDL_memmove(&gKeyboardBuffer[1], &gKeyboardBuffer[0], gKeyboardBufferLength - 1);
+        SDL_memmove(&gKeyboardBuffer[0], &gKeyboardBuffer[1], gKeyboardBufferLength - 1);
     }
     gKeyboardBufferLength -= 1;
     dr_dprintf("KEY RETURNED %d", key);
@@ -687,12 +678,12 @@ void PDGetCurrentTime(char *pTimeStr) {
 }
 
 int C2_HOOK_FASTCALL PDGetMouseClickPosition(int *pX_coord, int *pY_coord) {
-    gCursorPos_LastClick_Valid = 0;
     if (!gCursorPos_LastClick_Valid) {
         return 0;
     }
     *pX_coord = gCursorPos_LastClick_x;
     *pY_coord = gCursorPos_LastClick_y;
+    gCursorPos_LastClick_Valid = false;
     return 1;
 }
 
