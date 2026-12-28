@@ -146,7 +146,11 @@ br_scalar C2_NAKED C2_HOOK_CDECL BrMatrix23Inverse(br_matrix23* B, const br_matr
     }
     det = pos + neg;
 
-    if (fabs(det) < 2.384186e-07f) {
+    if (fabs(det) <= 2.3841858e-07f) {
+        return BR_SCALAR(0.f);
+    }
+    /* This also refuses the matrices with a negative determinant */
+    if (det / (pos - neg) < 1.0e-15f) {
         return BR_SCALAR(0.f);
     }
     idet = 1 / det;
