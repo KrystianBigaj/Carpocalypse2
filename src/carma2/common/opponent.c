@@ -9643,7 +9643,7 @@ int C2_HOOK_FASTCALL TimeToBeBrakingWhenStruggling(tOpponent_spec* pOpponent_spe
 void C2_HOOK_FASTCALL SetCurvature(tCar_spec* pCar_spec, float pCurvature) {
 
     float error = pCurvature - pCar_spec->curvature;
-    float max_error = gFrame_period_for_this_munging * 5.f / 1000.f;
+    float max_error = (float)(gFrame_period_for_this_munging * 0.0005);
     if (error > max_error) {
         pCar_spec->curvature += max_error;
     } else if (error < -max_error) {
