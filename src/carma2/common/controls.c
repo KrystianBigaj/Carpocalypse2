@@ -1683,7 +1683,7 @@ void C2_HOOK_FASTCALL SetFlag2(int pArg) {
 void C2_NAKED C2_HOOK_FASTCALL F4Key(void) {
 #ifndef CARPOCALYPSE2_MATCHING
 
-    if (gI_am_cheating == 0xa11ee75d || (gI_am_cheating != 0x564e78b9 && gNet_mode != eNet_mode_none)) {
+    if (gI_am_cheating == 0xa11ee75d || (gI_am_cheating == 0x564e78b9 && gNet_mode == eNet_mode_none)) {
         char s[256];
 
         if (gINT_0068b8e4 == 1) {
