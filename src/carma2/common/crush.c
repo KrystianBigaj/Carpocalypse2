@@ -15880,9 +15880,9 @@ int C2_NAKED C2_HOOK_CDECL PredicateSpamPanel(br_actor* pActor, tCar_spec* pCar)
     }
     BrMatrix34ApplyP(&tmp1, &pCar->collision_info->cmpos, (br_matrix34*)((tU8*)pCar->collision_info->actor + 0x2c));
     BrMatrix34ApplyP(&tmp2, &detached->cmpos, (br_matrix34*)((tU8*)detached->actor + 0x2c));
-    dx = tmp1.v[0] - tmp2.v[0];
-    dy = tmp1.v[1] - tmp2.v[1];
-    dz = tmp1.v[2] - tmp2.v[2];
+    dx = tmp2.v[0] - tmp1.v[0];
+    dy = tmp2.v[1] - tmp1.v[1];
+    dz = tmp2.v[2] - tmp1.v[2];
     len = sqrt(dx * dx + dy * dy + dz * dz);
     if (len > 2.38419e-07f) {
         inv_len = 1.0 / len;
@@ -15896,14 +15896,13 @@ int C2_NAKED C2_HOOK_CDECL PredicateSpamPanel(br_actor* pActor, tCar_spec* pCar)
     detached->v.v[1] += pCar->collision_info->v.v[1];
     detached->v.v[2] += pCar->collision_info->v.v[2];
 #ifdef CARPOCALYPSE2_MATCHING
-    /* Original falls through with whatever value happens to be in eax
-     * (non-zero in practice); no explicit return to reproduce its codegen. */
+    /* No explicit return to reproduce the code of the original, which returns 0 here */
     goto done;
 fail:
     return 0;
 done:;
 #else
-    return 1;
+    /* The caller goes on with the other panels */
 fail:
     return 0;
 #endif
