@@ -17493,7 +17493,7 @@ extern int C2_NAKED C2_HOOK_FASTCALL CollectJointLimitsIntoBuffer(tPhysics_objec
             limit_plane = joint->limits[i].value + proj_cm;
             actor_pos = pObject->actor->t.t.mat.m[3][0] * vec.v[0] + pObject->actor->t.t.mat.m[3][1] * vec.v[1] + pObject->actor->t.t.mat.m[3][2] * vec.v[2];
             obj_pos = pObject->transform_matrix.m[3][0] * vec.v[0] + pObject->transform_matrix.m[3][1] * vec.v[1] + pObject->transform_matrix.m[3][2] * vec.v[2];
-            if (actor_pos <= limit_plane || limit_plane - 1.0 <= obj_pos) {
+            if (actor_pos <= limit_plane || limit_plane + 0.001 <= obj_pos) {
                 if (actor_pos < proj_cm - 0.001 && proj_cm - 0.002 < obj_pos) {
                     if (pCount == pMaxRecords) {
                         return pCount;

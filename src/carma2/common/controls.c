@@ -1410,7 +1410,10 @@ void C2_NAKED C2_HOOK_FASTCALL SetRecovery(void) {
 // FUNCTION: CARMA2_HW 0x00442750
 int C2_NAKED C2_HOOK_FASTCALL CheckRecoverCost(void) {
 #ifndef CARPOCALYPSE2_MATCHING
-    int recovery_cost;
+    int which;
+    int remaining_cost;
+    int part_value;
+    float recovery_cost;
 
     if (gNet_mode == eNet_mode_none) {
         return 1;
@@ -1425,33 +1428,31 @@ int C2_NAKED C2_HOOK_FASTCALL CheckRecoverCost(void) {
     }
 
     gINT_0067c470 = 0;
-    recovery_cost = (int)(gNet_mode == eNet_mode_none ? gRecovery_cost.initial[gProgram_state.skill_level] : gRecovery_cost.initial[gCurrent_net_game->type]);
+    recovery_cost = gRecovery_cost.initial_network[gCurrent_net_game->type];
+    part_value = gTrade_in_value_APO.initial_network[gCurrent_net_game->type];
 
-    if (recovery_cost > gProgram_state.credits) {
-        int remaining_cost = recovery_cost;
+    if (gProgram_state.credits < recovery_cost) {
+        /* He pays with the slots of his car */
+        remaining_cost = (int)recovery_cost;
         while (remaining_cost > 0
-                && gProgram_state.current_car.power_up_levels[0] != 0
-                && gProgram_state.current_car.power_up_levels[1] != 0
-                && gProgram_state.current_car.power_up_levels[2] != 0) {
-            int which;
+                && (gProgram_state.current_car.power_up_levels[0] != 0
+                    || gProgram_state.current_car.power_up_levels[1] != 0
+                    || gProgram_state.current_car.power_up_levels[2] != 0)) {
 
             which = IRandomBetween(0, 2);
             if (gProgram_state.current_car.power_up_levels[which] != 0) {
-                int part_value;
-
                 gProgram_state.current_car.power_up_levels[which] -= 1;
-                part_value = (gNet_mode == eNet_mode_none ? gTrade_in_value_APO.initial[gProgram_state.skill_level] : gTrade_in_value_APO.initial[gCurrent_net_game->type]);
                 remaining_cost -= part_value;
                 gProgram_state.credits += part_value;
             }
         }
     }
-    if (recovery_cost > gProgram_state.credits) {
+    if (gProgram_state.credits < recovery_cost) {
         gToo_poor_for_recovery_timeout = PDGetTotalTime() + 2000;
         NewTextHeadupSlot(4, 0, 1000, -4, GetMiscString(eMiscString_press_return_to_commit_suicide));
         return 0;
     }
-    SpendCredits(recovery_cost);
+    SpendCredits((int)recovery_cost);
     return 1;
 #else
     __asm {

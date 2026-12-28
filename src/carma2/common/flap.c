@@ -5268,18 +5268,16 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00430e30(tPhysics_joint_data* pJoint_data, flo
     br_vector3 edge;
     br_vector3 transformed_edge;
     br_vector3 split_normal;
+    br_vector3 centre;
     float split_input[3];
     float split_plane[4];
     float magnitude;
     float force_threshold;
     float component;
-    float centre_x;
-    float centre_z;
     float horizontal_length;
     float horizontal_x;
     float horizontal_z;
     tPhysics_joint_data* joint_data;
-    register float* face_vertices;
     if (pCount > 0x28) {
         pCount = 0x28;
     }
@@ -5313,19 +5311,13 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00430e30(tPhysics_joint_data* pJoint_data, flo
                                 goto found_two_faces;
                             }
                             face = &gFace_list__car[face_index];
-                            face_vertices = (float*)((tU8*)face + 4);
                             for (edge_index = 0; edge_index < 3; edge_index++) {
                                 next_edge_index = (edge_index + 1) % 3;
                                 if (PointEdgeDistSq(&joint_data->anchor2, &face->v[edge_index], &face->v[next_edge_index])
                                         < gFLOAT_00589ab4) {
                                     hit_faces[hit_count] = face_index;
                                     hit_count++;
-                                    edge.v[0] = face_vertices[edge_index * 3 + 1]
-                                        - face_vertices[next_edge_index * 3 + 1];
-                                    edge.v[1] = face_vertices[edge_index * 3 + 2]
-                                        - face_vertices[next_edge_index * 3 + 2];
-                                    edge.v[2] = face_vertices[(edge_index + 1) * 3]
-                                        - face_vertices[(next_edge_index + 1) * 3];
+                                    BrVector3Sub(&edge, &face->v[edge_index], &face->v[next_edge_index]);
                                     break;
                                 }
                             }
@@ -5339,12 +5331,12 @@ found_two_faces:
                                 + gFace_list__car[hit_faces[0]].normal.v[0] * gFace_list__car[hit_faces[1]].normal.v[0]
                                 <= cos(gDOUBLE_00589ab8)) {
                             BrMatrix34TApplyV(&transformed_edge, &edge, &car_physics->actor->t.t.mat);
-                            split_normal.v[0] = joint_data->axis1.v[2] * transformed_edge.v[0]
+                            split_normal.v[0] = joint_data->axis1.v[2] * transformed_edge.v[1]
                                 - joint_data->axis1.v[1] * transformed_edge.v[2];
                             split_normal.v[1] = joint_data->axis1.v[0] * transformed_edge.v[2]
-                                - joint_data->axis1.v[2] * transformed_edge.v[1];
-                            split_normal.v[2] = joint_data->axis1.v[1] * transformed_edge.v[1]
-                                - joint_data->axis1.v[0] * transformed_edge.v[0];
+                                - joint_data->axis1.v[2] * transformed_edge.v[0];
+                            split_normal.v[2] = joint_data->axis1.v[1] * transformed_edge.v[0]
+                                - joint_data->axis1.v[0] * transformed_edge.v[1];
                             magnitude = (float)sqrt((double)(split_normal.v[0] * split_normal.v[0]
                                 + split_normal.v[1] * split_normal.v[1]
                                 + split_normal.v[2] * split_normal.v[2]));
@@ -5360,8 +5352,11 @@ found_two_faces:
                             }
                             if (gCrushSqrtHalf < (float)fabs(split_normal.v[0])
                                     || gCrushSqrtHalf < (float)fabs(split_normal.v[2])) {
-                                centre_x = joint_data->anchor1.v[0] + car_physics->cmpos.v[0];
-                                centre_z = joint_data->anchor1.v[2] + car_physics->cmpos.v[2];
+                                BrVector3Add(&centre, &joint_data->anchor1, &car_physics->cmpos);
+                                split_plane[0] = split_normal.v[0];
+                                split_plane[1] = split_normal.v[1];
+                                split_plane[2] = split_normal.v[2];
+                                split_plane[3] = split_normal.v[0] * centre.v[0] + split_normal.v[1] * centre.v[1] + split_normal.v[2] * centre.v[2];
                                 horizontal_length = (float)sqrt((double)(split_normal.v[0] * split_normal.v[0]
                                     + split_normal.v[2] * split_normal.v[2]));
                                 if (horizontal_length <= gFLOAT_00589a5c) {
@@ -5374,7 +5369,7 @@ found_two_faces:
                                 }
                                 split_input[0] = horizontal_x;
                                 split_input[1] = horizontal_z;
-                                split_input[2] = horizontal_z * centre_z + horizontal_x * centre_x;
+                                split_input[2] = horizontal_z * centre.v[2] + horizontal_x * centre.v[0];
                                 if (SplitCheck(car, 0, split_input, 0.0f, split_plane) != 0) {
                                     ScaleCollisionImpulses((int)pJoint_data, pForces, pCount, &joint_index, 1, force_threshold);
                                     FUN_0042e2e0(car, split_plane, 1);

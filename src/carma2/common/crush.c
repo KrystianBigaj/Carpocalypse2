@@ -17518,12 +17518,12 @@ credits_pass_loop:
                 * (double)gCredits_wasting_car[gCurrent_credit_car_index] + 50.0) * 0.01) * 100);
             AwardTime(gTime_wasting_car[gCurrent_credit_car_index]);
         } else {
-            pMsg = NetBuildGuaranteedMessage(0, 0x19);
-            DO_CRASH_EARNINGS_I(pMsg, 0x1c) = DO_CRASH_EARNINGS_I(NetPlayerFromCar(pAttacker), 0x24);
+            pMsg = NetBuildGuaranteedMessage(0x19, 0);
+            pMsg->contents.wasted.victim = NetPlayerFromCar(pAttacker)->ID;
             if (NetPlayerFromCar(pVictim) != NULL) {
-                DO_CRASH_EARNINGS_I(pMsg, 0x20) = DO_CRASH_EARNINGS_I(NetPlayerFromCar(pVictim), 0x24);
+                pMsg->contents.wasted.culprit = NetPlayerFromCar(pVictim)->ID;
             } else {
-                DO_CRASH_EARNINGS_I(pMsg, 0x20) = 0xfffffffe;
+                pMsg->contents.wasted.culprit = -2;
             }
             NetGuaranteedSendMessageToEverybody(gCurrent_net_game, pMsg, 0);
         }
@@ -17559,16 +17559,17 @@ credits_pass_loop:
     damage = (int)((float)(0.7 / (double)DO_CRASH_EARNINGS_F(pAttacker, 0x18d0)) * damage);
 
     if (DO_CRASH_EARNINGS_I(pAttacker, 0x1cc) != 0) {
-        goto credits_damage_shift;
+        goto credits_pass_next;
     }
     if (gNet_mode != eNet_mode_none) {
-        goto credits_damage_shift;
+        goto credits_pass_next;
     }
 
     multiplier = i <= 8 ? i : 8;
     credit = (int)(((gCredits_per_unit_car_damage[gCurrent_credit_car_index] * (float)damage) * multiplier + 50.0f) * 0.01f) * 100;
     if (credit == 0 && DO_CRASH_EARNINGS_I(pAttacker, 0x1d4) == 0) {
-        goto credits_damage_shift;
+        /* Too little for now: it adds up */
+        goto credits_pass_next;
     }
     if (DO_CRASH_EARNINGS_I(pAttacker, 0x1d4) != 0) {
         goto credits_damage_shift;
