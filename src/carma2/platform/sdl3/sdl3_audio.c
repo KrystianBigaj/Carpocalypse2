@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,18 +23,23 @@ void PDS3UpdateCDAVolume(tS3_channel* pChannel, int pVolume);
 typedef struct {
     Uint8* data;
     Uint32 size;
+    Uint32 frame_count;
     SDL_AudioSpec spec;
 } tS3_audio_sample;
 
-typedef struct {
+/* A sample that is being played. The audio thread mixes it to stereo, so that its position can change at any time. */
+typedef struct tS3_audio_voice {
+    struct tS3_audio_voice* next;
     SDL_AudioStream* stream;
-    SDL_AudioSpec spec;
-    Uint8* owned_data;
-    Uint32 owned_len;
+    const tS3_audio_sample* sample;
+    Uint32 position;
     int looping;
-    Uint32 end_time;
-    int pan;
+    int ended;
+    float gain[2];
+    float target_gain[2];
 } tS3_audio_voice;
+
+static tS3_audio_voice* gS3_voices;
 
 typedef struct {
     SDL_AudioStream* stream;
@@ -58,6 +64,8 @@ static tS3_audio_voice* PDS3_GetVoice(tS3_channel* pChannel) {
             return NULL;
         }
         memset(voice, 0, sizeof(*voice));
+        voice->next = gS3_voices;
+        gS3_voices = voice;
         pChannel->type_struct_sample = (char*)voice;
     }
     return voice;
@@ -71,12 +79,59 @@ static void PDS3_CloseVoice(tS3_audio_voice* voice) {
         SDL_DestroyAudioStream(voice->stream);
         voice->stream = NULL;
     }
-    if (voice->owned_data != NULL) {
-        free(voice->owned_data);
-        voice->owned_data = NULL;
-        voice->owned_len = 0;
-    }
+    voice->sample = NULL;
     voice->looping = 0;
+    voice->ended = 0;
+}
+
+static float PDS3_ReadSample(const tS3_audio_sample* sample, Uint32 index) {
+
+    if (sample->spec.format == SDL_AUDIO_U8) {
+        return (sample->data[index] - 128) / 128.f;
+    }
+    return ((const Sint16*)sample->data)[index] / 32768.f;
+}
+
+/* Called by the audio thread when the stream of a voice runs dry */
+static void SDLCALL PDS3_FillVoice(void* userdata, SDL_AudioStream* stream, int additional_amount, int total_amount) {
+    tS3_audio_voice* voice = userdata;
+    const tS3_audio_sample* sample = voice->sample;
+    float frames[256][2];
+    int count_frames;
+    int count;
+    int i;
+
+    (void)total_amount;
+    count_frames = (additional_amount + (int)sizeof(frames[0]) - 1) / (int)sizeof(frames[0]);
+    while (count_frames > 0 && !voice->ended) {
+        count = SDL_min(count_frames, (int)SDL_arraysize(frames));
+        for (i = 0; i < count; i++) {
+            if (voice->position >= sample->frame_count) {
+                if (!voice->looping) {
+                    voice->ended = 1;
+                    break;
+                }
+                voice->position = 0;
+            }
+            if (sample->spec.channels == 1) {
+                frames[i][0] = frames[i][1] = PDS3_ReadSample(sample, voice->position);
+            } else {
+                frames[i][0] = PDS3_ReadSample(sample, voice->position * sample->spec.channels);
+                frames[i][1] = PDS3_ReadSample(sample, voice->position * sample->spec.channels + 1);
+            }
+            voice->position++;
+            /* Slide to a new position, a jump would be heard as a click */
+            voice->gain[0] += (voice->target_gain[0] - voice->gain[0]) * 0.01f;
+            voice->gain[1] += (voice->target_gain[1] - voice->gain[1]) * 0.01f;
+            frames[i][0] *= voice->gain[0];
+            frames[i][1] *= voice->gain[1];
+        }
+        SDL_PutAudioStreamData(stream, frames, i * (int)sizeof(frames[0]));
+        count_frames -= i;
+    }
+    if (voice->ended) {
+        SDL_FlushAudioStream(stream);
+    }
 }
 
 static void PDS3_CloseCDA(void) {
@@ -174,16 +229,25 @@ void* PDS3CreateSoundBuffer(tS3_wav_info* pWav_info, void* pWav_buffer) {
     sample->spec.freq = (int)pWav_info->wav_info_header->sample_rate;
     sample->spec.channels = (Uint8)pWav_info->wav_info_header->number_of_channels;
     sample->spec.format = S3FormatFromBits((int)pWav_info->wav_info_header->bits_per_sample);
+    if (sample->spec.channels > 0) {
+        sample->frame_count = sample->size / SDL_AUDIO_FRAMESIZE(sample->spec);
+    }
     return sample;
 }
 
 void PDS3ReleaseSound(tS3_descriptor* pSound_descriptor) {
     tS3_audio_sample* sample;
+    tS3_audio_voice* voice;
 
     if (pSound_descriptor == NULL || pSound_descriptor->pd_handle == NULL) {
         return;
     }
     sample = (tS3_audio_sample*)pSound_descriptor->pd_handle;
+    for (voice = gS3_voices; voice != NULL; voice = voice->next) {
+        if (voice->sample == sample) {
+            PDS3_CloseVoice(voice);
+        }
+    }
     if (sample->data != NULL) {
         free(sample->data);
     }
@@ -208,23 +272,25 @@ int PDReverseAudio(tS3_channel* pChannel) {
     if (tmp_buffer == NULL) {
         return 1;
     }
+    voice = (tS3_audio_voice*)pChannel->type_struct_sample;
+    if (voice != NULL && voice->stream != NULL) {
+        SDL_LockAudioStream(voice->stream);
+    }
     memcpy(tmp_buffer, sample->data, sample->size);
     for (i = 0; i < sample->size; i++) {
         sample->data[i] = tmp_buffer[sample->size - 1 - i];
     }
-    free(tmp_buffer);
-    voice = (tS3_audio_voice*)pChannel->type_struct_sample;
     if (voice != NULL && voice->stream != NULL) {
-        SDL_ClearAudioStream(voice->stream);
-        SDL_PutAudioStreamData(voice->stream, sample->data, (int)sample->size);
+        SDL_UnlockAudioStream(voice->stream);
     }
+    free(tmp_buffer);
     return 0;
 }
 
 int PDS3PlaySample(tS3_channel* pChannel) {
     tS3_audio_sample* sample;
     tS3_audio_voice* voice;
-    Uint8 bytes_per_sample;
+    SDL_AudioSpec spec;
 
     if (pChannel == NULL || pChannel->descriptor == NULL) {
         return 1;
@@ -233,7 +299,7 @@ int PDS3PlaySample(tS3_channel* pChannel) {
         return 1;
     }
     sample = (tS3_audio_sample*)pChannel->descriptor->pd_handle;
-    if (sample == NULL || sample->data == NULL || sample->size == 0) {
+    if (sample == NULL || sample->data == NULL || sample->frame_count == 0) {
         return 1;
     }
     voice = PDS3_GetVoice(pChannel);
@@ -242,60 +308,42 @@ int PDS3PlaySample(tS3_channel* pChannel) {
     }
 
     PDS3_CloseVoice(voice);
-    voice->spec = sample->spec;
-    voice->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &voice->spec, NULL, NULL);
+    voice->sample = sample;
+    voice->position = 0;
+    voice->looping = (pChannel->repetitions == 0);
+    voice->target_gain[0] = voice->target_gain[1] = 1.f;
+    SDL_zero(spec);
+    spec.freq = sample->spec.freq;
+    spec.channels = 2;
+    spec.format = SDL_AUDIO_F32;
+    voice->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, PDS3_FillVoice, voice);
     if (voice->stream == NULL) {
-        return 1;
-    }
-    if (!SDL_PutAudioStreamData(voice->stream, sample->data, (int)sample->size)) {
         PDS3_CloseVoice(voice);
         return 1;
     }
-    SDL_ResumeAudioStreamDevice(voice->stream);
-
-    voice->looping = (pChannel->repetitions == 0);
-    if (voice->looping) {
-        voice->owned_data = (Uint8*)malloc(sample->size);
-        if (voice->owned_data != NULL) {
-            memcpy(voice->owned_data, sample->data, sample->size);
-            voice->owned_len = sample->size;
-        }
-    } else {
-        bytes_per_sample = (Uint8)SDL_AUDIO_BYTESIZE(voice->spec.format);
-        if (voice->spec.channels > 0 && voice->spec.freq > 0 && bytes_per_sample > 0) {
-            Uint64 duration_ms = (Uint64)sample->size * 1000
-                    / ((Uint64)voice->spec.channels * (Uint64)voice->spec.freq * (Uint64)bytes_per_sample);
-            voice->end_time = SDL_GetTicks() + (Uint32)duration_ms + 500;
-        } else {
-            voice->end_time = SDL_GetTicks() + 500;
-        }
-    }
-
     PDS3UpdateChannelVolume(pChannel);
     PDS3UpdateChannelFrequency(pChannel);
+    voice->gain[0] = voice->target_gain[0];
+    voice->gain[1] = voice->target_gain[1];
+    SDL_ResumeAudioStreamDevice(voice->stream);
     return 1;
 }
 
 int PDS3IsSamplePlaying(tS3_channel* pChannel) {
     tS3_audio_voice* voice;
+    int playing;
 
     if (pChannel == NULL) {
         return 0;
     }
     voice = (tS3_audio_voice*)pChannel->type_struct_sample;
-    if (voice == NULL || voice->stream == NULL) {
-        PDS3StopSampleChannel(pChannel);
-        return 0;
-    }
-    if (voice->looping) {
-        int queued = SDL_GetAudioStreamQueued(voice->stream);
-        if (voice->owned_data != NULL && voice->owned_len > 0 && queued < (int)voice->owned_len / 2) {
-            SDL_PutAudioStreamData(voice->stream, voice->owned_data, (int)voice->owned_len);
+    if (voice != NULL && voice->stream != NULL) {
+        SDL_LockAudioStream(voice->stream);
+        playing = !voice->ended || SDL_GetAudioStreamAvailable(voice->stream) > 0;
+        SDL_UnlockAudioStream(voice->stream);
+        if (playing) {
+            return 1;
         }
-        return 1;
-    }
-    if (SDL_GetTicks() < voice->end_time) {
-        return 1;
     }
     PDS3StopSampleChannel(pChannel);
     return 0;
@@ -323,11 +371,17 @@ int PDS3StopSampleChannel(tS3_channel* pChannel) {
     return 1;
 }
 
+/* The original gives DirectSound its volumes in hundredths of a decibel */
+static float PDS3_GainFromDecibels(int pHundredths) {
+
+    return powf(10.f, pHundredths / 2000.f);
+}
+
 int PDS3UpdateChannelVolume(tS3_channel* pChannel) {
     tS3_audio_voice* voice;
     int volume;
+    int ds_volume;
     int pan;
-    float gain;
 
     if (pChannel == NULL) {
         return 1;
@@ -349,30 +403,22 @@ int PDS3UpdateChannelVolume(tS3_channel* pChannel) {
     if (voice == NULL || voice->stream == NULL) {
         return 1;
     }
-    volume = (int)(pChannel->owner_outlet->volume / 255.0f * pChannel->volume_multiplier);
-    if (volume < 0) {
-        volume = 0;
+    volume = (int)(pChannel->owner_outlet->volume / 255.f * pChannel->volume_multiplier * 11.76470588235294f);
+    ds_volume = SDL_clamp(volume - 3000, -9999, 0);
+    SDL_SetAudioStreamGain(voice->stream, PDS3_GainFromDecibels(ds_volume));
+    if (gS3_callbacks.on_sample_channel_set_volume != NULL) {
+        gS3_callbacks.on_sample_channel_set_volume(pChannel, volume);
     }
-    if (volume > gS3_audio_max_volume) {
-        volume = gS3_audio_max_volume;
-    }
-    gain = volume / 255.0f;
-    if (gain < 0.05f && volume != 0) {
-        gain = 0.05f;
-    }
-    SDL_SetAudioStreamGain(voice->stream, gain);
-    if (volume != 0 && pChannel->spatial_sound) {
-        pan = (int)(pChannel->field_0x28 * 9999.0f);
-        if (pan < -9999) {
-            pan = -9999;
-        }
-        if (pan > 9999) {
-            pan = 9999;
-        }
-        voice->pan = pan;
+    if (ds_volume != 0 && pChannel->spatial_sound) {
+        pan = SDL_clamp((int)(pChannel->field_0x28 * 9999.f), -9999, 9999);
         if (gS3_callbacks.on_sample_channel_set_pan != NULL) {
             gS3_callbacks.on_sample_channel_set_pan(pChannel, pChannel->field_0x28);
         }
+        /* A sound from the right is made quieter on the left and the other way round */
+        SDL_LockAudioStream(voice->stream);
+        voice->target_gain[0] = pan > 0 ? PDS3_GainFromDecibels(-pan) : 1.f;
+        voice->target_gain[1] = pan < 0 ? PDS3_GainFromDecibels(pan) : 1.f;
+        SDL_UnlockAudioStream(voice->stream);
     }
     return 1;
 }
@@ -395,7 +441,7 @@ int PDS3UpdateChannelFrequency(tS3_channel* pChannel) {
     if (sample == NULL || sample->spec.freq <= 0) {
         return 1;
     }
-    SDL_SetAudioStreamFrequencyRatio(voice->stream, (float)pChannel->rate / (float)sample->spec.freq);
+    SDL_SetAudioStreamFrequencyRatio(voice->stream, (float)SDL_min(pChannel->rate, 100000) / (float)sample->spec.freq);
     return 1;
 }
 
