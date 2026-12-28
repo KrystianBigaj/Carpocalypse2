@@ -4734,8 +4734,8 @@ typedef struct tPhysics_object {
     tPhysics_joint* physics_joint2;
     tU8 uid;
     undefined field_0x191[3];
-    undefined4 field_0x194;
-    undefined4 field_0x198;
+    int (C2_HOOK_FASTCALL* field_0x194)(tPhysics_object*);
+    int (C2_HOOK_FASTCALL* field_0x198)(tPhysics_object*);
     int flags;                  /* 0x19c */
     int field_0x1a0;            /* 0x1a0 */
     undefined4 field_0x1a4;     /* 0x1a4 */
@@ -5263,16 +5263,17 @@ typedef struct {
 
 typedef struct tNon_car_spec {
     int index;
-    undefined field_0x4[4];
+    int disabled;
     tPhysics_object* collision_info;
     tDriver driver;
     br_actor* actor;
-    undefined field_0x14[4];
+    float current_min_torque_squared;
     br_scalar break_off_radians_squared;
     undefined field_0x1c[48];
     br_vector3 pos;
     br_vector3 centre_of_mass_world_scale;
-    undefined field_0x64[8];
+    undefined field_0x64[4];
+    int field_0x68;
     int count_shrapnel_materials;
     undefined field_0x70[16];
     tS16 car_ID;
@@ -5280,7 +5281,7 @@ typedef struct tNon_car_spec {
     br_material* shrapnel_materials[3];
     undefined field_0x90[52];
     float dt;
-    undefined field_0xc8[4];
+    int field_0xc8;
     float free_mass;
     float attached_mass;
     float min_torque_squared;
