@@ -14364,8 +14364,7 @@ found_shrapnel_actor:
                 if (PercentageChance(pAction->smoke_chance) && pAction->smoke_count > 0) {
                     for (smoke_i = 0; smoke_i < pAction->smoke_count; smoke_i++) {
                         CreateSmokeColumn2(2, pActor, (tCar_spec*)pNon_car_spec, NULL,
-                            IRandomBetween(pAction->smoke_min, pAction->smoke_max),
-                            IRandomBetween(0, pActor->model->prepared->groups->nvertices), 10000000);
+                            IRandomBetween(pAction->smoke_min, pAction->smoke_max), vertex, 10000000);
                     }
                 }
                 if (gProgram_state.track_spec.count_non_cars < pAction->non_car_index + 1) {
@@ -16396,6 +16395,9 @@ void C2_NAKED C2_HOOK_FASTCALL DamageCarInDirection(tCar_spec* pCar, float* pPos
     br_bounds3 bounds;
     float impact_strength;
     float x_from_min;
+    float wobble_amplitude_x;
+    float wobble_amplitude_y;
+    float wobble_period;
     float x_from_max;
     float y_from_min;
     float y_from_max;
@@ -16534,34 +16536,34 @@ void C2_NAKED C2_HOOK_FASTCALL DamageCarInDirection(tCar_spec* pCar, float* pPos
     switch (impact_location) {
     case eImpact_top:
     case eImpact_bottom:
-        NewScreenWobble(
-            FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4),
-            FRandomBetween(impact_strength * gFloat_00589b7c, impact_strength * gFloat_00589bb8),
-            FRandomBetween(gFloat_00589bb4 / impact_strength, gFloat_00589ba8 / impact_strength));
+        wobble_period = FRandomBetween(gFloat_00589bb4 / impact_strength, gFloat_00589ba8 / impact_strength);
+        wobble_amplitude_y = FRandomBetween(impact_strength * gFloat_00589b7c, impact_strength * gFloat_00589bb8);
+        wobble_amplitude_x = FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4);
+        NewScreenWobble(wobble_amplitude_x, wobble_amplitude_y, wobble_period);
         return;
     case eImpact_left:
-        NewScreenWobble(
-            FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bac),
-            FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4),
-            FRandomBetween(gFloat_00589ba0 / impact_strength, gFloat_00589b9c / impact_strength));
+        wobble_period = FRandomBetween(gFloat_00589ba0 / impact_strength, gFloat_00589b9c / impact_strength);
+        wobble_amplitude_y = FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4);
+        wobble_amplitude_x = FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bac);
+        NewScreenWobble(wobble_amplitude_x, wobble_amplitude_y, wobble_period);
         return;
     case eImpact_right:
-        NewScreenWobble(
-            -FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bac),
-            FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4),
-            FRandomBetween(gFloat_00589ba0 / impact_strength, gFloat_00589b9c / impact_strength));
+        wobble_period = FRandomBetween(gFloat_00589ba0 / impact_strength, gFloat_00589b9c / impact_strength);
+        wobble_amplitude_y = FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4);
+        wobble_amplitude_x = -FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bac);
+        NewScreenWobble(wobble_amplitude_x, wobble_amplitude_y, wobble_period);
         return;
     case eImpact_front:
-        NewScreenWobble(
-            FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4),
-            FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bc0),
-            FRandomBetween(gFloat_00589b9c / impact_strength, gFloat_00589bbc / impact_strength));
+        wobble_period = FRandomBetween(gFloat_00589b9c / impact_strength, gFloat_00589bbc / impact_strength);
+        wobble_amplitude_y = FRandomBetween(impact_strength * gFloat_00589bb0, impact_strength * gFloat_00589bc0);
+        wobble_amplitude_x = FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4);
+        NewScreenWobble(wobble_amplitude_x, wobble_amplitude_y, wobble_period);
         return;
     case eImpact_back:
-        NewScreenWobble(
-            FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4),
-            FRandomBetween(impact_strength * gFloat_00589bc4, impact_strength * gFloat_00589bc0),
-            FRandomBetween(gFloat_00589b9c / impact_strength, gFloat_00589bbc / impact_strength));
+        wobble_period = FRandomBetween(gFloat_00589b9c / impact_strength, gFloat_00589bbc / impact_strength);
+        wobble_amplitude_y = FRandomBetween(impact_strength * gFloat_00589bc4, impact_strength * gFloat_00589bc0);
+        wobble_amplitude_x = FRandomBetween(impact_strength * gFloat_00589ba8, impact_strength * gFloat_00589ba4);
+        NewScreenWobble(wobble_amplitude_x, wobble_amplitude_y, wobble_period);
         return;
     }
 #else

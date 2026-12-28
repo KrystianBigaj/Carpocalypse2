@@ -2877,7 +2877,11 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateFirePoly(int pIndex) {
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 2; j++) {
-            gTintedPolys[pIndex].tints2[(IRandomBetween(-(5 - i), 5 - i) + IRandomBetween(13, 19)) * 64 + i + 64 - 5] = 255 - gINT_006a044c;
+            int row;
+
+            row = IRandomBetween(-(5 - i), 5 - i);
+            row += IRandomBetween(13, 19);
+            gTintedPolys[pIndex].tints2[row * 64 + i + 64 - 5] = 255 - gINT_006a044c;
         }
     }
     if (gINT_006a0444 > 150) {
@@ -2905,7 +2909,8 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateFirePoly(int pIndex) {
     if (gINT_006a0444 < 150 && IRandomBetween(0, 6) > 3) {
         int idx;
 
-        idx = IRandomBetween(12, 20) * 64 + IRandomBetween(30,55);
+        idx = IRandomBetween(12, 20) * 64;
+        idx += IRandomBetween(30, 55);
         gTintedPolys[pIndex].tints2[idx] = 0xff;
         gTintedPolys[pIndex].tints3[idx] = 0xbf;
     }

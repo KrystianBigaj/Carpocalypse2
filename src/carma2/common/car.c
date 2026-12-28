@@ -10161,6 +10161,7 @@ int C2_NAKED C2_HOOK_FASTCALL ProcessForcesCallback(tCollision_contact* pContact
     int effects;
     int material;
     int volume;
+    int pitch;
     br_vector3 velocity;
     br_vector3 world_velocity;
     // GLOBAL: CARMA2_HW 0x00679400
@@ -10553,10 +10554,11 @@ merge_done:
                             if (!(scrape_tag != 0 && DRS3SoundStillPlaying(scrape_tag)) && volume > 30) {
                                 last_scrape_vol = volume;
                                 BrVector3Set(&zero_velocity, 0.f, 0.f, 0.f);
+                                pitch = IRandomBetween(0xc000, 0x14000);
                                 scrape_tag = DRS3StartSound3D(gXXX_outlet,
                                     gScrape_sound_id[IRandomBetween(0, 2)],
                                     &world_point, &zero_velocity, 1, volume,
-                                    IRandomBetween(0xc000, 0x14000), 0x10000);
+                                    pitch, 0x10000);
                             } else if (volume > last_scrape_vol) {
                                 DRS3ChangeVolume(scrape_tag, volume);
                                 last_scrape_vol = volume;
@@ -10594,7 +10596,8 @@ merge_done:
                 world_force.v[2] *= 6.9;
                 effects = 1;
                 CrashNoise(&world_force, &world_point, 0);
-            } else if (object2 != NULL && object2->flags_0x238 == 0x10) {
+            }
+            if (object2 != NULL && object2->flags_0x238 == 0x10) {
                 FUN_0042d1e0(object2, chain_count, chain2, &force2);
                 BrMatrix34ApplyV(&world_force, &force2, &object2->transform_matrix);
                 BrMatrix34ApplyP(&world_point, &point2, &object2->transform_matrix);
@@ -27937,9 +27940,20 @@ void C2_HOOK_FASTCALL CrashNoise(br_vector3* pForce, br_vector3* pPosition, int 
             if (vol > 30) {
                 gCrash_noise_volume = vol;
                 BrVector3Set(&velocity, 0.f, 0.f, 0.f);
+#ifdef CARPOCALYPSE2_MATCHING
                 gCrash_noise_tag = DRS3StartSound3D(gXXX_outlet,
                     gMetal_crunch_sound_id[IRandomBetween(0, CARPOCALYPSE2_ASIZE(gMetal_crunch_sound_id) - 1)],
                     pPosition, &velocity, 1, vol, IRandomBetween(49152, 81920), 0x10000);
+#else
+                {
+                    /* The original draws the last argument first. */
+                    int pitch = IRandomBetween(49152, 81920);
+
+                    gCrash_noise_tag = DRS3StartSound3D(gXXX_outlet,
+                        gMetal_crunch_sound_id[IRandomBetween(0, CARPOCALYPSE2_ASIZE(gMetal_crunch_sound_id) - 1)],
+                        pPosition, &velocity, 1, vol, pitch, 0x10000);
+                }
+#endif
             }
         }
     }

@@ -763,6 +763,7 @@ void C2_HOOK_FASTCALL InitFlame(void) {
 // FUNCTION: CARMA2_HW 0x004fdde0
 void C2_NAKED C2_HOOK_FASTCALL InitSplash(FILE* pF) {
 #ifndef CARPOCALYPSE2_MATCHING
+    int sign;
     int i;
     int num_files;
     int num;
@@ -830,7 +831,8 @@ void C2_NAKED C2_HOOK_FASTCALL InitSplash(FILE* pF) {
         } else {
             actor->material = NULL;
         }
-        gSplash[i].scale_x = SRandomBetween(0.9f, 1.1f) * (2 * IRandomBetween(0, 1) - 1);
+        sign = 2 * IRandomBetween(0, 1) - 1;
+        gSplash[i].scale_x = SRandomBetween(0.9f, 1.1f) * sign;
     }
 #else
     __asm {
