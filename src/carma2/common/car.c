@@ -4846,32 +4846,27 @@ void C2_NAKED C2_HOOK_FASTCALL PanningExternalCamera(tCar_spec* c, tU32 pTime) {
 
     mat = &gCamera->t.t.mat;
     d = Vector3DistanceSquared((br_vector3*)&mat->m[3][0], &c->pos);
-    if (d <= 102.91955471539592) {
-        if (gSwitch_time != 0
-            && (ARReplayPlaying() ? GetTotalTime() >= gSwitch_time : GetTotalTime() <= gSwitch_time)) {
-            goto check_camera;
-        }
+    if (d <= 102.91955471539592
+            && (gSwitch_time == 0
+                || !(ARReplayPlaying() ? GetTotalTime() >= gSwitch_time : GetTotalTime() <= gSwitch_time))) {
         gCamera_incident_flag = 1;
-        goto point_camera;
-    }
-check_camera:
-    if (gCamera_incident_flag == 0 && d <= 205.83910943079184) {
-        PointCameraAtCar(&c->pos, mat, 1.f);
-        return;
-    }
-    if (d > 25.f) {
-        br_vector3 dir;
-        br_vector3 normal;
-        br_scalar t;
-        br_material* material;
+    } else if (gCamera_incident_flag != 0 || d > 205.83910943079184) {
+        int move = d > 25.f;
 
-        BrVector3Sub(&dir, &gCamera->t.t.translate.t, &c->pos);
-        FindFace(&c->pos, &dir, &normal, &t, &material);
-        if (t <= 1.f) {
+        if (!move) {
+            br_vector3 dir;
+            br_vector3 normal;
+            br_scalar t;
+            br_material* material;
+
+            BrVector3Sub(&dir, &gCamera->t.t.translate.t, &c->pos);
+            FindFace(&c->pos, &dir, &normal, &t, &material);
+            move = t <= 1.f;
+        }
+        if (move) {
             SetUpPanningCamera(c);
         }
     }
-point_camera:
     PointCameraAtCar(&c->pos, mat, 1.f);
 #else
     __asm {
