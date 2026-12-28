@@ -23365,7 +23365,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
         vol_mod = pCar->collision_info->last_special_volume->material_modifier_index;
     }
     mat_list = gFriction_materials;
-    for (i = 0, j = 0; j < 0x30; i++, j += 0xc) {
+    for (i = 0; i < 4; i++) {
         pd = &d[i];
         *pd = *pd * k;
         ts = *pd;

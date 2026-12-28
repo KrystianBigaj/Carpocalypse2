@@ -11685,11 +11685,13 @@ void C2_NAKED C2_HOOK_FASTCALL FunkThoseTronics(void) {
                                  &camera_actor->t.t.translate.t);
 #endif
                 } else {
-                    float closest_distance = (float) 0xffffffffu;
+                    float closest_distance = 2147483648.f;
+                    int j;
+
                     camera_actor = NULL;
-                    for (i = 0; i < the_funk->texture_animation_data.camera_info.count; i++) {
+                    for (j = 0; j < the_funk->texture_animation_data.camera_info.count; j++) {
                         br_vector3 delta;
-                        br_actor *act = the_funk->texture_animation_data.camera_info.actors[i];
+                        br_actor *act = the_funk->texture_animation_data.camera_info.actors[j];
                         float dist;
                         BrVector3Sub(&delta, &gProgram_state.current_car.pos, &act->t.t.translate.t);
                         dist = BrVector3LengthSquared(&delta);

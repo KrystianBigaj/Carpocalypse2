@@ -6706,7 +6706,6 @@ void C2_NAKED C2_HOOK_FASTCALL DoBending(void) {
             }
         }
         gCrush_lists[i].car_spec = NULL;
-        i = i + 1;
     }
 #else
     __asm {

@@ -9405,13 +9405,21 @@ void C2_NAKED C2_HOOK_FASTCALL NetPlayersChanged(int pPlayer_count, tNet_game_pl
             }
             DisposeCarN(i);
             if (gInitialised_grid != 0) {
-                for (i = 0; i < pPlayer_count; i++) {
-                    opponent_index = pPlayers[i].opponent_list_index;
-                    gCurrent_race.opponent_list[opponent_index].net_player_index = i;
+                for (j = 0; j < pPlayer_count; j++) {
+                    opponent_index = pPlayers[j].opponent_list_index;
+                    gCurrent_race.opponent_list[opponent_index].net_player_index = j;
                 }
+#ifndef CARPOCALYPSE2_FIX_BUGS
+                /* The original counts with the same variable and takes the number of another player */
+                i = j;
+#endif
             }
             if (gNet_mode == 2) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
+                RemovePlayerFromShapeStatusLists(gNet_players[i].ID, pPlayer_count, pPlayers);
+#else
                 RemovePlayerFromShapeStatusLists(pPlayers[i].ID, pPlayer_count, pPlayers);
+#endif
             }
         }
     }
