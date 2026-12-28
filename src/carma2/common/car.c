@@ -16702,7 +16702,8 @@ void C2_NAKED C2_HOOK_FASTCALL FrozenCamera(tCar_spec* pCar, tU32 pTime) {
     }
 
     BrVector3Sub(&delta, &gCamera->t.t.translate.t, target);
-    distance = BrVector3Length(&delta);
+    /* Only the horizontal distance counts */
+    distance = sqrtf(delta.v[0] * delta.v[0] + delta.v[2] * delta.v[2]);
     if (gManual_camera_dolly != 0.f) {
         movement = gManual_camera_dolly * time;
         BrVector3Set(&delta, gCamera->t.t.mat.m[2][0], 0.f, gCamera->t.t.mat.m[2][2]);
