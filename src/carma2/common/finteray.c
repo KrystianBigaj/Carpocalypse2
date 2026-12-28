@@ -4832,7 +4832,7 @@ static int C2_HOOK_FASTCALL FinteraySphereFacePoint(tFace_ref* face, const volat
     denominator = FinterayEdgeScalar(d);
     n = du * v1 - u1 * dv;
     numerator = FinterayEdgeScalar(n);
-    if (!(fabs(n) <= fabs(d) * 1.0001) || FinterayBoxNaN(denominator) || denominator == 0.0f) {
+    if (!(fabs(n) <= fabs(d) * 1.001) || FinterayBoxNaN(denominator) || denominator == 0.0f) {
         return 0;
     }
     ratio = (double)numerator / denominator;
@@ -4844,7 +4844,7 @@ static int C2_HOOK_FASTCALL FinteraySphereFacePoint(tFace_ref* face, const volat
     denominator = FinterayEdgeScalar(d);
     n = (double)du_scalar * v2 - u2_scalar * (double)dv;
     numerator = FinterayEdgeScalar(n);
-    if (!(fabs(n) <= fabs(d) * 1.0001) || FinterayBoxNaN(denominator) || denominator == 0.0f) {
+    if (!(fabs(n) <= fabs(d) * 1.001) || FinterayBoxNaN(denominator) || denominator == 0.0f) {
         return 0;
     }
     ratio = (double)numerator / denominator;

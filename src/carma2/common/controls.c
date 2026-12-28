@@ -2718,7 +2718,7 @@ void C2_NAKED C2_HOOK_FASTCALL CheckSystemKeys(int pRacing) {
     CheckQuit();
     AddLostTime(PDGetTotalTime() - start_menu_time);
     CheckToggles(pRacing);
-    if (pRacing & !gAction_replay_mode) {
+    if (pRacing && !gAction_replay_mode) {
         CheckOtherRacingKeys();
     }
 #else
@@ -5460,7 +5460,7 @@ void C2_NAKED C2_HOOK_FASTCALL CheckRecoveryOfCars(tU32 pEndFrameTime) {
                 time,
                 GetMiscString(time > 1 ? eMiscString_seconds : eMiscString_second));
             if (!gToo_late && gCancel_recover) {
-                NewTextHeadupSlot2(4, 0, 2000, -1, str, 0);
+                NewTextHeadupSlot2(4, 0, 2000, -4, str, 0);
             }
             if (pEndFrameTime >= gProgram_state.current_car.time_to_recover) {
                 RecoverCar();
