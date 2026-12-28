@@ -535,7 +535,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_NetworkJoinMenuHandler(tFrontend_spec* pF
         PollKeys();
         EdgeTriggerModeOff();
         key_down = PDAnyKeyDown();
-        if (key_down == -1 && key_down != 4) {
+        if (key_down != -1 && key_down != 4) {
             gMouse_in_use = 0;
             ResetInterfaceTimeout();
         }
@@ -620,11 +620,12 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_NetworkJoinMenuHandler(tFrontend_spec* pF
             if (pFrontend->items[gFrontend_selected_item_index].action != NULL) {
                 result = pFrontend->items[gFrontend_selected_item_index].action(pFrontend);
             } else {
-                result = pFrontend->items[gFrontend_selected_item_index].field_0xc;
+                result = pFrontend->items[original_item_index].field_0xc;
             }
             if (pFrontend->items[(gFrontend_selected_item_index)].menuInfo != NULL) {
                 int i;
 
+                gCurrent_frontend_spec->default_item = gFrontend_selected_item_index;
                 for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
 
                     gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop = gCurrent_frontend_spec->scrollers[i].indexTopItem;
@@ -643,7 +644,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_NetworkJoinMenuHandler(tFrontend_spec* pF
                 }
                 for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
 
-                    gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop = gCurrent_frontend_spec->scrollers[i].indexTopItem;
+                    gCurrent_frontend_spec->scrollers[i].indexTopItem = gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop;
                 }
                 UpdateScrollPositions(gCurrent_frontend_spec);
             }

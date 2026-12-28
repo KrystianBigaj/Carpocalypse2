@@ -6974,7 +6974,7 @@ static __inline void PrepareSliders(tFrontend_spec* pFrontend) {
         }
 
         model = gFrontend_brender_items[slider->itemid_left_reference + 1].model;
-        v = model->vertices[1].p.v[0] + slider->value * slider->width;
+        v = (float)(int)(model->vertices[1].p.v[0] + slider->value * slider->width);
         model->vertices[2].p.v[0] = model->vertices[3].p.v[0] = v;
         BrModelUpdate(model, BR_MODU_VERTEX_POSITIONS);
 
@@ -7031,13 +7031,15 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
     int timeout;
     int original_item;
     int selected_item;
-    int item_mouse;
+    int mouse_down;
+    int item_at_mouse;
     int button_down;
     int key;
     int mouse_x;
     tFrontend_slider* slider;
 
-    item_mouse = 0; /* Added by carpocalypse2 */
+    mouse_down = 0; /* Added by carpocalypse2 */
+    item_at_mouse = -1;
 
     if (gTyping) {
         int input;
@@ -7083,7 +7085,7 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
         GetMousePosition(&mouse_x, &mouse_y);
         if (EitherMouseButtonDown()) {
 
-            item_mouse = 1;
+            mouse_down = 1;
         } else {
 
             gINT_00688444 = 0;
@@ -7097,8 +7099,9 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
                     gFrontend_selected_item_index = 99;
                 }
                 item = GetItemAtMousePos(gCurrent_frontend_spec, mouse_x, mouse_y);
+                item_at_mouse = item;
                 selected_item = 99;
-                item_mouse = button_down != 0;
+                mouse_down = button_down != 0;
                 if (item != -1) {
                     selected_item = item;
                 }
@@ -7124,8 +7127,9 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
                 gFrontend_selected_item_index = 99;
             }
             item = GetItemAtMousePos(gCurrent_frontend_spec, mouse_x, mouse_y);
+            item_at_mouse = item;
             selected_item = 99;
-            item_mouse = button_down != 0;
+            mouse_down = button_down != 0;
             if (item != -1) {
                 selected_item = item;
             }
@@ -7138,15 +7142,15 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
         int new_pos;
         int value_changed;
 
-        if (item_mouse == 1) {
+        if (mouse_down == 1) {
             value_changed = 1;
             new_pos = mouse_x - gCurrent_frontend_spec->items[slider->itemid_left_reference + 1].x;
         } else if (PDKeyDown(70)) {
             value_changed = 1;
-            new_pos = (int)((float)slider->width * slider->value - (float)slider->width / 10);
+            new_pos = (int)((float)slider->width * slider->value - slider->width / 10);
         } else if (PDKeyDown(71)) {
             value_changed = 1;
-            new_pos = (int)((float)slider->width * slider->value + (float)slider->width / 10);
+            new_pos = (int)((float)slider->width * slider->value + slider->width / 10);
         } else {
             value_changed = 0;
         }
@@ -7162,7 +7166,7 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
             }
 
             model = gFrontend_brender_items[slider->itemid_left_reference + 1].model;
-            new_vertex_pos = model->vertices[1].p.v[0] + new_pos;
+            new_vertex_pos = (float)(int)(model->vertices[1].p.v[0] + new_pos);
             model->vertices[2].p.v[0] = model->vertices[3].p.v[0] = new_vertex_pos;
             BrModelUpdate(model, BR_MODU_VERTEX_POSITIONS);
 
@@ -7289,7 +7293,7 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
         UpdateScrollPositions(gCurrent_frontend_spec);
         Morph_Initialise(pFrontend, gCurrent_frontend_spec);
         return 0;
-    } else if (PDKeyDown(51) || PDKeyDown(52) || (button_down == 1 && item_mouse != -1)) {
+    } else if (PDKeyDown(51) || PDKeyDown(52) || (button_down == 1 && item_at_mouse != -1)) {
         int ret;
         tFrontend_spec* next_menu;
         int going_back;
@@ -7304,7 +7308,7 @@ int C2_NAKED C2_HOOK_FASTCALL Generic_MenuHandler(tFrontend_spec* pFrontend) {
             next_menu = pFrontend->previous;
         }
         if (pFrontend->items[gFrontend_selected_item_index].action == NULL) {
-            ret = pFrontend->items[gFrontend_selected_item_index].field_0xc;
+            ret = pFrontend->items[original_item].field_0xc;
         } else {
             if (next_menu == NULL && pFrontend->items[gFrontend_selected_item_index].action != temp) {
                 Generic_EventEffect();
