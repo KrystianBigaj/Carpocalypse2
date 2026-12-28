@@ -1416,7 +1416,7 @@ int C2_HOOK_FASTCALL PipeObjectPosition(tPhysics_object* pObject, void* pContext
 void C2_HOOK_FASTCALL AddCarToPipingSession(int pCar_id, br_matrix34* pMatrix, br_vector3* pV, float pSpeedo_speed, float pRevs, int pGear, int pFrame_collision_flag, undefined4 pArg7) {
     tPipe_car_chunk chunk;
     chunk.revs = (int)pRevs / 10;
-    chunk.frame_collision_flag = pFrame_collision_flag;
+    chunk.frame_collision_flag = pFrame_collision_flag != 0;
     chunk.gear = pGear + 1;
 
     ARAddVariedDataToSession(ePipe_chunk_car, (uintptr_t)pCar_id, 5,
