@@ -3493,7 +3493,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042e2e0(tCar_spec* pCar, float* pPlane, int 
         }
         FUN_004c86b0((tU32)gNon_track_actor, (br_actor*)uVar7);
         BrActorAdd(gNon_track_actor, (br_actor*)uVar7);
-        BrMatrix34Copy((br_matrix34*)((char*)uVar7 + 0x2c), (br_matrix34*)((char*)pCar + 0x3c));
+        BrMatrix34Copy(&((br_actor*)uVar7)->t.t.mat, &pCar->car_master_actor->t.t.mat);
         PHILSendDetachBit(*(tU16*)((char*)pCar + 0x80), (void*)uVar7);
         puVar18 = *(undefined4 **)(*(int *)(car_bytes + 0xe0c) + 8);
         while (puVar13 = puVar18, puVar13 != (undefined4 *)0x0) {
@@ -24789,7 +24789,7 @@ intptr_t C2_NAKED C2_HOOK_FASTCALL CrushCarActorCbfn(br_actor* pActor, br_matrix
         (br_vector3*)((tU8*)context[1] + 0x44), pMat);
 
     force = entry->softness_factor * ((float*)context)[2];
-    if (TooFarToCrush(pActor->model, ((tCar_crush*)context[1])->count, local_30, gMax_crush_dist_sq) != 0) {
+    if (TooFarToCrush(actor_user->models[0], ((tCar_crush*)context[1])->count, local_30, gMax_crush_dist_sq) != 0) {
         return 0;
     }
 
@@ -24817,7 +24817,7 @@ intptr_t C2_NAKED C2_HOOK_FASTCALL CrushCarActorCbfn(br_actor* pActor, br_matrix
         }
     }
 
-    FUN_00432b80(pActor->model, ((tCar_crush*)context[1])->count, (float*)local_30,
+    FUN_00432b80(actor_user->models[0], ((tCar_crush*)context[1])->count, (float*)local_30,
         (br_vector3*)(local_48 + 3), force, (const float*)&crush_spec->limits, axis, found,
         &max_bend, &max_distance, (tU16*)&max_vertex);
 
