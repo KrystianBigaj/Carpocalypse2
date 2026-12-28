@@ -14224,16 +14224,16 @@ undefined4 C2_NAKED C2_HOOK_FASTCALL CBPassiveCollision(tPed_character_instance*
     } else {
         impact = speed_sq / gPed_max_survivable_impact * 100.f;
     }
-    if (impact < 10.f) {
+    if (speed_sq < 10.0) {
         fall_move = 0x5b;
     } else {
         fall_move = 0x5c;
     }
     SetPedFall(ped, (int)impact, 0x5a, fall_move, pCollision_info);
-    if (hit_points_positive) {
-        MakePedNoise(ped, (impact < 66.f) ? 1 : 0, 0, pCollision_info);
+    if (ped->hit_points > 0) {
+        MakePedNoise(ped, (impact > 66.f) ? 1 : 0, 0, pCollision_info);
     } else {
-        MakePedNoise(ped, (impact < 200.f) ? 1 : 2, 0, pCollision_info);
+        MakePedNoise(ped, (impact > 200.f) ? 2 : 1, 0, pCollision_info);
         SetPedMove(ped, 0x5e, -1, 0, 0, time, ePed_action_dead);
     }
     if (pObject->flags_0x238 == 5) {
