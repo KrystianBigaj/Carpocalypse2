@@ -140,7 +140,6 @@ void C2_NAKED C2_HOOK_CDECL pm_mem_copy_bits(void* dest, br_uint_32 qual, br_uin
             break;
         }
         default:
-            abort();
             break;
         }
     } else {
@@ -162,7 +161,6 @@ void C2_NAKED C2_HOOK_CDECL pm_mem_copy_bits(void* dest, br_uint_32 qual, br_uin
             COLOR_BITS_BLOCK(4, WRITE_COLOUR_U32, src, dest, colour);
             break;
         default:
-            abort();
             break;
         }
     }
@@ -1153,7 +1151,6 @@ void C2_NAKED C2_HOOK_CDECL pm_mem_fill_colour(br_uint_8 *dest, br_uint_32 qual,
         break;
     }
     default:
-        abort();
         return;
     }
 #else
@@ -1665,7 +1662,6 @@ void C2_NAKED C2_HOOK_CDECL pm_mem_fill_colour_rect(br_uint_8* dest, br_uint_32 
         }
         break;
     default:
-        abort();
         return;
     }
 #else
@@ -2497,7 +2493,7 @@ void C2_NAKED C2_HOOK_CDECL pm_mem_set_colour(br_uint_8* dest, br_uint_32 dest_q
         *(br_uint_32*)dest = colour;
         break;
     default:
-        abort();
+        break;
     }
 #else
     __asm {
@@ -2579,7 +2575,6 @@ br_uint_32 C2_NAKED C2_HOOK_CDECL pm_mem_read_colour(void* src, br_uint_32 src_q
     case 4:
         return (br_uint_32)*(br_uint_32*)src;
     default:
-        abort();
         return 0;
     }
 #else
