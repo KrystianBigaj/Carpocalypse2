@@ -5549,7 +5549,8 @@ static float MoveDroneThroughCorner(tDrone_spec* pDrone, float pTime) {
             finished = angle <= pDrone->corner_end_angle;
         }
         if (finished) {
-            used = fabsf(pDrone->corner_end_angle - pDrone->corner_angle) * pDrone->corner_radius / pDrone->speed;
+            used = (pDrone->left_turn ? pDrone->corner_end_angle - pDrone->corner_angle : pDrone->corner_angle - pDrone->corner_end_angle)
+                * pDrone->corner_radius / pDrone->speed;
             angle = pDrone->corner_end_angle;
         }
         pDrone->corner_angle = angle;
