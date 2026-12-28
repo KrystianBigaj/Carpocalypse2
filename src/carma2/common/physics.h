@@ -476,7 +476,6 @@ extern void* gPhysics_buffer3_ptr;
 extern int gPhysics_other_buffer_capacity;
 
 extern void* gPhysics_other_buffer;
-extern void* gPhysics_other_buffer_cursor;
 
 
 extern tU8 gTemporary_physics_render_buffer[300000];

@@ -1323,9 +1323,6 @@ void* gPhysics_buffer2_ptr;
 // GLOBAL: CARMA2_HW 0x0074a5e0
 void* gPhysics_buffer3_ptr;
 
-// GLOBAL: CARMA2_HW 0x006940bc
-void* gPhysics_other_buffer_cursor;
-
 // GLOBAL: CARMA2_HW 0x006940c8
 int gPhysics_other_buffer_capacity;
 
