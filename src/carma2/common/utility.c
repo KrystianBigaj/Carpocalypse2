@@ -7753,11 +7753,75 @@ void C2_HOOK_FASTCALL BRPM_convert(br_pixelmap* pMap, int pPixel_type) {
 }
 #endif
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+/* Writes the picture of a renderer that does not draw into the memory of the game */
+static int PrintHardwareScreen(void) {
+    FILE* f;
+    tU8* pixels;
+    int width;
+    int height;
+    int row_padding;
+    int size;
+    int result;
+    int i;
+    int x;
+    int y;
+
+    if (!carpocalypse2_ReadFrame(NULL, &width, &height)) {
+        return 0;
+    }
+    pixels = BrMemAllocate(3 * width * height, kMem_misc);
+    result = carpocalypse2_ReadFrame(pixels, &width, &height);
+    if (result) {
+        f = OpenUniqueFileB("DUMP", "BMP");
+        if (f != NULL) {
+            row_padding = -(3 * width) & 3;
+            size = (3 * width + row_padding) * height;
+            WriteU8L(f, 'B');
+            WriteU8L(f, 'M');
+            WriteU32L(f, 0x36 + size);
+            WriteU32L(f, 0);
+            WriteU32L(f, 0x36);
+            WriteU32L(f, 0x28);
+            WriteU32L(f, width);
+            WriteU32L(f, height);
+            WriteU16L(f, 1);
+            WriteU16L(f, 24);
+            WriteU32L(f, 0);
+            WriteU32L(f, size);
+            for (i = 0; i < 4; i++) {
+                WriteU32L(f, 0);
+            }
+            for (y = height - 1; y >= 0; y--) {
+                const tU8* pixel = pixels + 3 * width * y;
+
+                for (x = 0; x < width; x++, pixel += 3) {
+                    WriteU8L(f, pixel[2]);
+                    WriteU8L(f, pixel[1]);
+                    WriteU8L(f, pixel[0]);
+                }
+                for (i = 0; i < row_padding; i++) {
+                    WriteU8L(f, 0);
+                }
+            }
+            PFfclose(f);
+        }
+    }
+    BrMemFree(pixels);
+    return result;
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x00518780
 void C2_NAKED C2_HOOK_FASTCALL PrintScreen(void) {
 #ifndef CARPOCALYPSE2_MATCHING
     FILE* f;
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    if (PrintHardwareScreen()) {
+        return;
+    }
+#endif
     f = OpenUniqueFileB("DUMP", "BMP");
     if (f != NULL) {
         if (gBack_screen->type == BR_PMT_INDEX_8) {

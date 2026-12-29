@@ -49,6 +49,9 @@ extern int C2_HOOK_FASTCALL PDGetMicroseconds(void);
 
 extern void C2_HOOK_FASTCALL PDScreenBufferSwap(int pRendering_area_only);
 extern void C2_HOOK_FASTCALL carpocalypse2_DiscardFrame(void);
+/* Reads the picture on the screen as rows of red, green and blue bytes. Without a buffer it only tells the
+ * size. Zero if the picture is in the memory of gBack_screen. */
+extern int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int* pHeight);
 
 extern void C2_HOOK_FASTCALL PDSetPaletteEntries(br_pixelmap* pPalette, int pFirst_colour, int pCount);
 

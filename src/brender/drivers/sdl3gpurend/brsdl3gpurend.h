@@ -61,6 +61,12 @@ void SDL3GPUREND_SetExternalRenderCallback(void (*cb)(void* cmd, void* ud), void
  */
 void SDL3GPUREND_SetHideFrames(int hide);
 
+/*
+ * Reads the last finished frame as rows of red, green and blue bytes, from top
+ * to bottom. Without a buffer it only tells the size. Zero if there is no frame.
+ */
+int SDL3GPUREND_ReadFrame(unsigned char* rgb, int* width, int* height);
+
 #ifdef __cplusplus
 }
 #endif

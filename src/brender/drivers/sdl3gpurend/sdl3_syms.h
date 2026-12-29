@@ -65,6 +65,9 @@
     X(CreateGPUTransferBuffer, SDL_GPUTransferBuffer*,                      \
       (SDL_GPUDevice* device, const SDL_GPUTransferBufferCreateInfo* createinfo)) \
     X(DestroyGPUDevice, void, (SDL_GPUDevice* device))                      \
+    X(DownloadFromGPUTexture, void,                                         \
+      (SDL_GPUCopyPass* copy_pass, const SDL_GPUTextureRegion* source,      \
+       const SDL_GPUTextureTransferInfo* destination))                      \
     X(DrawGPUIndexedPrimitives, void,                                       \
       (SDL_GPURenderPass* render_pass, Uint32 num_indices,                  \
        Uint32 num_instances, Uint32 first_index, Sint32 vertex_offset,      \

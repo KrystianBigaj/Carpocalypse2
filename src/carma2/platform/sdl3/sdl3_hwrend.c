@@ -317,6 +317,10 @@ void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_s
     }
 }
 
+int carpocalypse2_ReadHardwareFrame(tU8* pRgb, int* pWidth, int* pHeight) {
+    return carpocalypse2_UseSDL3GPU() && SDL3GPUREND_ReadFrame(pRgb, pWidth, pHeight);
+}
+
 void PDDisplayFlush(br_pixelmap* pm) {
     if (carpocalypse2_UseHardwareRenderer() && pm != NULL) {
         BrPixelmapFlush(pm);

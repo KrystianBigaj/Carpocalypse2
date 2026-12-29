@@ -414,6 +414,10 @@ void carpocalypse2_DiscardFrame(void) {
     }
 }
 
+int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int* pHeight) {
+    return carpocalypse2_ReadHardwareFrame(pRgb, pWidth, pHeight);
+}
+
 void carpocalypse2_LoadingScreenHold(int pMilliseconds) {
     extern void SDL3ServiceMessages(void);
     extern void carpocalypse2_PresentFrame(void);

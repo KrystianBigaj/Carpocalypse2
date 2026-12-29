@@ -1410,3 +1410,65 @@ void SDL3GPUREND_SetExternalRenderCallback(void (*cb)(void* cmd, void* ud), void
 void SDL3GPUREND_SetHideFrames(int hide) {
     g_sdl3gpurend_hide_frames = hide;
 }
+
+int SDL3GPUREND_ReadFrame(unsigned char* rgb, int* width, int* height) {
+    HVIDEO hVideo = g_sdl3gpurend_video;
+    SDL_GPUTransferBufferCreateInfo tci = {0};
+    SDL_GPUTransferBuffer* buffer;
+    SDL_GPUCommandBuffer* cmd;
+    int blue_first;
+    int done = 0;
+
+    if (!hVideo || !hVideo->transferTexture)
+        return 0;
+    blue_first = hVideo->swapchainTextureFormat == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
+    if (!blue_first && hVideo->swapchainTextureFormat != SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)
+        return 0;
+    *width = (int)hVideo->windowWidth;
+    *height = (int)hVideo->windowHeight;
+    if (!rgb)
+        return 1;
+
+    tci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+    tci.size = (Uint32)(*width * *height * 4);
+    buffer = SDL3_CreateGPUTransferBuffer(hVideo->device, &tci);
+    if (!buffer)
+        return 0;
+    cmd = SDL3_AcquireGPUCommandBuffer(hVideo->device);
+    if (cmd) {
+        SDL_GPUCopyPass* copy = SDL3_BeginGPUCopyPass(cmd);
+        SDL_GPUTextureRegion src = {0};
+        SDL_GPUTextureTransferInfo dst = {0};
+        SDL_GPUFence* fence;
+        const unsigned char* pixels;
+
+        src.texture = hVideo->transferTexture;
+        src.w = (Uint32)*width;
+        src.h = (Uint32)*height;
+        src.d = 1;
+        dst.transfer_buffer = buffer;
+        SDL3_DownloadFromGPUTexture(copy, &src, &dst);
+        SDL3_EndGPUCopyPass(copy);
+        fence = SDL3_SubmitGPUCommandBufferAndAcquireFence(cmd);
+        if (fence) {
+            WaitFence(hVideo->device, fence);
+            pixels = SDL3_MapGPUTransferBuffer(hVideo->device, buffer, false);
+            if (pixels) {
+                /* The rows of the texture run from the bottom of the screen to the top, see SDL3GPUREND_Present */
+                for (int y = 0; y < *height; y++) {
+                    const unsigned char* p = pixels + (size_t)(*height - 1 - y) * *width * 4;
+
+                    for (int x = 0; x < *width; x++, p += 4, rgb += 3) {
+                        rgb[0] = p[blue_first ? 2 : 0];
+                        rgb[1] = p[1];
+                        rgb[2] = p[blue_first ? 0 : 2];
+                    }
+                }
+                SDL3_UnmapGPUTransferBuffer(hVideo->device, buffer);
+                done = 1;
+            }
+        }
+    }
+    SDL3_ReleaseGPUTransferBuffer(hVideo->device, buffer);
+    return done;
+}
