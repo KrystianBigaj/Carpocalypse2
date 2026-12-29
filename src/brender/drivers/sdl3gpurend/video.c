@@ -16,6 +16,7 @@
 #include "gstored.h"
 #include "sdl3_shaders.h"
 #include "sdl3gpurend_shader_formats.h"
+#include "transparency.h"
 #include "video.h"
 
 #define SDL3GPUREND_DEFAULT_RING_VBO_CAPACITY (512 * 1024)
@@ -812,6 +813,7 @@ void SDL3GPUREND_VideoClose(HVIDEO hVideo) {
         WaitUploads(hVideo, f);
     }
     if (hVideo->pendingUploads) { BrMemFree(hVideo->pendingUploads); hVideo->pendingUploads = NULL; hVideo->pendingUploadCapacity = 0; }
+    SDL3GPUREND_FreeTransparent(hVideo);
 
     SDL3_WaitForGPUIdle(hVideo->device);
 
@@ -997,6 +999,7 @@ void SDL3GPUREND_ClearDepthAttachment(HVIDEO hVideo) {
     if (!hVideo->renderPassActive || !hVideo->currentPass || !hVideo->commandBuffer)
         return;
 
+    SDL3GPUREND_FlushTransparent(hVideo);
     SDL3GPUREND_EndRenderPass(hVideo);
 
     SDL_GPUColorTargetInfo color = {0};
@@ -1372,6 +1375,8 @@ int SDL3GPUREND_UploadBufferToImage(HVIDEO hVideo, SDL_GPUTexture* texture,
 }
 
 void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
+    if (SDL3GPUREND_ReleaseLater(hVideo, NULL, texture, sampler))
+        return;
     /* SDL keeps what a command buffer uses, but it does not know about the uploads in our queue. */
     for (int i = 0; i < hVideo->pendingUploadCount; i++) {
         if (texture && hVideo->pendingUploads[i].texture == texture) {
@@ -1384,6 +1389,8 @@ void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUS
 }
 
 void SDL3GPUREND_DeferFreeBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer) {
+    if (buffer && SDL3GPUREND_ReleaseLater(hVideo, buffer, NULL, NULL))
+        return;
     for (int i = 0; i < hVideo->pendingUploadCount; i++) {
         if (buffer && hVideo->pendingUploads[i].buffer == buffer) {
             SDL3GPUREND_FlushUploads(hVideo);

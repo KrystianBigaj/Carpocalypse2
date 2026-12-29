@@ -15,8 +15,8 @@
 #define VPB(x) ((void)0)
 #define VPE(x) ((void)0)
 #endif
-#if defined(BREND_DRIVER_GL)
 #include "transparency.h"
+#if defined(BREND_DRIVER_GL)
 
 /* BRender front faces in GL window space (determined on the desktop port). */
 #define C2_GL_FRONT GL_CW
@@ -177,11 +177,13 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
     }
 #else
     {
-        SDL_GPUTexture* texture = NULL;
-        SDL_GPUSampler* sampler = NULL;
+        sdl3_draw draw = {0};
 
         StoredSDL3GPURENDApplyProperties(hVideo, renderer->state.current,
-            MASK_STATE_PRIMITIVE | MASK_STATE_SURFACE, &model, NULL, &texture, &sampler);
+            MASK_STATE_PRIMITIVE | MASK_STATE_SURFACE, &model, NULL, &draw.texture, &draw.sampler);
+        /* BrSetScreenZOffset, see above. Skid marks, oil spills and car shadows lie on the ground and
+         * need it to win the depth test. */
+        model.depth_bias = gScreenZOffset * (2.f / 65535.f);
 
         br_boolean blending_on = (renderer->state.current->prim.flags & PRIMF_BLEND) ||
             (renderer->state.current->prim.colour_map != NULL && renderer->state.current->prim.colour_map->blended);
@@ -197,15 +199,11 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
             renderer->state.current->surface.force_front || renderer->state.current->surface.force_back;
         br_boolean depth_le = renderer->state.current->prim.depth_test == BRT_LESS_OR_EQUAL;
 
-        SDL_GPUGraphicsPipeline* pipeline = blending_on
+        draw.pipeline = blending_on
             ? (depth_off ? hVideo->brenderBlendPipelineNoDepth
                 : (depth_le ? hVideo->brenderBlendPipelineLE : hVideo->brenderBlendPipeline))
             : (depth_off ? hVideo->brenderPipelineNoDepth
                 : (depth_le ? hVideo->brenderPipelineLE : hVideo->brenderPipeline));
-        if (pipeline != hVideo->lastPipeline) {
-            SDL3_BindGPUGraphicsPipeline(hVideo->currentPass, pipeline);
-            hVideo->lastPipeline = pipeline;
-        }
 
         /* Small ring models (sub-allocated from the per-frame dynamic rings in
          * build_vbo/build_ibo) are only valid within the frame they were rebuilt:
@@ -217,31 +215,23 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
             SDL3GPUREND_RefreshRingStored(hVideo, self);
         }
 
-        if (self->vbo != hVideo->lastVbo || self->vboOffset != hVideo->lastVboOffset ||
-            self->ibo != hVideo->lastIbo || self->iboOffset != hVideo->lastIboOffset) {
-            SDL_GPUBufferBinding vb = { self->vbo, (Uint32)self->vboOffset };
-            SDL3_BindGPUVertexBuffers(hVideo->currentPass, 0, &vb, 1);
-            SDL_GPUBufferBinding ib = { self->ibo, (Uint32)self->iboOffset };
-            SDL3_BindGPUIndexBuffer(hVideo->currentPass, &ib, SDL_GPU_INDEXELEMENTSIZE_16BIT);
-            hVideo->lastVbo = self->vbo;
-            hVideo->lastVboOffset = self->vboOffset;
-            hVideo->lastIbo = self->ibo;
-            hVideo->lastIboOffset = self->iboOffset;
-        }
+        draw.vbo = self->vbo;
+        draw.vboOffset = self->vboOffset;
+        draw.ibo = self->ibo;
+        draw.iboOffset = self->iboOffset;
+        draw.indexCount = groupinfo->count;
+        draw.firstIndex = groupinfo->offset / sizeof(br_uint_16);
+        draw.model = &model;
 
-        if (texture != NULL) {
-            if (texture != hVideo->lastTexture || sampler != hVideo->lastSampler) {
-                SDL_GPUTextureSamplerBinding tsb = { texture, sampler };
-                SDL3_BindGPUFragmentSamplers(hVideo->currentPass, SDL3GPUREND_FRAGMENT_SAMPLER_SLOT, &tsb, 1);
-                hVideo->lastTexture = texture;
-                hVideo->lastSampler = sampler;
-            }
-        }
-
-        SDL3GPUREND_PushModel(hVideo, &model, sizeof(model));
-
-        SDL3_DrawGPUIndexedPrimitives(hVideo->currentPass, groupinfo->count, 1,
-            groupinfo->offset / sizeof(br_uint_16), 0, 0);
+        /* A forced foreground draw must remain after the pending alpha surfaces. */
+        if (renderer->state.current->surface.force_front)
+            SDL3GPUREND_FlushTransparent(hVideo);
+        /* Pure Z-buffer/UI/shadow passes keep their immediate ordering. */
+        if (blending_on && !depth_off && (renderer->state.current->hidden.type == BRT_BUCKET_AND_BUFFER ||
+                renderer->state.current->hidden.type == BRT_BUCKET_SORT))
+            SDL3GPUREND_QueueTransparent(hVideo, groupinfo->group, &draw);
+        else
+            SDL3GPUREND_Draw(hVideo, &draw);
 
         /* Dim quad detection: a blended black quad, depth off, untextured
          * (game DimRectangle -> DeviouslyDimRectangle). The GPU quad dims the

@@ -11,9 +11,7 @@
 #include "commonrend.h"
 #include <string.h>
 #include <math.h>
-#if defined(BREND_DRIVER_GL)
 #include "transparency.h"
-#endif
 
 /*
  * Default dispatch table for renderer (defined at end of file)
@@ -344,6 +342,8 @@ static void BREND_CMETHOD_DECL(BREND_CLASS(br_renderer), sceneEnd)(br_renderer* 
     {
         br_device_pixelmap* screen = self->pixelmap->screen;
         HVIDEO hVideo = &screen->asFront.video;
+
+        SDL3GPUREND_FlushTransparent(hVideo);
 
         if (hVideo->sceneCount > 0) {
             hVideo->sceneCount--;

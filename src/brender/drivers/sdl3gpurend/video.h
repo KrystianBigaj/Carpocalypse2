@@ -77,6 +77,33 @@ typedef struct {
     Uint32 size;
 } sdl3_pending_upload;
 
+/* All that is needed to draw a group of faces */
+typedef struct {
+    SDL_GPUGraphicsPipeline* pipeline;
+    SDL_GPUBuffer* vbo;
+    SDL_GPUBuffer* ibo;
+    size_t vboOffset;
+    size_t iboOffset;
+    Uint32 indexCount;
+    Uint32 firstIndex;
+    SDL_GPUTexture* texture;
+    SDL_GPUSampler* sampler;
+    const void* model; /* shader_data_model */
+} sdl3_draw;
+
+/* The place of a blended group in the order of the scene */
+typedef struct {
+    float depth;
+    int index;
+} sdl3_transparent_order;
+
+/* A buffer, or a texture with its sampler, that is not used by the game any more */
+typedef struct {
+    SDL_GPUBuffer* buffer;
+    SDL_GPUTexture* texture;
+    SDL_GPUSampler* sampler;
+} sdl3_late_release;
+
 typedef struct _VIDEO {
     void* res;
 
@@ -255,6 +282,16 @@ typedef struct _VIDEO {
     int mainViewportW;
     int mainViewportH;
 
+    /* Blended groups that wait for the opaque ones of the scene, see transparency.c */
+    sdl3_draw* transparentDraws;
+    unsigned char* transparentModels;
+    sdl3_transparent_order* transparentOrder;
+    int transparentCount;
+    int transparentCapacity;
+    sdl3_late_release* lateReleases;
+    int lateReleaseCount;
+    int lateReleaseCapacity;
+
     /* Draw-state caching to avoid redundant binds. */
     SDL_GPUBuffer* lastVbo;
     SDL_GPUBuffer* lastIbo;
@@ -405,7 +442,7 @@ int SDL3GPUREND_FlushUploads(HVIDEO hVideo);
 /* Releases a texture/sampler/buffer/pipeline that may still be in use by the
  * GPU. SDL3 GPU resources are reference-counted and SDL_ReleaseGPU* schedules
  * the safe destruction, so this is just a direct release (after submitting the
- * uploads into it that are still queued) — no deferred-free
+ * uploads into it that are still queued, and after the blended groups that wait) — no deferred-free
  * lists needed (unlike the VK driver's manual memory management). */
 void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler);
 void SDL3GPUREND_DeferFreeBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer);

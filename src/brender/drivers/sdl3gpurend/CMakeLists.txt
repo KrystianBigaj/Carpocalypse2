@@ -267,6 +267,8 @@ set(RENDERER_FILES
 
         gstored.h
         v1model.c
+        transparency.c
+        transparency.h
 
         sbuffer.h
         sbuffer.c
