@@ -6339,7 +6339,7 @@ enum {
     eMiscString_game_auto_saved = 290,
     eMiscString_dream_on = 291,
     eMiscString_not_wasted = 292,
-    eMiscString_already_have_it = 292,
+    eMiscString_already_have_it = 293,
 
     eMiscString_netgame_stage_start = eMiscString_starting,
     eMiscString_network_type_start = eMiscString_driven_to_destruction,

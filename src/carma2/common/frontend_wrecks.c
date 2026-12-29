@@ -454,7 +454,7 @@ int C2_NAKED C2_HOOK_FASTCALL WrecksUpdateFunc(tFrontend_spec* pFrontend) {
         car_index = KeepInRange(index_first_car + i, gFrontend_wrecks_car_count);
         mat = &gWreck_gallery_car_infos[car_index].actor->t.t.mat;
         BrMatrix34RotateY(mat, BrDegreeToAngle(rotate_angle + 30 * i));
-        BrMatrix34PostRotateX(mat, BrDegreeToAngle(340));
+        BrMatrix34PostRotateX(mat, BR_ANGLE_DEG(-20));
         if (car_index == gFrontend_wrecks_current) {
             BrMatrix34PreTranslate(mat, 0.f, 0.f, -1.5f - gFrontend_wreck_bought_car_dz);
         } else {
