@@ -750,7 +750,6 @@ void C2_HOOK_FASTCALL CalculateFrameRate(void) {
     new_time = PDGetTotalTime();
     if (new_time != last_time) {
         new_rate = 10000 / (new_time - last_time);
-        last_rates[CARPOCALYPSE2_ASIZE(last_rates) - 1] = new_rate;
         gFrame_rate = new_rate;
         for (i = 0; i < CARPOCALYPSE2_ASIZE(last_rates); i++) {
             gFrame_rate += last_rates[i];
@@ -759,6 +758,7 @@ void C2_HOOK_FASTCALL CalculateFrameRate(void) {
         for (i = 0; i < CARPOCALYPSE2_ASIZE(last_rates) - 1; i++) {
             last_rates[i] = last_rates[i + 1];
         }
+        last_rates[CARPOCALYPSE2_ASIZE(last_rates) - 1] = new_rate;
         last_time = new_time;
     }
 }
@@ -950,11 +950,12 @@ tRace_result C2_NAKED C2_HOOK_FASTCALL MainGameLoop(void) {
             ClearHeadupSlot(3);
             MungeJoystickHeadups();
             net_credits = gProgram_state.credits;
-            if (fabsf((float)gProgram_state.credits - (float)gLast_credit_headup__mainloop) / (float)gFrame_rate > 1.2f) {
+            /* The counter runs after the credits, at least 1.2 credits per millisecond. */
+            if (fabs((double)gProgram_state.credits - gLast_credit_headup__mainloop) / gFrame_period > 1.2) {
                 if (gProgram_state.credits - gLast_credit_headup__mainloop > 0) {
-                    net_credits = (int)((float)gLast_credit_headup__mainloop + ((float)gProgram_state.credits - (float)gLast_credit_headup__mainloop + 1000.f) * (float)gFrame_period * 1.2f / 1000.f);
+                    net_credits = (int)(gLast_credit_headup__mainloop + ((double)gProgram_state.credits - gLast_credit_headup__mainloop + 1000.0) * gFrame_period * 0.0012);
                 } else {
-                    net_credits = (int)((float)gLast_credit_headup__mainloop - ((float)gLast_credit_headup__mainloop - (float)gProgram_state.credits + 1000.f) * (float)gFrame_period * 1.2f / 1000.f);
+                    net_credits = (int)(gLast_credit_headup__mainloop - ((double)gLast_credit_headup__mainloop - gProgram_state.credits + 1000.0) * gFrame_period * 0.0012);
                 }
             }
 
@@ -972,7 +973,7 @@ tRace_result C2_NAKED C2_HOOK_FASTCALL MainGameLoop(void) {
             gRecovery_cost.initial_network[gCurrent_net_game->type])
 
                 if (net_credits + 50 > GET_RECOVERY_COST()) {
-                    gProgram_state.credits += (int)(GET_RECOVERY_COST() - net_credits - 50.f);
+                    gProgram_state.credits = (int)(gProgram_state.credits - (net_credits - GET_RECOVERY_COST() + 50.f));
                     net_credits = (int)GET_RECOVERY_COST();
                 } else {
                     net_credits += 50;
@@ -1043,7 +1044,7 @@ tRace_result C2_NAKED C2_HOOK_FASTCALL MainGameLoop(void) {
                         if (Flash(150, &gWasted_last_flash, &gWasted_flash_state)) {
                             sprintf(the_text, "\xf9%s %s",
                                 gOpponents[gQueued_wasted_messages[0]].abbrev_name,
-                                GetMiscString(eMiscString_wasted));
+                                GetMiscString(eMiscString_opponent_wasted));
                         } else {
                             sprintf(the_text, " ");
                         }
@@ -1077,7 +1078,7 @@ tRace_result C2_NAKED C2_HOOK_FASTCALL MainGameLoop(void) {
                     ChangeHeadupText(gLaps_headup, the_text);
                 }
 
-                the_time = GetTotalTime() - gTime_bonus_state;
+                the_time = GetTotalTime() - gTime_bonus_start;
 
                 switch (gTime_bonus_state) {
                 case eTime_bonus_initial_pause:
@@ -3317,7 +3318,7 @@ void C2_HOOK_FASTCALL CheckTimer(void) {
             time_left = gTimer + 500;
             time_in_seconds = time_left / 1000;
             if (time_in_seconds != last_time_in_seconds && time_in_seconds <= 10) {
-                DRS3StartSound(gIndexed_outlets[0], eSoundId_warning_buzzer_noise);
+                DRS3StartSound(gPedestrians_outlet, eSoundId_warning_buzzer_noise);
             }
             last_time_in_seconds = time_in_seconds;
         } else {
@@ -3336,9 +3337,10 @@ int C2_HOOK_FASTCALL MungeRaceFinished(void) {
         int completion_bonus;
 
         gCredits_post_race = gProgram_state.credits;
-        if (gCurrent_race.race_spec->race_type == kRaceType_Carma1) {
+        if (gCurrent_race.race_spec->race_type != kRaceType_Carma1) {
             completion_bonus = gCurrent_race.completion_bonus[gProgram_state.skill_level];
         } else {
+            /* A normal race pays for the way in which it was won */
             /* FIXME: is it int completion_bonus[4][3] instead?*/
             switch (gRace_over_reason) {
             case eRace_over_0:

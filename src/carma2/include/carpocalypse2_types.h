@@ -6229,6 +6229,7 @@ enum {
     eMiscString_wrong_checkpoint = 43,
     eMiscString_bad_boy = 44,
     eMiscString_credit_fine = 45,
+    eMiscString_opponent_wasted = 46,
     eMiscString_credits_abbrev = 47,
     eMiscString_recovering_for_free = 48,
     eMiscString_has_joined_the_game = 58,
