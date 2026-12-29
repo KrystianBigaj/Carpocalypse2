@@ -529,7 +529,7 @@ void C2_HOOK_CDECL SubsStringJob(char *pFormat, ...) {
 C2_MATCHING_INLINE void StripCRNLPrefix(char *line) {
 
     while (line[0] == ' ' || line[0] == '\t') {
-        memmove(line, &line[1], strlen(line) - 1);
+        memmove(line, &line[1], strlen(line));
     }
 }
 

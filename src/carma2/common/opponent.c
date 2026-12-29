@@ -3576,8 +3576,6 @@ void C2_NAKED C2_HOOK_FASTCALL RebuildActiveCarList(void) {
                 gActive_car_list[new_count_active_cars] = car;
                 new_count_active_cars += 1;
                 AddIfNotInList(car->collision_info, used_cars, count_used_cars);
-            } else {
-                car->active = 0;
             }
         }
         RemoveAnythingStillInList(used_cars, count_used_cars);
@@ -15738,7 +15736,7 @@ C2_NAKED const br_vector3* C2_HOOK_FASTCALL GetOpponentsSectionFinishNodePoint(c
     } else if (pSection == 10000) {
         return &pOpponent_spec->pursue_car_data.direct_line_nodes[1].pos;
     } else {
-        dr_dprintf("BIG ERROR - GetOpponentsSectionFinishNodePoint() - section not found in next_section array for opponent %s",
+        DoNotDprintf_opponent("BIG ERROR - GetOpponentsSectionFinishNodePoint() - section not found in next_section array for opponent %s",
                    pOpponent_spec->car_spec->driver_name);
         PDEnterDebugger("BIG ERROR - GetOpponentsSectionFinishNodePoint()");
         return NULL;

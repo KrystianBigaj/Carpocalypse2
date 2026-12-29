@@ -21509,7 +21509,7 @@ C2_NAKED tPed_personality* C2_HOOK_FASTCALL ReadPersonality(const char* pName) {
     }
     GetALineAndDontArgue(g, s);
     if (strcmp(s, "START OF MOVES") != 0) {
-        FatalError(kFatalError_BonerError_SyntaxErrorInFormFileExpected_S, "START OF BONES");
+        FatalError(kFatalError_BonerError_SyntaxErrorInFormFileExpected_S, "START OF MOVES");
     }
     move_f = g;
     for (;;) {

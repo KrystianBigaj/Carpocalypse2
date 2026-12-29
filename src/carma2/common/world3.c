@@ -4832,7 +4832,7 @@ int C2_NAKED C2_HOOK_FASTCALL LoadModelsFromListFile(tBrender_storage* pStorage_
             PathCat(path, path, name);
             model_count = BrModelLoadMany(path, models, CARPOCALYPSE2_ASIZE(models));
             if (model_count == 0) {
-                FatalError(kFatalError_CannotLoadModelFileOrItIsEmpty_S, path);
+                FatalError(kFatalError_CannotLoadModelFileOrItIsEmpty_S, name);
             }
             if (model_count > 0) {
                 model_cursor = models;
