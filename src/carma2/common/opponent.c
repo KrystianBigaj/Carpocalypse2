@@ -9784,7 +9784,7 @@ tFollow_path_result C2_NAKED C2_HOOK_FASTCALL ProcessFollowPath(tOpponent_spec* 
         data->cheating = 0;
         data->cornering = 0;
         if (!pOpponent_spec->cheating && !pOpponent_spec->physics_me) {
-            DoNotDprintf_oppoproc("%s: Rematerialising from ePOC_start in ProcessFollowPath().+..", pOpponent_spec->car_spec->driver_name);
+            DoNotDprintf_oppoproc("%s: Rematerialising from ePOC_start in ProcessFollowPath()...", pOpponent_spec->car_spec->driver_name);
             /* speed is not initialized in exe */
             RematerialiseOpponentOnNearestSection(pOpponent_spec, BrVector3Length(&car_spec->collision_info->v));
         }

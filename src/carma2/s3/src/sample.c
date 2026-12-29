@@ -101,7 +101,7 @@ tS3_error_codes C2_NAKED C2_HOOK_FASTCALL S3LoadSample(int pSample_id) {
             memset(buffer_description, 0, sizeof(*buffer_description));
             descriptor->pd_handle = S3BufferWav(path, buffer_description);
             if (descriptor->pd_handle == NULL) {
-                BrFailure("Cound not load sample:%s", path);
+                BrFailure("Could not load sample:%s", path);
                 S3MemFree(buffer_description);
                 return gS3_last_error;
             }
@@ -490,7 +490,7 @@ C2_NAKED void* C2_HOOK_FASTCALL S3BufferWav(const char* pPath, tS3_buffer_desc* 
     void* pd_handle;
 
     if (gS3_low_memory_mode) {
-        sprintf(wav_path, "DATA%sSOUND%s%s", gS3_path_separator, gS3_path_separator, pPath);
+        sprintf(wav_path, "DATA%sSOUNDS%s%s", gS3_path_separator, gS3_path_separator, pPath);
         f = S3_low_memory_fopen(wav_path, "rb");
     } else {
         if (gS3_sound_dirname[0] != '\0') {
@@ -527,7 +527,7 @@ C2_NAKED void* C2_HOOK_FASTCALL S3BufferWav(const char* pPath, tS3_buffer_desc* 
     memset(&wav_info, 0, sizeof(tS3_wav_info));
     if (!S3CheckWavHeader(wav_buffer, &wav_info.wav_info_header, &wav_info.samples, &wav_info.sample_size)) {
         gS3_last_error = eS3_error_readfile;
-        s3_dprintf("ERROR: .WAV file '%s'is crap", wav_path);
+        s3_dprintf("ERROR: .WAV file '%s' is crap", wav_path);
         return NULL;
     }
     pBuffer_desc->field_0x14 = 0;
