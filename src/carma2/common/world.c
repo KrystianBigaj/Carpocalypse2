@@ -2049,7 +2049,7 @@ void C2_NAKED C2_HOOK_FASTCALL AddFunkotronics(FILE* pF, int pOwner, int pRef_of
                     GetPairOfFloats(pF, &angle1, &angle2);
                     e.order = 0x12;
                     e.a = BrDegreeToAngle(angle1);
-                    e.b = BrDegreeToAngle(angle2);
+                    e.b = BrDegreeToAngle(360.f - angle2);
                     e.c = 0;
                     BrEulerToMatrix34(&actor->t.t.mat, &e);
                 }
@@ -2081,28 +2081,29 @@ void C2_NAKED C2_HOOK_FASTCALL AddFunkotronics(FILE* pF, int pOwner, int pRef_of
                 camera->type = BR_CAMERA_PERSPECTIVE_FOV;
                 camera->field_of_view = global_camera->field_of_view;
                 camera->hither_z = global_camera->hither_z;
-                camera->yon_z = global_camera->yon_z + global_camera->hither_z;
+                camera->yon_z = global_camera->yon_z + global_camera->yon_z;
                 actor = BrActorAdd(gUniverse_actor, actor);
                 if (actor == NULL) {
                     FatalError(kFatalError_CannotAllocateCamera);
                 }
                 BrVector3Copy(&n, &the_funk->proximity_array->n);
                 BrVector3Set((br_vector3*)the_funk->texture_animation_data.mirror_info.mat.m[0],
-                    1.f - n.v[0] * n.v[0] + n.v[0] * n.v[0],
+                    1.f - (n.v[0] * n.v[0] + n.v[0] * n.v[0]),
                     n.v[0] * n.v[1] + n.v[0] * n.v[1],
                     n.v[0] * n.v[2] + n.v[0] * n.v[2]);
                 BrVector3Set((br_vector3*)the_funk->texture_animation_data.mirror_info.mat.m[1],
                     n.v[0] * n.v[1] + n.v[0] * n.v[1],
-                    1.f - n.v[1] * n.v[1] + n.v[1] * n.v[1],
+                    1.f - (n.v[1] * n.v[1] + n.v[1] * n.v[1]),
                     n.v[1] * n.v[2] + n.v[1] * n.v[2]);
                 BrVector3Set((br_vector3*)the_funk->texture_animation_data.mirror_info.mat.m[2],
                     n.v[0] * n.v[2] + n.v[0] * n.v[2],
                     n.v[1] * n.v[2] + n.v[1] * n.v[2],
-                    1.f - n.v[2] * n.v[2] + n.v[2] * n.v[2]);
+                    1.f - (n.v[2] * n.v[2] + n.v[2] * n.v[2]));
                 BrVector3Scale((br_vector3*)the_funk->texture_animation_data.mirror_info.mat.m[3], &n, -2.f * the_funk->proximity_array->d);
                 BrVector3Sub((br_vector3*)mat.m[0], &the_funk->proximity_array->v[1], &the_funk->proximity_array->v[0]);
                 BrVector3Copy((br_vector3*)mat.m[1], &the_funk->proximity_array->n);
                 BrVector3Cross((br_vector3*)mat.m[2], (br_vector3*)mat.m[0], (br_vector3*)mat.m[1]);
+                BrVector3SetFloat((br_vector3*)mat.m[3], 0.f, 0.f, 0.f); /* Not set by the original, it cancels out below */
                 BrVector3SetFloat(&the_funk->texture_animation_data.mirror_info.bounds.min, (float)0x7fffffff, (float)0x7fffffff, (float)0x7fffffff);
                 BrVector3SetFloat(&the_funk->texture_animation_data.mirror_info.bounds.max, (float)-0x7fffffff, (float)-0x7fffffff, (float)-0x7fffffff);
                 for (i = 0; i < the_funk->proximity_count; i++) {
@@ -2112,7 +2113,11 @@ void C2_NAKED C2_HOOK_FASTCALL AddFunkotronics(FILE* pF, int pOwner, int pRef_of
                         int k;
 
                         BrMatrix34ApplyP(&gFunk_temp_vertices[i].points[j],
-                            &the_funk->proximity_array[i].v[j], /* FIXME: original has &the_funk->proximity_array->v[j] */
+#ifdef CARPOCALYPSE2_FIX_BUGS
+                            &the_funk->proximity_array[i].v[j],
+#else
+                            &the_funk->proximity_array->v[j],
+#endif
                             &mat);
                         for (k = 0; k < 3; k++) {
                             if (the_funk->texture_animation_data.mirror_info.bounds.min.v[k] > gFunk_temp_vertices[i].points[j].v[k]) {
@@ -2130,12 +2135,16 @@ void C2_NAKED C2_HOOK_FASTCALL AddFunkotronics(FILE* pF, int pOwner, int pRef_of
                     for (j = 0; j < 3; j++) {
                         int k;
 
-                        gFunk_temp_vertices[i].points[j].v[0] =
+                        gFunk_temp_vertices[i].vertices[j]->map.v[0] =
                             (gFunk_temp_vertices[i].points[j].v[0] - the_funk->texture_animation_data.mirror_info.bounds.min.v[0])
                                 / (the_funk->texture_animation_data.mirror_info.bounds.max.v[0] - the_funk->texture_animation_data.mirror_info.bounds.min.v[0]);
-                        gFunk_temp_vertices[i].points[j].v[1] =
+                        gFunk_temp_vertices[i].vertices[j]->map.v[1] =
                             (gFunk_temp_vertices[i].points[j].v[2] - the_funk->texture_animation_data.mirror_info.bounds.min.v[2])
+#ifdef CARPOCALYPSE2_FIX_BUGS
                                 / (the_funk->texture_animation_data.mirror_info.bounds.max.v[2] - the_funk->texture_animation_data.mirror_info.bounds.min.v[2]);
+#else
+                                / (the_funk->texture_animation_data.mirror_info.bounds.max.v[2] - the_funk->texture_animation_data.mirror_info.bounds.min.v[0]);
+#endif
                         for (k = 0; k < 3; k++) {
                             if (the_funk->texture_animation_data.mirror_info.bounds.min.v[k] > gFunk_temp_vertices[i].points[j].v[k]) {
                                 the_funk->texture_animation_data.mirror_info.bounds.min.v[k] = gFunk_temp_vertices[i].points[j].v[k];
@@ -11636,21 +11645,19 @@ void C2_NAKED C2_HOOK_FASTCALL FunkThoseTronics(void) {
         case eTexture_animation_flic:
             if (!gAction_replay_mode || !ARReplayIsReallyPaused()) {
                 tS32 i_last_frame = (tS32)the_funk->last_frame;
-                tS32 i_time_diff;
                 if (the_time < i_last_frame) {
-                    i_time_diff = 2 * i_last_frame - the_time;
-                } else {
-                    i_time_diff = the_time;
+                    /* Counts for the following animations too, like in the original */
+                    the_time = 2 * i_last_frame - the_time;
                 }
                 if (the_funk->time_mode == eTime_mode_accurate) {
                     if (the_funk->last_frame) {
-                        iteration_count = (i_time_diff - i_last_frame) /
+                        iteration_count = (the_time - i_last_frame) /
                                           the_funk->texture_animation_data.flic_info.flic_descriptor.frame_period;
                     } else {
                         iteration_count = 1;
                     }
                 } else {
-                    if ((br_scalar)(i_time_diff - the_funk->last_frame) >= the_funk->texture_animation_data.flic_info.flic_descriptor.frame_period) {
+                    if ((br_scalar)(the_time - the_funk->last_frame) >= the_funk->texture_animation_data.flic_info.flic_descriptor.frame_period) {
                         iteration_count = 1;
                     } else {
                         iteration_count = 0;

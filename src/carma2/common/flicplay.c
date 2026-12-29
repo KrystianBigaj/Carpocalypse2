@@ -1041,7 +1041,6 @@ void C2_HOOK_FASTCALL DoColour256(tFlic_descriptor* pFlic_info, tU32 chunk_lengt
     tU8 blue;
 
     current_colour = 0;
-    palette_pixels = gPalette_pixels;
 
     packet_count = MemReadU16(&pFlic_info->data);
     for (i = 0; i < packet_count; i++) {
@@ -1050,8 +1049,9 @@ void C2_HOOK_FASTCALL DoColour256(tFlic_descriptor* pFlic_info, tU32 chunk_lengt
         if (change_count == 0) {
             change_count = 256;
         }
-        palette_pixels += skip_count * sizeof(br_int_32);
+        /* Only the skipped entries count, like in the original */
         current_colour += skip_count;
+        palette_pixels = (tU8*)gPalette_pixels + current_colour * sizeof(br_int_32);
         for (j = 0; j < change_count; j++) {
             red = MemReadU8(&pFlic_info->data);
             blue = MemReadU8(&pFlic_info->data);
@@ -1123,13 +1123,13 @@ void C2_HOOK_FASTCALL DoDeltaTrans(tFlic_descriptor* pFlic_info, tU32 chunk_leng
                         }
                     }
                 } else {
-                    for (k = 0; k < size_count; k++) {
-                        the_word = *(tU16*)pFlic_info->data;
-                        pFlic_info->data += 2;
-                        if (the_word) {
-                            mem_write_u16(line_pixel_ptr, the_word);
+                    /* Each of the pixels can be transparent */
+                    for (k = 0; k < size_count * 2; k++) {
+                        the_byte = *pFlic_info->data++;
+                        if (the_byte) {
+                            *(tU8*)line_pixel_ptr = the_byte;
                         }
-                        line_pixel_ptr++;
+                        line_pixel_ptr = (tU16*)((tU8*)line_pixel_ptr + 1);
                     }
                 }
             }
@@ -1201,8 +1201,6 @@ void C2_HOOK_FASTCALL DoColourMap(tFlic_descriptor_ptr pFlic_info, tU32 chunk_le
     tU8 green;
     tU8 blue;
 
-    palette_pixels = gPalette_pixels;
-
     packet_count = MemReadU16(&pFlic_info->data);
     for (i = 0; i < packet_count; i++) {
         skip_count = MemReadU8(&pFlic_info->data);
@@ -1210,8 +1208,9 @@ void C2_HOOK_FASTCALL DoColourMap(tFlic_descriptor_ptr pFlic_info, tU32 chunk_le
         if (change_count == 0) {
             change_count = 256;
         }
-        palette_pixels += skip_count * sizeof(br_int_32);
+        /* Only the skipped entries count, like in the original */
         current_colour += skip_count;
+        palette_pixels = (tU8*)gPalette_pixels + current_colour * sizeof(br_int_32);
         for (j = 0; j < change_count; j++) {
             red = MemReadU8(&pFlic_info->data);
             blue = MemReadU8(&pFlic_info->data);
