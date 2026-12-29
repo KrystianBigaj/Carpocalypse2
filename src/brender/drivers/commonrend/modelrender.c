@@ -198,12 +198,10 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
         br_boolean depth_off = !depth_valid ||
             renderer->state.current->surface.force_front || renderer->state.current->surface.force_back;
         br_boolean depth_le = renderer->state.current->prim.depth_test == BRT_LESS_OR_EQUAL;
+        int depth_test = depth_off ? SDL3GPUREND_DEPTH_NONE
+            : (depth_le ? SDL3GPUREND_DEPTH_LESS_OR_EQUAL : SDL3GPUREND_DEPTH_LESS);
 
-        draw.pipeline = blending_on
-            ? (depth_off ? hVideo->brenderBlendPipelineNoDepth
-                : (depth_le ? hVideo->brenderBlendPipelineLE : hVideo->brenderBlendPipeline))
-            : (depth_off ? hVideo->brenderPipelineNoDepth
-                : (depth_le ? hVideo->brenderPipelineLE : hVideo->brenderPipeline));
+        draw.pipeline = hVideo->brenderPipelines[blending_on][depth_test][SDL3GPUREND_GetCullMode(renderer->state.current)];
 
         /* Small ring models (sub-allocated from the per-frame dynamic rings in
          * build_vbo/build_ibo) are only valid within the frame they were rebuilt:

@@ -51,6 +51,23 @@ br_boolean SDL3GPUREND_ComputeScreenAABB(const br_matrix4* mvp, struct v11group*
 }
 
 /*
+ * Returns the faces that the GPU leaves out. The original does not draw a
+ * one-sided face that the camera sees from behind.
+ */
+SDL_GPUCullMode SDL3GPUREND_GetCullMode(const state_stack* state) {
+    const br_matrix34* m = &state->matrix.model_to_view;
+    br_vector3 cross;
+
+    if (state->cull.type != BRT_ONE_SIDED)
+        return SDL_GPU_CULLMODE_NONE;
+    /* A mirrored view, like the one in the rear-view mirror of a car, swaps both sides. */
+    BrVector3Cross(&cross, (const br_vector3*)m->m[0], (const br_vector3*)m->m[1]);
+    if (BrVector3Dot(&cross, (const br_vector3*)m->m[2]) < 0.f)
+        return SDL_GPU_CULLMODE_FRONT;
+    return SDL_GPU_CULLMODE_BACK;
+}
+
+/*
  * Applies the current material state into `model` (the shader UBO payload) and
  * fills `texture`/`sampler` with the SDL3 GPU texture/sampler to bind on the
  * fragment sampler slot used by the draw. Called per group from modelrender.c.

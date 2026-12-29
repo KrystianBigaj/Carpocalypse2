@@ -445,7 +445,7 @@ SDL_GPUGraphicsPipeline* SDL3GPUREND_CreateGraphicsPipeline(HVIDEO hVideo,
     const SDL_GPUVertexAttribute* attrDescs, uint32_t attrCount,
     uint32_t width, uint32_t height, bool blendEnable,
     bool depthTestEnable, bool depthWriteEnable,
-    SDL_GPUCompareOp compareOp) {
+    SDL_GPUCompareOp compareOp, SDL_GPUCullMode cullMode) {
 
     (void)width;
     (void)height;
@@ -461,8 +461,10 @@ SDL_GPUGraphicsPipeline* SDL3GPUREND_CreateGraphicsPipeline(HVIDEO hVideo,
     ci.vertex_input_state.vertex_attributes = attrDescs;
 
     ci.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
-    ci.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    ci.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    ci.rasterizer_state.cull_mode = cullMode;
+    /* The corners of a BRender face are counter-clockwise when it is seen from the front,
+     * but the frame is drawn upside down. */
+    ci.rasterizer_state.front_face = SDL_GPU_FRONTFACE_CLOCKWISE;
     ci.rasterizer_state.enable_depth_clip = true;
     ci.rasterizer_state.enable_depth_bias = false;
     ci.rasterizer_state.depth_bias_constant_factor = 0.0f;
@@ -649,57 +651,24 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
         attrDescs[3].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
         attrDescs[3].offset = offsetof(sdl3_vertex_f, c);
 
-        hVideo->brenderPipeline = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, false, true, true,
-            SDL_GPU_COMPAREOP_LESS);
-        if (!hVideo->brenderPipeline)
-            goto cleanup_shaders;
-
-        hVideo->brenderPipelineNoDepth = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, false, false, false,
-            SDL_GPU_COMPAREOP_LESS);
-        if (!hVideo->brenderPipelineNoDepth)
-            goto cleanup_shaders;
-
         /* BRender's default depth function is BR_LESS_OR_EQUAL (see
-         * BRender's default renderer state); the GL driver has a matching
-         * pipeline pair, so SDL3GPU needs one too or the shared commonrend
-         * draw path has nothing to select. */
-        hVideo->brenderPipelineLE = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, false, true, true,
-            SDL_GPU_COMPAREOP_LESS_OR_EQUAL);
-        if (!hVideo->brenderPipelineLE)
-            goto cleanup_shaders;
-
-        hVideo->brenderBlendPipeline = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, true, true, false,
-            SDL_GPU_COMPAREOP_LESS);
-        if (!hVideo->brenderBlendPipeline)
-            goto cleanup_shaders;
-
-        hVideo->brenderBlendPipelineNoDepth = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, true, false, false,
-            SDL_GPU_COMPAREOP_LESS);
-        if (!hVideo->brenderBlendPipelineNoDepth)
-            goto cleanup_shaders;
-
-        hVideo->brenderBlendPipelineLE = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
-            hVideo->brenderVertShader, hVideo->brenderFragShader,
-            &bindingDesc, attrDescs, 4,
-            hVideo->windowWidth, hVideo->windowHeight, true, true, false,
-            SDL_GPU_COMPAREOP_LESS_OR_EQUAL);
-        if (!hVideo->brenderBlendPipelineLE)
-            goto cleanup_shaders;
+         * BRender's default renderer state). Blended models do not write
+         * their depth. */
+        for (int blend = 0; blend < 2; blend++) {
+            for (int depth = 0; depth < SDL3GPUREND_DEPTH_COUNT; depth++) {
+                for (int cull = 0; cull < SDL3GPUREND_CULL_COUNT; cull++) {
+                    hVideo->brenderPipelines[blend][depth][cull] = SDL3GPUREND_CreateGraphicsPipeline(hVideo,
+                        hVideo->brenderVertShader, hVideo->brenderFragShader,
+                        &bindingDesc, attrDescs, 4,
+                        hVideo->windowWidth, hVideo->windowHeight, blend != 0,
+                        depth != SDL3GPUREND_DEPTH_NONE, depth != SDL3GPUREND_DEPTH_NONE && !blend,
+                        depth == SDL3GPUREND_DEPTH_LESS_OR_EQUAL ? SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPU_COMPAREOP_LESS,
+                        (SDL_GPUCullMode)cull);
+                    if (!hVideo->brenderPipelines[blend][depth][cull])
+                        goto cleanup_shaders;
+                }
+            }
+        }
     }
 
     /* Default shaders/pipeline alias the brender ones unless the caller
@@ -708,7 +677,7 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
         hVideo->defaultVertShader = SDL3GPUREND_CreateShader(hVideo, &defaultShaders[SDL3GPUREND_STAGE_VERTEX], SDL_GPU_SHADERSTAGE_VERTEX, 2);
         hVideo->defaultFragShader = SDL3GPUREND_CreateShader(hVideo, &defaultShaders[SDL3GPUREND_STAGE_FRAGMENT], SDL_GPU_SHADERSTAGE_FRAGMENT, 2);
     }
-    hVideo->defaultPipeline = hVideo->brenderPipeline;
+    hVideo->defaultPipeline = hVideo->brenderPipelines[0][SDL3GPUREND_DEPTH_LESS][SDL_GPU_CULLMODE_NONE];
 
     {
         SDL_GPUVertexBufferDescription bindingDesc = {0};
@@ -731,7 +700,7 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
             hVideo->overlayVertShader, hVideo->overlayFragShader,
             &bindingDesc, attrDescs, 2,
             hVideo->windowWidth, hVideo->windowHeight, true, false, false,
-            SDL_GPU_COMPAREOP_LESS);
+            SDL_GPU_COMPAREOP_LESS, SDL_GPU_CULLMODE_NONE);
         if (!hVideo->overlayPipeline)
             goto cleanup_shaders;
     }
@@ -767,7 +736,7 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
             hVideo->textVertShader, hVideo->textFragShader,
             &bindingDesc, attrDescs, 2,
             hVideo->windowWidth, hVideo->windowHeight, true, false, false,
-            SDL_GPU_COMPAREOP_LESS);
+            SDL_GPU_COMPAREOP_LESS, SDL_GPU_CULLMODE_NONE);
         if (!hVideo->textPipeline)
             goto cleanup_shaders;
     }
@@ -824,12 +793,15 @@ void SDL3GPUREND_VideoClose(HVIDEO hVideo) {
     if (hVideo->defaultVertShader && hVideo->defaultVertShader != hVideo->brenderVertShader)
         SDL3_ReleaseGPUShader(hVideo->device, hVideo->defaultVertShader);
     if (hVideo->overlayPipeline) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->overlayPipeline); hVideo->overlayPipeline = NULL; }
-    if (hVideo->brenderBlendPipelineLE) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderBlendPipelineLE); hVideo->brenderBlendPipelineLE = NULL; }
-    if (hVideo->brenderBlendPipelineNoDepth) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderBlendPipelineNoDepth); hVideo->brenderBlendPipelineNoDepth = NULL; }
-    if (hVideo->brenderBlendPipeline) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderBlendPipeline); hVideo->brenderBlendPipeline = NULL; }
-    if (hVideo->brenderPipelineLE) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderPipelineLE); hVideo->brenderPipelineLE = NULL; }
-    if (hVideo->brenderPipelineNoDepth) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderPipelineNoDepth); hVideo->brenderPipelineNoDepth = NULL; }
-    if (hVideo->brenderPipeline) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->brenderPipeline); hVideo->brenderPipeline = NULL; }
+    for (int blend = 0; blend < 2; blend++) {
+        for (int depth = 0; depth < SDL3GPUREND_DEPTH_COUNT; depth++) {
+            for (int cull = 0; cull < SDL3GPUREND_CULL_COUNT; cull++) {
+                SDL_GPUGraphicsPipeline** pipeline = &hVideo->brenderPipelines[blend][depth][cull];
+
+                if (*pipeline) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, *pipeline); *pipeline = NULL; }
+            }
+        }
+    }
     hVideo->defaultPipeline = NULL;
     if (hVideo->textPipeline) { SDL3_ReleaseGPUGraphicsPipeline(hVideo->device, hVideo->textPipeline); hVideo->textPipeline = NULL; }
     if (hVideo->textFragShader) { SDL3_ReleaseGPUShader(hVideo->device, hVideo->textFragShader); hVideo->textFragShader = NULL; }

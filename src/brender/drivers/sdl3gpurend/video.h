@@ -32,6 +32,17 @@ struct br_font;
 #define SDL3GPUREND_TEXT_UNIFORM_SLOT      2
 #define SDL3GPUREND_FRAGMENT_SAMPLER_SLOT  0
 
+/* The depth tests of the pipelines for models */
+enum {
+    SDL3GPUREND_DEPTH_NONE,
+    SDL3GPUREND_DEPTH_LESS,
+    SDL3GPUREND_DEPTH_LESS_OR_EQUAL,
+    SDL3GPUREND_DEPTH_COUNT
+};
+
+/* Number of values of SDL_GPUCullMode */
+#define SDL3GPUREND_CULL_COUNT (SDL_GPU_CULLMODE_BACK + 1)
+
 /* Maximum number of font atlases cached in the VIDEO instance. */
 #define TEXT_ATLAS_CACHE_MAX 8
 
@@ -137,12 +148,8 @@ typedef struct _VIDEO {
     SDL_GPUShader* textVertShader;
     SDL_GPUShader* textFragShader;
 
-    SDL_GPUGraphicsPipeline* brenderPipeline;
-    SDL_GPUGraphicsPipeline* brenderPipelineNoDepth;
-    SDL_GPUGraphicsPipeline* brenderPipelineLE;
-    SDL_GPUGraphicsPipeline* brenderBlendPipeline;
-    SDL_GPUGraphicsPipeline* brenderBlendPipelineNoDepth;
-    SDL_GPUGraphicsPipeline* brenderBlendPipelineLE;
+    /* For models: [blended][depth test][SDL_GPUCullMode] */
+    SDL_GPUGraphicsPipeline* brenderPipelines[2][SDL3GPUREND_DEPTH_COUNT][SDL3GPUREND_CULL_COUNT];
     SDL_GPUGraphicsPipeline* defaultPipeline;
     SDL_GPUGraphicsPipeline* overlayPipeline;
     SDL_GPUGraphicsPipeline* textPipeline;
@@ -355,7 +362,7 @@ SDL_GPUGraphicsPipeline* SDL3GPUREND_CreateGraphicsPipeline(HVIDEO hVideo,
     const SDL_GPUVertexAttribute* attrDescs, uint32_t attrCount,
     uint32_t width, uint32_t height, bool blendEnable,
     bool depthTestEnable, bool depthWriteEnable,
-    SDL_GPUCompareOp compareOp);
+    SDL_GPUCompareOp compareOp, SDL_GPUCullMode cullMode);
 
 /* Copies the scene UBO payload into hVideo->sceneData. The actual push to the
  * GPU happens in SDL3GPUREND_SceneBegin (uniform slot 1 on both stages), so the
