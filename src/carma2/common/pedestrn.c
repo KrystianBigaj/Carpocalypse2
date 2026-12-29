@@ -6621,6 +6621,9 @@ void C2_NAKED C2_HOOK_FASTCALL SpawnPedsOnFace(br_face *pFace, br_model *pModel)
             break;
         }
     }
+    if (i >= gCount_race_pedestrian_specs) {
+        return;
+    }
 
 #ifdef CARPOCALYPSE2_FIX_BUGS
     if (ped_spec == NULL) {
@@ -6631,7 +6634,7 @@ void C2_NAKED C2_HOOK_FASTCALL SpawnPedsOnFace(br_face *pFace, br_model *pModel)
     BrVector3Copy(&v1, &pModel->vertices[pFace->vertices[1]].p);
     BrVector3Copy(&v2, &pModel->vertices[pFace->vertices[2]].p);
     if (ped_spec->density >= 0.f) {
-        fNew_ped_count = ped_spec->field_0x10 + WORLD_SCALE * WORLD_SCALE * AreaOfTriangle(&v0, &v1, &v2) * ped_spec->density / 1000.f;
+        fNew_ped_count = ped_spec->field_0x10 + WORLD_SCALE_D * WORLD_SCALE_D * AreaOfTriangle(&v0, &v1, &v2) * ped_spec->density / 1000.f;
     } else {
         fNew_ped_count = -ped_spec->density;
     }
@@ -6670,11 +6673,11 @@ void C2_NAKED C2_HOOK_FASTCALL SpawnPedsOnFace(br_face *pFace, br_model *pModel)
                 AddSmashableRaceTarget(NULL, NULL, gPed_count);
             }
         } else if (gCurrent_race.race_spec->race_type == kRaceType_Peds) {
-            int smash_number = gCurrent_race.race_spec->options.smash_and_peds.var_smash_number;
-            if (smash_number >= 0) {
+            int count_ped_groups = gCurrent_race.race_spec->options.peds.count_ped_groups;
+            if (count_ped_groups >= 0) {
                 int j;
-                for (j = 0; j < smash_number; j++) {
-                    if (ped_spec->group - gPed_groups == gCurrent_race.race_spec->options.smash_and_peds.var_smash_target) {
+                for (j = 0; j < count_ped_groups; j++) {
+                    if (ped_spec->group - gPed_groups == gCurrent_race.race_spec->options.peds.ped_groups[j]) {
                         gTotal_count_smash_peds += 1;
                         gPedestrian_array[gPed_count].flags |= 0x200;
                         break;
@@ -10889,7 +10892,6 @@ void C2_HOOK_FASTCALL AcceleratePed(tPedestrian* pPed, tU32 pTime) {
                 speed = 30;
                 pPed->field_0x0c->field_0x80 = 0;
             }
-            pPed->field_0x0c->field_0x80 = MAX(30, pPed->field_0x0c->field_0x80);
         } else {
             speed = (int)((float)pPed->field_0x0c->field_0x80 + (float)gFrame_period * pPed->field_0x0c->field_0xb8);
             pPed->field_0x0c->field_0x80 = speed;
@@ -11141,11 +11143,12 @@ void C2_HOOK_FASTCALL MakeEmBleed(tPedestrian* pPed, tU32 pTime) {
         int i;
 
         if (pPed->hit_points <= 0) {
-            pPed->field_0x0c->field_0x84 = (tU32)((float)pPed->field_0x0c->field_0x84 * 1.2f);
+            pPed->field_0x0c->field_0x84 = (tU32)(pPed->field_0x0c->field_0x84 * 1.2);
             if (pPed->field_0x0c->field_0x84 > 1000) {
                 pPed->field_0x0c->field_0x84 = 0;
             }
         }
+        pPed->field_0x0c->field_0x88 = pTime;
         for (i = 1; i < pPed->character->personality->form->count_bones; i++) {
             if ((pPed->character->field_0xc & gPow2_array[i]) && !(pPed->character->field_0x10 & gPow2_array[i])) {
                 tPhysics_object* object;
@@ -11313,7 +11316,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungePedestrians(void) {
                         ped->field_0x0c->field_0x98 = 0;
                         MakePedVanish(ped);
                     } else {
-                        KillNapalmBolt(&gNapalm_bolts[-ped->field_0x0c->field_0x98 + 1]);
+                        /* The original clears the number first, so it always stops the second bolt */
+                        ped->field_0x0c->field_0x98 = 0;
+                        KillNapalmBolt(&gNapalm_bolts[1 - ped->field_0x0c->field_0x98]);
                     }
                 }
             }
@@ -11409,6 +11414,8 @@ void C2_NAKED C2_HOOK_FASTCALL MungePedestrians(void) {
             if (!gAction_replay_mode) {
                 if (GET_PED_COLLISION_OBJECT(ped)->last_special_volume != NULL && GET_PED_COLLISION_OBJECT(ped)->last_special_volume->gravity_multiplier < 1.f) {
                     if (ped->field_0x0c->field_0x98 < 0) {
+                        /* The original clears the number first, so it always stops the second bolt */
+                        ped->field_0x0c->field_0x98 = 0;
                         KillNapalmBolt(&gNapalm_bolts[1 - ped->field_0x0c->field_0x98]);
                     } else if (ped->field_0x0c->field_0x98 > 0) {
                         StopObjectSmokingInstantly(ped->character->personality->form->simple_physicing[ped->character->field_0x5].collision_info);
@@ -11496,7 +11503,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungePedestrians(void) {
                     cache_bool2 = 1;
                 }
                 if (!cache_bool2) {
-                    cache_bool2 = BrVector3Dot(&ped->character->field_0xc0, &ped->field_0x0c->field_0x0c) < .9998f;
+                    cache_bool2 = BrVector3Dot(&ped->character->field_0xc0, &ped->field_0x0c->field_0x0c) < .9998;
                 }
                 if (cache_bool2 && face_cache->field_0x30 != NULL && !ped->field_0x0c->field_0x6c) {
                     RescanPedProximity(ped, NULL);
@@ -11549,7 +11556,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungePedestrians(void) {
 
                 for (j = 0; j < count_scared_pedestrians; j++) {
                     if (scared_pedestrians[j]->action == ePed_action_walking && Vector3DistanceSquared(ped_pos, &scared_pedestrians[j]->pos) < CARPOCALYPSE2_SQR(3.f)) {
-                        ScarePedestrian(ped, the_time, 1, 0);
+                        ScarePedestrian(scared_pedestrians[j], the_time, 1, 0);
                     }
                 }
             }
@@ -29735,13 +29742,24 @@ found_target:
                 }
             }
         }
+        int action;
+
         move = ((int*)((char*)gPed_move_fsm + 0xc98))[IRandomBetween(0, 8)];
         if (move < 0) {
             move = -move;
-            SetPedMove(pPed, move, -1, 0, 1, pTime, 1);
+            action = 1;
         } else {
-            SetPedMove(pPed, move, -1, 0, 1, pTime, 2);
+            action = 2;
         }
+        if (move != 13 && move != 40 && move != 41) {
+            /* Face the object */
+            target_pos.v[0] = -ped_cache->field_0xa4.v[0];
+            target_pos.v[1] = -ped_cache->field_0xa4.v[1];
+            target_pos.v[2] = -ped_cache->field_0xa4.v[2];
+            SetPedXZDirection(pPed, &target_pos, 0.f, pTime);
+            RescanPedProximity(pPed, NULL);
+        }
+        SetPedMove(pPed, move, -1, 0, 1, pTime, action);
         if (move == 2) {
             MakePedNoise(pPed, 6, 0, NULL);
         } else if (move == 10 || move == 11) {
@@ -30863,13 +30881,13 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCharacterAnimation(tPed_character_instance* 
         if (pCharacter->field_0x24 == 0) {
             SetCharacterBonePositions(pCharacter, 0, 0);
         } else {
-            float rate;
+            double rate;
 
-            rate = (float)(tS32)(pTime - pCharacter->field_0x24) / (tS32)(tS16)pCharacter->field_0x1e;
-            if (rate > 10.0f) {
-                rate = 10.0f;
-            } else if (rate < -10.0f) {
-                rate = -10.0f;
+            rate = (double)(tS32)(pTime - pCharacter->field_0x24) / (tS32)(tS16)pCharacter->field_0x1e;
+            if (rate > 10.0) {
+                rate = 10.0;
+            } else if (rate < -10.0) {
+                rate = -10.0;
             }
             t = rate + *(float*)&pCharacter->field_0x18 + (tS32)(tS16)pCharacter->field_0x1c;
             *(float*)&pCharacter->field_0x18 = (float)(t - floor(t));
