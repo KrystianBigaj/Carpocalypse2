@@ -17361,7 +17361,7 @@ extern int C2_NAKED C2_HOOK_FASTCALL CollectJointLimitsIntoBuffer(tPhysics_objec
                                             &joint->limits[i + 1].child, &joint->limits[i + 1].parent,
                                             &outA1, &outB1);
                     dot = outA1.v[0] * joint->limits[i + 1].parent.v[0] + outA1.v[1] * joint->limits[i + 1].parent.v[1] + outA1.v[2] * joint->limits[i + 1].parent.v[2];
-                    if (dot < joint->limits[i].value - 1.0) {
+                    if (dot < joint->limits[i].value - gDOUBLE_0058a808) {
                         BuildUniversalJointAxes(&pObject->transform_matrix, &base->transform_matrix,
                                                 &joint->limits[i].child, &joint->limits[i].parent,
                                                 &joint->limits[i + 1].child, &joint->limits[i + 1].parent,

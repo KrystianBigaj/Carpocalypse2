@@ -23247,6 +23247,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
     tPhysics_object* objs[4];
     tPhysics_object* pObj;
     tPhysics_object** pList;
+    const tPhysics_shape* shape;
     tFace_ref* pFace;
     br_matrix34* mat;
     tSpecial_volume* vol;
@@ -23338,30 +23339,23 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
             continue;
         }
         BrMatrix34TApplyV(&ray_dir_obj, &ray_dir, &pObj->transform_matrix);
-        if (pObj->shape == NULL) {
-            continue;
-        }
-        for (;;) {
+        for (shape = (const tPhysics_shape*)pObj->shape; shape != NULL; shape = (const tPhysics_shape*)shape->common.next) {
             for (j = 0; j < 4; j++) {
                 DrMatrix34ApplyLPInverse(&tmp, &ray_pos[j], &pObj->transform_matrix);
                 ray_end.v[0] = ray_dir_obj.v[0] + tmp.v[0];
                 ray_end.v[1] = ray_dir_obj.v[1] + tmp.v[1];
                 ray_end.v[2] = ray_dir_obj.v[2] + tmp.v[2];
-                ShapeRayCast(&tmp, &ray_end, (const tPhysics_shape*)pObj->shape, (br_vector3*)rt, &ts, &normal);
+                ShapeRayCast(&tmp, &ray_end, shape, (br_vector3*)rt, &ts, &normal);
                 if (ts < d[j]) {
                     normal.v[0] = -normal.v[0];
                     normal.v[1] = -normal.v[1];
                     normal.v[2] = -normal.v[2];
-                    BrMatrix34ApplyV(&normal, &normal, &pObj->transform_matrix);
+                    BrMatrix34ApplyV(&pCar->nor[j], &normal, &pObj->transform_matrix);
                     d[j] = ts;
                     faces[j] = NULL;
                     objs[j] = pObj;
                 }
             }
-            if (pObj->next == NULL) {
-                break;
-            }
-            pObj = (tPhysics_object*)pObj->next;
         }
     }
     if (pCar->collision_info->last_special_volume != NULL
@@ -23454,14 +23448,15 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
             continue;
         }
         objs[i]->disable_move_rotate = 0;
-        ts = pCar->collision_info->M * pDt / (force[i] / 6.9);
-        tmp.v[0] = ts * b.v[0];
-        tmp.v[1] = ts * b.v[1];
-        tmp.v[2] = ts * b.v[2];
+        /* The wheel presses the object down */
+        ts = force[i] / 6.9 * pDt;
+        tmp.v[0] = ts / objs[i]->M * b.v[0];
+        tmp.v[1] = ts / objs[i]->M * b.v[1];
+        tmp.v[2] = ts / objs[i]->M * b.v[2];
         objs[i]->v.v[0] = tmp.v[0] + objs[i]->v.v[0];
         objs[i]->v.v[1] = tmp.v[1] + objs[i]->v.v[1];
         objs[i]->v.v[2] = tmp.v[2] + objs[i]->v.v[2];
-        if (gUNK_006793d0 == 2) {
+        if (gNet_mode == eNet_mode_host) {
             pCar->collision_info->field_0x49c = gPHIL_last_physics_tick + 0x28;
         }
         if ((objs[i]->flags & 0x800) == 0) {
@@ -23492,7 +23487,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
             && (((tNon_car_spec*)objs[0]->owner)->flags & 0xff) == 0
             && (((tNon_car_spec*)objs[0]->owner)->flags & 0xff00) == 0
             && ((tNon_car_spec*)objs[0]->owner)->field_0xf8 == 0
-            && gUNK_006793d0 != 3) {
+            && gNet_mode != eNet_mode_client) {
         ((tNon_car_spec*)objs[0]->owner)->flags = (((tNon_car_spec*)objs[0]->owner)->flags & 1) | 1;
     }
     if (pCar->collision_info->disable_move_rotate != 0 && normnum == 0) {
@@ -23507,7 +23502,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
         if (vol != NULL) {
             friction_number = (1.f - vol->gravity_multiplier) * pCar->collision_info->water_depth_factor;
             if (pCar->underwater_ability != 0) {
-                friction_number = friction_number * 0.6f;
+                friction_number = friction_number * 0.6;
             }
             friction_number = 1.f - friction_number;
         }
