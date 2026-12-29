@@ -2354,27 +2354,29 @@ void C2_HOOK_FASTCALL MungeSplash(tU32 pTime) {
                     break;
                 case 2:
                     {
-                        int id = (replay_splash->object.ped - gPedestrian_array) | (replay_splash->object.ped->field_0x06 << 16);
-                        br_actor* actor = GetCharacterActorPtr(replay_splash->object.ped->character);
+                        tPedestrian* ped = replay_splash->object.character->ped;
+                        int id = (ped - gPedestrian_array) | (ped->field_0x06 << 16);
+                        br_actor* actor = GetCharacterActorPtr(replay_splash->object.character);
                         tPipe_chunk_data *chunk_ped_physics = FindNextChunk(ePipe_chunk_ped_physics, id);
                         if (chunk_ped_physics != NULL) {
                             br_vector3 vel;
                             br_vector3 rot;
 
                             GetVelocitiesFromMatrices(&vel, &rot, &actor->t.t.mat, &chunk_ped_physics->data.ped_physics.matrix, pTime);
-                            GeneralCreateSplash(NULL, &vel, &rot, &replay_splash->normal, replay_splash->water_density, &replay_splash->bb, &replay_splash->object.actor->t.t.mat, pTime);
+                            GeneralCreateSplash(NULL, &vel, &rot, &replay_splash->normal, replay_splash->water_density, &replay_splash->bb, &actor->t.t.mat, pTime);
                         }
                     }
                     break;
                 case 255:
                     {
+                        br_actor* actor = replay_splash->object.phil_object->actor;
                         tPipe_chunk_data *chunk_ped_phil_object = FindNextChunk(ePipe_chunk_phil_object, (uintptr_t)replay_splash->object.phil_object);
                         if (chunk_ped_phil_object != NULL) {
                             br_vector3 vel;
                             br_vector3 rot;
 
-                            GetVelocitiesFromMatrices(&vel, &rot, &replay_splash->object.actor->t.t.mat, &chunk_ped_phil_object->data.phil_object.matrix, pTime);
-                            GeneralCreateSplash(NULL, &vel, &rot, &replay_splash->normal, replay_splash->water_density, &replay_splash->bb, &replay_splash->object.actor->t.t.mat, pTime);
+                            GetVelocitiesFromMatrices(&vel, &rot, &actor->t.t.mat, &chunk_ped_phil_object->data.phil_object.matrix, pTime);
+                            GeneralCreateSplash(NULL, &vel, &rot, &replay_splash->normal, replay_splash->water_density, &replay_splash->bb, &actor->t.t.mat, pTime);
                         }
                     }
                     break;
