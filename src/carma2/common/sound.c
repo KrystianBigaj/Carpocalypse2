@@ -3290,10 +3290,10 @@ void C2_HOOK_FASTCALL BuggerModelName(tTrack_spec* pTrack_spec, const char* pNam
     char identifier[4];
 
     sprintf(identifier, "%c%02d", ')', pIndex);
-    model = BrModelFind(identifier);
+    model = BrModelFind(pName);
     if (model == NULL || model->identifier == NULL) {
 #ifdef CARPOCALYPSE2_FIX_BUGS
-        FatalError(kFatalError_CannotFindModelReferencedInSoundGeneratorList_S, identifier);
+        FatalError(kFatalError_CannotFindModelReferencedInSoundGeneratorList_S, pName);
 #else
         FatalError(kFatalError_CannotFindModelReferencedInSoundGeneratorList_S);
 #endif
