@@ -398,7 +398,7 @@ tFollow_path_result FollowCheatyPath(tOpponent_spec* pOpponent_spec) {
             pOpponent_spec->car_spec->acc_force = 0.f;
             return eFPR_OK;
         }
-        data->made_it = 1;
+        data->cheating = 1;
     }
     frame_period_in_secs = gFrame_period_for_this_munging / 1000.0f * 6.0f;
     BrVector3Set(&pOpponent_spec->car_spec->collision_info->v, 0.f, 41.4f, 0.f);
@@ -414,6 +414,7 @@ tFollow_path_result FollowCheatyPath(tOpponent_spec* pOpponent_spec) {
             BrVector3Normalise(&car_to_intersect, &car_to_intersect);
             BrVector3Scale(&car_to_intersect, &car_to_intersect, frame_period_in_secs);
             BrVector3Accumulate(&pOpponent_spec->car_spec->car_master_actor->t.t.translate.t, &car_to_intersect);
+            BrVector3Copy(&car_to_end, &car_to_intersect);
         }
         PointActorAlongThisBloodyVector(pOpponent_spec->car_spec->car_master_actor, &car_to_end);
     } else {
