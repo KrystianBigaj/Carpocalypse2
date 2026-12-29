@@ -1801,21 +1801,18 @@ void C2_HOOK_FASTCALL ApplyIdentity(tPipe_chunk** pChunk) {
     BrMatrix34Identity((br_matrix34*)((tU8*)((tPipe_chunk_actor_trans*)*pChunk)->field_0x4 + 0x2c));
 }
 
-static tPipe_chunk_split_weld* swGetChunk(tPipe_chunk** pp) {
-    return (tPipe_chunk_split_weld*)*(tPipe_chunk** volatile)pp;
-}
-
 // FUNCTION: CARMA2_HW 0x004c98b0
 void C2_NAKED C2_HOOK_FASTCALL ApplySplitWeld(tPipe_chunk** pChunk) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tU32 fn = (*(tPipe_chunk_split_weld**)*pChunk)->field_0x0;
+    tPipe_chunk_split_weld* chunk = (tPipe_chunk_split_weld*)*pChunk;
+    tU32 fn = chunk->field_0x0;
 
-    if ((*(tPipe_chunk_split_weld**)*pChunk)->field_0x14) {
+    if (chunk->field_0x14) {
         if ((fn & 0xffffff00u) == 0) {
-            return FUN_0043c240(&gProgram_state.current_car, (float*)&swGetChunk(pChunk)->field_0x4);
+            return FUN_0043c240(&gProgram_state.current_car, (float*)&chunk->field_0x4);
         }
 
-        return FUN_0043c240(GetCarSpec(fn >> 8, fn & 0xffu), (float*)&swGetChunk(pChunk)->field_0x4);
+        return FUN_0043c240(GetCarSpec(fn >> 8, fn & 0xffu), (float*)&chunk->field_0x4);
     }
 
     if ((fn & 0xffffff00u) == 0) {
@@ -1886,9 +1883,10 @@ void C2_NAKED C2_HOOK_FASTCALL ApplySplitWeld(tPipe_chunk** pChunk) {
 // FUNCTION: CARMA2_HW 0x004c9fd0
 void C2_NAKED C2_HOOK_FASTCALL UndoSplitWeld(tPipe_chunk** pChunk, tPipe_chunk* pPrev_chunk) {
 #ifndef CARPOCALYPSE2_MATCHING
-    tU32 fn = (*(tPipe_chunk_split_weld**)*pChunk)->field_0x0;
+    tPipe_chunk_split_weld* chunk = (tPipe_chunk_split_weld*)*pChunk;
+    tU32 fn = chunk->field_0x0;
 
-    if ((*(tPipe_chunk_split_weld**)*pChunk)->field_0x14) {
+    if (chunk->field_0x14) {
         if ((fn & 0xffffff00u) == 0) {
             return ARUndoSplitWeld(&gProgram_state.current_car);
         }
@@ -1897,10 +1895,10 @@ void C2_NAKED C2_HOOK_FASTCALL UndoSplitWeld(tPipe_chunk** pChunk, tPipe_chunk* 
     }
 
     if ((fn & 0xffffff00u) == 0) {
-        return FUN_0043c240(&gProgram_state.current_car, (float*)&swGetChunk(pChunk)->field_0x4);
+        return FUN_0043c240(&gProgram_state.current_car, (float*)&chunk->field_0x4);
     }
 
-    return FUN_0043c240(GetCarSpec(fn >> 8, fn & 0xffu), (float*)&swGetChunk(pChunk)->field_0x4);
+    return FUN_0043c240(GetCarSpec(fn >> 8, fn & 0xffu), (float*)&chunk->field_0x4);
 #else
     __asm {
             push esi
