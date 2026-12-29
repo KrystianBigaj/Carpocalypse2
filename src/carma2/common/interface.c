@@ -3570,7 +3570,7 @@ int C2_NAKED C2_HOOK_FASTCALL LoadGameUpdateFunc(tFrontend_spec* pFrontend) {
                 gFrontend_selected_item_index = gCurrent_frontend_spec->default_item;
             }
             for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
-                gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop = gCurrent_frontend_spec->scrollers[i].indexTopItem;
+                gCurrent_frontend_spec->scrollers[i].indexTopItem = gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop;
             }
             UpdateScrollPositions(gCurrent_frontend_spec);
             return result;
@@ -5786,9 +5786,11 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
                 gCurrent_frontend_spec = pFrontend->previous;
                 FRONTEND_CreateMenu(gCurrent_frontend_spec);
                 Morph_Initialise(pFrontend, gCurrent_frontend_spec);
+                gFrontend_selected_item_index = gCurrent_frontend_spec->default_item;
                 for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
                     gCurrent_frontend_spec->scrollers[i].indexTopItem = gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop;
                 }
+                UpdateScrollPositions(gCurrent_frontend_spec);
                 return 0;
             }
         }
@@ -5809,7 +5811,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
 
                 gCurrent_frontend_spec->default_item = gFrontend_selected_item_index;
                 for (i = 0; i < gCurrent_frontend_spec->count_scrollers; i++) {
-                    gCurrent_frontend_spec->scrollers[i].indexTopItem = gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop;
+                    gCurrent_frontend_spec->scrollers[i].indexOfItemAtTop = gCurrent_frontend_spec->scrollers[i].indexTopItem;
                 }
                 FRONTEND_DestroyMenu(pFrontend);
                 gCurrent_frontend_spec = pFrontend->items[gFrontend_selected_item_index].menuInfo;
