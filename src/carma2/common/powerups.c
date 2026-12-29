@@ -6279,7 +6279,7 @@ int C2_NAKED C2_HOOK_FASTCALL PowerupCancel(tPowerup* powerup, tCar_spec* car) {
         goto fail;
     }
     NewTextHeadupSlot(4, 0, 0xbb8, -4, GetMiscString(0x113));
-    DRS3StartSound2(gXXX_outlet, 0xeda, 1, 0xff, 0xff, -1, -1);
+    DRS3StartSound2(gXXX_outlet, 0xf3e, 1, 0xff, 0xff, -1, -1);
     return saved - gPowerup_array;
 fail:
     return -1;
