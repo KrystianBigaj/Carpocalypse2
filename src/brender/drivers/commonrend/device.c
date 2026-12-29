@@ -128,8 +128,10 @@ static void BREND_CMETHOD_DECL(BREND_CLASS(br_device_), free)(struct br_object* 
     br_device* self = (br_device*)_self;
 
     /*
-     * Remove attached objects
+     * Remove attached objects. The textures and buffers of the renderers belong to
+     * the screen, which is closed with the output facility, so they go first.
      */
+    BrObjectContainerFree((br_object_container*)self, BRT_RENDERER_FACILITY, NULL, NULL);
     BrObjectContainerFree((br_object_container*)self, BR_NULL_TOKEN, NULL, NULL);
 
     /*

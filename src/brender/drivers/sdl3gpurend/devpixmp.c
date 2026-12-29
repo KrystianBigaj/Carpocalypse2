@@ -62,12 +62,21 @@ static struct br_tv_template_entry devicePixelmapTemplateEntries[] = {
  * Backend resource teardown, called from the shared free().
  */
 void BREND_FN(DevicePixelmap, DeleteResources)(br_device_pixelmap* self) {
-    HVIDEO hVideo = &self->screen->asFront.video;
+    HVIDEO hVideo;
+
+    /* At the end the output facility frees its pixelmaps, and then the device frees them
+     * again as its resources. The screen does not exist any more at that time. */
+    if (self->screen == NULL)
+        return;
+    hVideo = &self->screen->asFront.video;
+    self->screen = NULL;
     if (hVideo->device == NULL)
         return;
 
     if (self->use_type == BRT_DEPTH) {
-        /* Depth pixelmaps share the single frame depthTexture; nothing to free. */
+        /* Depth pixelmaps share the single frame depthTexture; nothing to free.
+         * The back buffer can get a new one. */
+        self->asDepth.backbuffer->asBack.depthbuffer = NULL;
     } else if (self->use_type == BRT_OFFSCREEN) {
         /* Offscreen pixelmaps are CPU locked buffers only (no per-pixelmap GPU
          * texture); their content reaches the GPU through the shared overlay
