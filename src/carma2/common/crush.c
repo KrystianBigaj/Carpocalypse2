@@ -13909,7 +13909,7 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateCrushPainList(void) {
     new_count = 0;
     for (i = 0; i < gCount_net_crush_detach_list; i++) {
         if (gPHIL_last_physics_tick >= gNet_crush_detach_list[i].field_0x8) {
-            DetachBit(gNet_crush_detach_list[i].car, gNet_crush_detach_list[i].actor, NULL);
+            DetachBit(gNet_crush_detach_list[i].car, gNet_crush_detach_list[i].actor, (br_bounds3*)&gNet_crush_detach_list[i].field_0xc);
         } else {
             if (i != new_count) {
                 gNet_crush_detach_list[new_count] = gNet_crush_detach_list[i];
@@ -32331,6 +32331,9 @@ void C2_NAKED C2_HOOK_FASTCALL WeldCarPartial(tCar_spec* pCar) {
                 || spec->field_0x548.v[2] != pos.v[2]
                 || spec->field_0x554 != weld_y) {
             WeldCar(pCar);
+        } else {
+            /* It is already split there. */
+            return;
         }
     }
     FUN_0042e2e0(pCar, (float*)&pos, 0);
