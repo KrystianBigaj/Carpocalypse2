@@ -3027,8 +3027,8 @@ int C2_NAKED C2_HOOK_FASTCALL MorphCharacterBonePositions(tPed_character_instanc
                 BrVector3Copy(&original_pos, (br_vector3*)character_matrix->m[3]);
                 MakeRotationMatrix(&rotation,
                     (tU8)((float)morph_angles[0] + (float)morph_angles[3] * morph->field_0x0),
-                    (tU32)((float)morph_angles[1] + (float)morph_angles[4] * morph->field_0x0),
-                    (tU32)((float)morph_angles[2] + (float)morph_angles[5] * morph->field_0x0));
+                    (tU32)(int)((float)morph_angles[1] + (float)morph_angles[4] * morph->field_0x0),
+                    (tU32)(int)((float)morph_angles[2] + (float)morph_angles[5] * morph->field_0x0));
                 BrMatrix34Mul(character_matrix, &rotation, &pPed->field_0x8c);
 
                 move.v[0] = (morph->field_0x8.v[0] * (1.f - morph->field_0x0)

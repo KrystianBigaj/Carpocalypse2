@@ -2919,7 +2919,7 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateFirePoly(int pIndex) {
     for (i = 0; i < 64; i++) {
         for (j = 0; j < 32; j++) {
             int idx = gTintedPolys[pIndex].tints3[j * 64 + i];
-            BrPixelmapPixelSet(gTintedPolys[pIndex].pixelmap, i, j, gTintedPolys[pIndex].colours[idx]);
+            BrPixelmapPixelSet(gTintedPolys[pIndex].pixelmap, j, i, gTintedPolys[pIndex].colours[idx]);
         }
     }
     BrMapUpdate(gTintedPolys[pIndex].pixelmap, BR_MAPU_ALL);
