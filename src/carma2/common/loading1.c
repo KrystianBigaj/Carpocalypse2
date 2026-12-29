@@ -549,7 +549,7 @@ C2_MATCHING_INLINE void C2_HOOK_FASTCALL DecodeLine2(char* pS) {
     seed = len % 16;
     for (i = 0; i < len; i++) {
         c = pS[i];
-        if (i >= 2) {
+        if (i > 2) {
             if (pS[i - 1] == '/' && pS[i - 2] == '/') {
                 key = gOther_long_key;
             }

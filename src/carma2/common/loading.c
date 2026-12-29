@@ -7219,7 +7219,10 @@ void C2_NAKED C2_HOOK_FASTCALL ReadNonCarMechanicsData(FILE* pF, tNon_car_spec* 
         /* number of extra points */
         extra_point_num = GetAnInt(pF);
         if (extra_point_num > 6) {
-            FatalError(kFatalError_TooManyExtraPointsForCarIndex_S, index_version);
+            char s[256];
+
+            sprintf(s, "%d", index_version);
+            FatalError(kFatalError_TooManyExtraPointsForCarIndex_S, s);
         }
         for (i = 0; i < extra_point_num; i++) {
             br_vector3 tmp;
