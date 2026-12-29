@@ -1795,6 +1795,7 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
                     DrMatrix34ApplyLPInverse(&p1, car_pos, &non_car->collision_info->actor->t.t.mat);
                     DrMatrix34ApplyLPInverse(&p2, &car_coll_pos, &non_car->collision_info->actor->t.t.mat);
                     if (ShapeRayCast(&p1, &p2, non_car->collision_info->shape, &new_cam_pos, &factor, &temp_normal) && factor < ts) {
+                        ts = factor;
                         BrVector3Copy(&nor, &temp_normal);
                         actor = NULL;
                         BrMatrix34ApplyP(&tv, &new_cam_pos, &non_car->collision_info->actor->t.t.mat);
@@ -1820,7 +1821,7 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
             break;
         }
         BrVector3Copy(&nor_mod, &nor);
-        nor_mod.v[1] += nor.v[1] >= 0.7f ? 3.f : -3.f;
+        nor_mod.v[1] += nor.v[1] < -0.7 ? -3.f : 3.f;
         nor_factor = fabsf(nor.v[1]) * delta_hither / BrVector3Length(&nor_mod);
         BrVector3Scale(&tv, &nor_mod, nor_factor);
         BrVector3Accumulate(cam_pos, &tv);
@@ -1845,7 +1846,7 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
         dt = -(hither / BrVector3Dot(&nor, &delta));
         ts -= dt;
         if (ts * dist < 1.f) {
-            ts += dt - 0.001f;
+            ts += dt - 0.001;
             if (ts >= 1.f / dist) {
                 ts = 1.f / dist;
             }
@@ -5214,10 +5215,9 @@ int C2_NAKED C2_HOOK_FASTCALL IncidentCam(tCar_spec* c, tU32 pTime) {
                         gCamera_incident_mode = 3;
                     } else {
                         if (gCamera_incident_mode == 2) {
-                            ScanCarsPositions(c, &c->pos, 100000.f, -1, abs(time2), &scan_pos, &time_returned);
+                            ScanCarsPositions(c, &c->pos, 100000.f, -1, abs(gIncident_time), &scan_pos, &time_returned);
                             if (time_returned != 0 && Vector3DistanceSquared(&scan_pos, &c->pos) <= 102.91955471539592) {
                                 BrVector3Sub(&tv, &scan_pos, (br_vector3*)gIncident_car_data);
-                                tv.v[1] = scan_pos.v[1] + 2.f - ((br_vector3*)gIncident_car_data)->v[1];
                                 BrVector3Normalise(&tv, &tv);
                                 BrVector3Scale(&tv, &tv, 2.f);
                                 BrVector3Set(&vertical, 0.f, 1.f, 0.f);
@@ -5246,6 +5246,9 @@ int C2_NAKED C2_HOOK_FASTCALL IncidentCam(tCar_spec* c, tU32 pTime) {
         }
     } else {
         gCamera_incident_flag = 1;
+    }
+    if (gCamera_incident_mode == 3) {
+        return 0;
     }
     switch (gCamera_incident_mode) {
         case 0:
@@ -15287,19 +15290,19 @@ void C2_HOOK_FASTCALL DoCameraControls(tCamera_key_flags *pCamera_controls, tU32
             }
         }
         if (pCamera_controls->field_0x0_bit1 || (up_and_down_mode && going_down)) {
-            float zoom;
+            double zoom;
 
             gCamera_zoom -= (float)pTime_difference * 5.f / 10000.f / (float)(2 * swirl_mode + 1);
             if (gAction_replay_camera_mode == kActionReplayCameraMode_Peds) {
-                zoom = 0.001f;
+                zoom = 0.001;
             } else {
-                zoom = 0.1f;
+                zoom = 0.1;
             }
             if (gCamera_zoom < zoom) {
-                gCamera_zoom = zoom;
-            }
-            if (up_and_down_mode && gCamera_zoom < 1.0f) {
-                gCamera_zoom = 1.0f;
+                gCamera_zoom = (br_scalar)zoom;
+                if (up_and_down_mode && gCamera_zoom < 1.0f) {
+                    gCamera_zoom = 1.0f;
+                }
             }
         }
         if (swirl_mode && gProgram_state.current_car.speedo_speed < 0.001449275362318841) {
@@ -15388,7 +15391,7 @@ void C2_NAKED C2_HOOK_FASTCALL GeneralisedPositionExternalCamera(tCar_spec* pCar
         if (swoop) {
             gCamera_yaw = 0;
         }
-        if (fabsf(pSpeedo_speed) > 0.0006f && gCamera_mode > 0) {
+        if (fabsf(pSpeedo_speed) > 0.0006 && gCamera_mode > 0) {
             gCamera_mode = -1;
             if (gAction_replay_camera_mode == kActionReplayCameraMode_Standard) {
                 gCamera_sign = 0;
@@ -16614,7 +16617,7 @@ void C2_HOOK_FASTCALL SetPanningFieldOfView(void) {
 
     camera_ptr = gCamera->type_data;
     if (gPanning_camera_angle == 0) {
-        gPanning_camera_angle = BrDegreeToAngle(gCamera_angle * 0.7f);
+        gPanning_camera_angle = (br_angle)(BrDegreeToAngle(gCamera_angle) * 0.7);
     }
     camera_ptr->field_of_view = gPanning_camera_angle;
 }
@@ -17167,7 +17170,7 @@ void C2_HOOK_FASTCALL PositionDroneCam(tU32 pTime_difference) {
 void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, br_vector3* pVn, br_vector3* pOmega, float pSpeed, float pSpeedo_speed, tU32 pTime_difference, tCar_spec* pCar) {
 #ifndef CARPOCALYPSE2_MATCHING
     br_angle yaw;
-    br_scalar cos_dtheta;
+    double cos_dtheta;
     br_scalar sign;
     int manual_swing;
     br_scalar v16;
@@ -17209,7 +17212,7 @@ void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, b
         }
         if (swing) {
             gCamera_sign = !gCamera_sign;
-            gUNK_006792f4 = BrDegreeToAngle(200.f * (gUNK_006792f8 ? .06f : .04f));
+            gUNK_006792f4 = BrDegreeToAngle(200.f * (gUNK_006792f8 ? .06 : .04));
 
             if (gCamera_yaw > BR_ANGLE_DEG(180)) {
                 yaw = gCamera_yaw - BR_ANGLE_DEG(180);
@@ -17253,35 +17256,35 @@ void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, b
 
     v18 = pOmega->v[0] * pM1->m[0][1] + pOmega->v[1] * pM1->m[1][1] + pOmega->v[2] * pM1->m[2][1];
     abs_v18 = fabsf(v18);
-    v8 = BrRadianToAngle((float)pTime_difference * (abs_v18 + CARPOCALYPSE2_PI_F / 36.f) / 1000.f);
+    v8 = BrRadianToAngle((float)pTime_difference * (abs_v18 + (float)(CARPOCALYPSE2_PI / 36.)) / 1000.f);
     v9 = BrRadianToAngle(asin(MIN(fabsf(v17), 1.f)));
 
     if (!(gUNK_006792f4 == 0 && v16 > 0.f && v9 < v8) && !gCar_flying && !manual_swing) {
         br_angle omega;
 
         if (gUNK_006792f4 == 0) {
-            gUNK_006792f4 = BrDegreeToAngle((gUNK_006792f8 ? .06f : .04f) * 50.f);
+            gUNK_006792f4 = BrDegreeToAngle((gUNK_006792f8 ? .06 : .04) * 50.f);
         }
         omega = pTime_difference * gUNK_006792f4 / 100;
         if (omega < v8) {
             omega = v8;
         }
-        cos_dtheta = BR_COS(omega);
+        cos_dtheta = cos(omega * (CARPOCALYPSE2_PI / 32768.));
         if (cos_dtheta > v16) {
-            br_scalar ts;
+            double ts;
 
-            if (v16 < -.7f && abs_v18 > 0.8f && v18 * v17 > 0.f) {
+            if (v16 < -.7 && abs_v18 > 0.8 && v18 * v17 > 0.f) {
                 omega = -omega;
             }
-            ts = BrAngleToRadian(omega);
+            ts = omega * (CARPOCALYPSE2_PI / 32768.);
             if (v17 > 0.f) {
-                pVn->v[0] = sinf(ts) * gView_direction.v[2] + cosf(ts) * gView_direction.v[0];
-                pVn->v[2] = cosf(ts) * gView_direction.v[2] - sinf(ts) * gView_direction.v[0];
+                pVn->v[0] = (br_scalar)(sin(ts) * gView_direction.v[2] + cos(ts) * gView_direction.v[0]);
+                pVn->v[2] = (br_scalar)(cos(ts) * gView_direction.v[2] - sin(ts) * gView_direction.v[0]);
             } else {
-                pVn->v[0] = cosf(ts) * gView_direction.v[0] - sinf(ts) * gView_direction.v[2];
-                pVn->v[2] = sinf(ts) * gView_direction.v[0] + cosf(ts) * gView_direction.v[2];
+                pVn->v[0] = (br_scalar)(cos(ts) * gView_direction.v[0] - sin(ts) * gView_direction.v[2]);
+                pVn->v[2] = (br_scalar)(sin(ts) * gView_direction.v[0] + cos(ts) * gView_direction.v[2]);
             }
-            gUNK_006792f4 += BrDegreeToAngle(pTime_difference * (gUNK_006792f8 ? .06f : .04f));
+            gUNK_006792f4 += BrDegreeToAngle(pTime_difference * (gUNK_006792f8 ? .06 : .04));
 
             if (gUNK_006792f4 > BrDegreeToAngle(gUNK_006792f8 ? 40.f : 10.f)) {
                 gUNK_006792f4 = BrDegreeToAngle(gUNK_006792f8 ? 40.f : 10.f);
