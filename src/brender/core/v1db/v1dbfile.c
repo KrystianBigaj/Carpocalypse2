@@ -1073,9 +1073,11 @@ int C2_NAKED C2_HOOK_STDCALL FopRead_MODEL(br_datafile* df, br_uint_32 id, br_ui
 int C2_HOOK_STDCALL FopWrite_MODEL(br_datafile* df, br_model* mp) {
     br_model temp_model;
 
+    /* Only the flags which describe the source data go into the file. */
     memcpy(&temp_model, mp, sizeof(br_model));
-    df->prims->chunk_write(df, CHUNKID_MODEL, df->prims->struct_size(df, &br_model_F, mp));
-    df->prims->struct_write(df, &br_model_F, mp);
+    temp_model.flags &= BR_MODF_DONT_WELD | BR_MODF_KEEP_ORIGINAL | BR_MODF_GENERATE_TAGS | BR_MODF_QUICK_UPDATE;
+    df->prims->chunk_write(df, CHUNKID_MODEL, df->prims->struct_size(df, &br_model_F, &temp_model));
+    df->prims->struct_write(df, &br_model_F, &temp_model);
     return 0;
 }
 
@@ -1668,6 +1670,7 @@ br_uint_32 C2_NAKED C2_HOOK_CDECL WriteModel(br_model* mp, br_datafile* df) {
         BrWarning("This information may have neem stripped on addition to");
         BrWarning("the registry. To prevent this, set the BR_MODF_UPDATEABLE");
         BrFailure("flag before adding the model to the registry.");
+        return 0;
     }
     mindex = BrResAllocate(v1db.res, mp->nfaces * sizeof(br_material*), BR_MEMORY_MATERIAL_INDEX);
     for (i = 0; i < mp->nfaces; i++) {
@@ -1676,13 +1679,13 @@ br_uint_32 C2_NAKED C2_HOOK_CDECL WriteModel(br_model* mp, br_datafile* df) {
     BrQsort(mindex, mp->nfaces, sizeof(br_material*), (br_qsort_cbfn*)PtrCompare);
     nmaterials = 1;
     for (i = 1; i < mp->nfaces; i++) {
-        if (mindex[nmaterials-1] == mindex[i]) {
+        if (mindex[nmaterials-1] != mindex[i]) {
             mindex[nmaterials] = mindex[i];
             nmaterials++;
         }
     }
     if (mindex[nmaterials-1] == NULL) {
-        nmaterials = 0;
+        nmaterials--;
     }
     has_uv = 0;
     for (i = 0; i < mp->nvertices; i++) {

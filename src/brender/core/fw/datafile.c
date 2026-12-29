@@ -2176,6 +2176,8 @@ int C2_NAKED C2_HOOK_STDCALL DfStructSizeBinary(br_datafile* df, br_file_struct*
             if (*(char**)mp != NULL) {
                 bytes += BrStrLen(*(char**)mp);
             }
+            /* The file has the zero at the end, also of a missing string. */
+            bytes += 1;
             break;
         case DF_TYPE_BR_VECTOR2_X:
         case DF_TYPE_BR_VECTOR2_F:
