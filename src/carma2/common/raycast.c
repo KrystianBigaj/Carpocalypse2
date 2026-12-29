@@ -707,18 +707,18 @@ int C2_NAKED C2_HOOK_FASTCALL DRModelPick2D_raycast(br_model* model, br_material
     br_scalar t;
     br_scalar d;
     br_vector3 p;
-    float u0;
-    float u1;
-    float u2;
-    float v0;
-    float v1;
-    float v2;
-    br_scalar v0i1;
-    br_scalar v0i2;
-    float alpha;
-    float beta;
-    float f_d;
-    float f_n;
+    double u0;
+    double u1;
+    double u2;
+    double v0;
+    double v1;
+    double v2;
+    double v0i1;
+    double v0i2;
+    double alpha;
+    double beta;
+    double f_d;
+    double f_n;
     br_scalar s_alpha;
     br_scalar s_beta;
     br_vector2 map;
@@ -790,8 +790,8 @@ int C2_NAKED C2_HOOK_FASTCALL DRModelPick2D_raycast(br_model* model, br_material
                         }
 
                         if (alpha >= 0.0 && beta >= 0.0 && beta + alpha <= 1.0) {
-                            s_alpha = alpha;
-                            s_beta = beta;
+                            s_alpha = (br_scalar)alpha;
+                            s_beta = (br_scalar)beta;
                             BrVector2Scale(&map, &v11g->vertices[v11f->vertices[1]].map, s_alpha);
                             DRVector2AccumulateScale_raycast(
                                 &map,
