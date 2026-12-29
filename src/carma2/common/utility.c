@@ -2558,7 +2558,7 @@ void C2_HOOK_FASTCALL PrintScreenFile16(FILE* pF) {
     WriteU32L(pF, 256);
 
     // 4. Pixel Data (=LUT)
-    pixel_ptr = (tU16*)((tU8*)gBack_screen->pixels + bit_map_size - gBack_screen->row_bytes);
+    pixel_ptr = (tU16*)((tU8*)gBack_screen->pixels + (gBack_screen->height - 1) * gBack_screen->row_bytes);
     for (i = 0; i < gBack_screen->height; i++) {
         for (j = 0; j < gBack_screen->width; j++) {
             tU8 r, g, b;
@@ -2580,7 +2580,7 @@ void C2_HOOK_FASTCALL PrintScreenFile16(FILE* pF) {
             WriteU8L(pF, g);
             WriteU8L(pF, r);
         }
-        pixel_ptr = (tU16*)((tU8*)pixel_ptr + 2 * gBack_screen->width - gBack_screen->row_bytes);
+        pixel_ptr = (tU16*)((tU8*)pixel_ptr - gBack_screen->row_bytes - 2 * gBack_screen->width);
     }
     WriteU16L(pF, 0);
 
