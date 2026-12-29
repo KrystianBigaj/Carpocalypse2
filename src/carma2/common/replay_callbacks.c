@@ -2187,16 +2187,20 @@ void C2_HOOK_FASTCALL UndoSmashTextureChange(tPipe_chunk** pChunk, tPipe_chunk* 
 
 // FUNCTION: CARMA2_HW 0x004da990
 void C2_HOOK_FASTCALL ResetRepulseRay(void) {
-    int i;
+    int i = 0;
 
-    for (i = 0; i < CARPOCALYPSE2_ASIZE(gRepulse_links); i++) {
+    do {
         tRepulse_link* link = &gRepulse_links[i];
-
         if (link->actor->parent == gNon_track_actor) {
             BrActorRemove(link->actor);
         }
         link->time = 0;
-    }
+        i++;
+#ifdef CARPOCALYPSE2_MATCHING
+    } while ((int)&gRepulse_links[i].actor < (int)&gINT_006a0a5c);
+#else
+    } while (i < CARPOCALYPSE2_ASIZE(gRepulse_links));
+#endif
 }
 
 // FUNCTION: CARMA2_HW 0x004c9a50

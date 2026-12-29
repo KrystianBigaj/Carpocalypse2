@@ -52,7 +52,6 @@ extern char gData_00659270[];
 extern char gData_00659274[];
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
-extern char gMatchData_00659270[];
 extern char gMatchData_00659274[];
 #endif
 // FUNCTION: CARMA2_HW 0x00494570
@@ -240,7 +239,7 @@ int C2_NAKED C2_HOOK_FASTCALL DoVerifyQuit(int pReplace_background) {
             mov ecx, esi
             call LoadInterfaceStuff
             xor edx, edx
-            mov ecx, offset gMatchData_00659270
+            mov ecx, offset gQuit_interface_spec
             push 0
             call DoInterfaceScreen
             mov edi, eax

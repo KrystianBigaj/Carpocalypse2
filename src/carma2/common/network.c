@@ -1573,11 +1573,7 @@ C2_NAKED tNet_game_details* C2_HOOK_FASTCALL NetHostGame(tNet_game_type pNet_typ
             and ecx, 3
             rep movsb
             mov ecx, ebp
-            _emit 0xe8
-        _emit 0x8a
-        _emit 0xbe
-        _emit 0x07
-        _emit 0x00
+            call PDNetExtractPlayerID
             mov esi, dword ptr [esp + 0x18]
             mov edx, dword ptr [esp + 0xf4]
             mov dword ptr [ebp + 0x30], eax
@@ -1725,11 +1721,7 @@ int C2_NAKED C2_HOOK_FASTCALL NetJoinGame(tNet_game_details *pGame_details,char 
             mov dword ptr [gINT_00690c30], esi
             mov dword ptr [gNet_mode], 3
             mov dword ptr [gCurrent_net_game], edi
-            _emit 0xe8
-        _emit 0x7d
-        _emit 0xb7
-        _emit 0x07
-        _emit 0x00
+            call PDNetExtractPlayerID
             xor edx, edx
             mov cl, 2
             mov dword ptr [gLocal_net_ID], eax
@@ -9171,11 +9163,7 @@ void C2_NAKED C2_HOOK_FASTCALL FillInThisPlayer(tNet_game_details* pGame, tNet_g
             push edi
             mov ebp, ecx
             mov dword ptr [ebx + 0x20], eax
-            _emit 0xe8
-        _emit 0x7c
-        _emit 0xbd
-        _emit 0x07
-        _emit 0x00
+            call PDNetExtractPlayerID
             mov dword ptr [ebx + 0x24], eax
             mov edi, offset gProgram_state+0x1a10
             or ecx, 0xffffffff

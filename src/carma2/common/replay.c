@@ -260,7 +260,6 @@ extern char gFloat_0058add8[];
 extern char gFloat_0058adf0[];
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
-extern char gMatchData_0065fbf8[];
 extern char gMatchData_0065fc24[];
 extern char gMatchData_006a23b4[];
 extern char gMatchDouble_00589408[];
@@ -1327,7 +1326,7 @@ void C2_NAKED C2_HOOK_FASTCALL PollActionReplayControls(tU32 *pFrame_period, tU3
             mov eax, dword ptr [gKey_down]
             jmp L004e6b0c
     L004e6b00:
-            mov eax, dword ptr [esi*4 + gMatchData_0065fbf8]
+            mov eax, dword ptr [esi*4 + gReplay_button_keys]
             mov dword ptr [gKey_down], eax
     L004e6b0c:
             cmp esi, 9
