@@ -535,10 +535,10 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004eff30(tSmash_vertex* pFragment, tU32 pTime
     dt = pDelta_time * gFLOAT_0058af5c;
     if (dt != gFloat_0058aec0 && !pFragment->field_0x34) {
         gravity_dt = gGravity_multiplier * dt;
-        pFragment->actor->t.t.translate.t.v[0] -= pFragment->v.v[0] * dt * (float)gDOUBLE_0058af68;
-        pFragment->actor->t.t.translate.t.v[1] -= (pFragment->v.v[1] * dt - gravity_dt * dt * (float)gDOUBLE_0058af60) * (float)gDOUBLE_0058af68;
-        pFragment->actor->t.t.translate.t.v[2] -= pFragment->v.v[2] * dt * (float)gDOUBLE_0058af68;
-        pFragment->v.v[1] -= dt * gGravity_multiplier * (float)gDOUBLE_0058af70;
+        pFragment->actor->t.t.translate.t.v[0] -= pFragment->v.v[0] * dt * gDOUBLE_0058af68;
+        pFragment->actor->t.t.translate.t.v[1] -= (pFragment->v.v[1] * dt - gravity_dt * dt * gDOUBLE_0058af60) * gDOUBLE_0058af68;
+        pFragment->actor->t.t.translate.t.v[2] -= pFragment->v.v[2] * dt * gDOUBLE_0058af68;
+        pFragment->v.v[1] -= dt * gGravity_multiplier * gDOUBLE_0058af70;
         omega = BrVector3Length(&pFragment->omega);
         BrVector3InvScale(&axis, &pFragment->omega, omega);
         if (gDOUBLE_0058af78 <= fabs(dt * omega)) {

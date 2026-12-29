@@ -539,7 +539,7 @@ void C2_NAKED C2_HOOK_FASTCALL SimpleCrushModel(br_model* pModel, int pCount, fl
         norm_y = gCrushZero;
         norm_x = gFLOAT_00589a54;
     } else {
-        scale = (float)gDOUBLE_00589a60 / len;
+        scale = gDOUBLE_00589a60 / len;
         norm_y = pDir[1] * scale;
         norm_x = pDir[0] * scale;
     }
@@ -2392,8 +2392,8 @@ check_plane:
     /* Leave clearance where the plane crosses the centre of the model. */
     distance = -(((point.v[1] * pPlane->v[1] + point.v[2] * pPlane->v[2])
             + point.v[0] * pPlane->v[0] - pPlane->v[3]) / pPlane->v[axis]);
-    if (!(distance >= bounds->min.v[axis] + 0.057971016f)
-            || distance > bounds->max.v[axis] - 0.057971016f) {
+    if (!(distance >= bounds->min.v[axis] + 0.4f / WORLD_SCALE)
+            || distance > bounds->max.v[axis] - 0.4f / WORLD_SCALE) {
         return 0;
     }
 

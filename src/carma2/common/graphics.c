@@ -2096,7 +2096,7 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessShadow(tCar_spec* pCar, br_actor* pWorld, 
             if (list_ptr->normal.v[1] >= -0.1 || (list_ptr->material != NULL && (list_ptr->material->flags & BR_MATF_TWO_SIDED))) {
                 if (list_ptr->normal.v[1] < 0.0
                         || (list_ptr->material != NULL && list_ptr->material->identifier != NULL && (list_ptr->material->identifier[0] == '!' || list_ptr->material->identifier[0] == '>'))
-                        || ((list_ptr->v[0].v[1] > pCar->pos.v[1] || list_ptr->v[1].v[1] > pCar->pos.v[1] || list_ptr->v[2].v[1] > pCar->pos.v[1]) && list_ptr->normal.v[1] < 0.1f)) {
+                        || ((list_ptr->v[0].v[1] > pCar->pos.v[1] || list_ptr->v[1].v[1] > pCar->pos.v[1] || list_ptr->v[2].v[1] > pCar->pos.v[1]) && list_ptr->normal.v[1] < 0.1)) {
                     list_ptr->d += SHADOW_D_IGNORE_FLAG;
                 }
             } else {
@@ -2169,7 +2169,7 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessShadow(tCar_spec* pCar, br_actor* pWorld, 
                 BrTableUpdate(gSaved_shade_tables[i].original, BR_TABU_ALL);
             }
         }
-        shadow_scaling_factor = 0.4f + (2.2f - highest_underneath) * 0.52f / 2.2f;
+        shadow_scaling_factor = 0.4f + (2.2f - highest_underneath) * 0.52 / 2.2f;
         for (i = 0; i < gShadow_clip_plane_count; i++) {
             clip_normal = gShadow_clip_planes[i].clip->type_data;
             distance = DistanceFromPlane(&pCar->car_master_actor->t.t.translate.t, clip_normal->v[0], clip_normal->v[1], clip_normal->v[2], clip_normal->v[3]);

@@ -4655,7 +4655,7 @@ void C2_NAKED C2_HOOK_FASTCALL DisplayJoystickSettings(tFrontend_spec *pFrontend
 
     gControls_slider_1.value = gControls_slider_1.field_0x14 + GetJoystickX() / (gControls_slider_1.field_0x18 - gControls_slider_1.field_0x14);
     gControls_slider_2.value = gControls_slider_2.field_0x14 + GetJoystickY() / (gControls_slider_2.field_0x18 - gControls_slider_2.field_0x14);
-    gControls_slider_3.value = 0.01f * (float)GetJoystickFBBGain();
+    gControls_slider_3.value = 0.01 * (float)GetJoystickFBBGain();
     if (PDIsJoystickDPadEnabled()) {
         pFrontend->items[36].unlitFont = 1;
         pFrontend->items[36].highFont = 1;

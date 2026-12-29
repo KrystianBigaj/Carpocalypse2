@@ -6515,11 +6515,11 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL ControlCar4(tCar_spec* c, undefined4 pArg2, 
         }
         if (c->collision_info->velocity_car_space.v[2] > 0.f) {
             c->turn_speed += .25f * dt;
-        } else if ((c->curvature >= 0.f && c->collision_info->omega.v[1] >= -.001f) || c->turn_speed != 0.f) {
-            c->turn_speed += 25.f * dt * (0.05f / (5.f + WORLD_SCALE * BrVector3Length(&c->collision_info->v))) * .25f;
+        } else if ((c->curvature >= 0.f && c->collision_info->omega.v[1] >= -.001) || c->turn_speed != 0.f) {
+            c->turn_speed += 25.f * dt * (.05 / (5.f + WORLD_SCALE_D * BrVector3Length(&c->collision_info->v))) * .25f;
         } else {
-            c->turn_speed = 25.f * dt * (.05f / (5.f + WORLD_SCALE * BrVector3Length(&c->collision_info->v)));
-            if (c->collision_info->omega.v[1] < -.01f) {
+            c->turn_speed = 25.f * dt * (.05 / (5.f + WORLD_SCALE_D * BrVector3Length(&c->collision_info->v)));
+            if (c->collision_info->omega.v[1] < -.01) {
                 c->turn_speed -= .25f * dt * c->collision_info->omega.v[1];
             }
         }
@@ -6530,11 +6530,11 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL ControlCar4(tCar_spec* c, undefined4 pArg2, 
         }
         if (c->collision_info->velocity_car_space.v[2] > 0.f) {
             c->turn_speed -= .25f * dt;
-        } else if ((c->curvature <= 0.f && c->collision_info->omega.v[1] <= .001f) || c->turn_speed != 0.f) {
-            c->turn_speed -= 25.f * dt * (.05f / (5.f + WORLD_SCALE * BrVector3Length(&c->collision_info->v))) * .25f;
+        } else if ((c->curvature <= 0.f && c->collision_info->omega.v[1] <= .001) || c->turn_speed != 0.f) {
+            c->turn_speed -= 25.f * dt * (.05 / (5.f + WORLD_SCALE_D * BrVector3Length(&c->collision_info->v))) * .25f;
         } else {
-            c->turn_speed = -25.f * dt * (.05f / (5.f + WORLD_SCALE * BrVector3Length(&c->collision_info->v)));
-            if (c->collision_info->omega.v[1] < -.01f) {
+            c->turn_speed = -25.f * dt * (.05 / (5.f + WORLD_SCALE_D * BrVector3Length(&c->collision_info->v)));
+            if (c->collision_info->omega.v[1] < -.01) {
                 c->turn_speed -= .25f * dt * c->collision_info->omega.v[1];
             }
         }
@@ -8606,9 +8606,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeCarGraphics(tU32 pFrame_period) {
                 br_scalar abs_omega_z;
                 int spinning_wildly;
 
-                abs_omega_x = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[0] + 3.30f) / 2.f * fabsf(the_car->collision_info->omega.v[0]);
-                abs_omega_y = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[1] + 3.57f) / 2.f * fabsf(the_car->collision_info->omega.v[1]);
-                abs_omega_z = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[2] + 0.44f) / 2.f * fabsf(the_car->collision_info->omega.v[2]);
+                abs_omega_x = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[0] + 3.30) / 2.f * fabsf(the_car->collision_info->omega.v[0]);
+                abs_omega_y = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[1] + 3.57) / 2.f * fabsf(the_car->collision_info->omega.v[1]);
+                abs_omega_z = (WORLD_SCALE * WORLD_SCALE * the_car->collision_info->I.v[2] + 0.44) / 2.f * fabsf(the_car->collision_info->omega.v[2]);
                 spinning_wildly = abs_omega_x > 26.4f || abs_omega_y > 49.98f || abs_omega_z > 3.52f;
                 if (spinning_wildly && the_time - gLast_cunning_stunt > 10000) {
                     if (gWild_start == 0
@@ -10652,7 +10652,7 @@ merge_done:
             } else {
                 FUN_0041deb0((tCar_spec*)object1->owner, &point1, &force1, NULL, chain_count, chain1, object1->actor);
                 if (pContacts[k].object2 == NULL && pContacts[k].field_0xc != NULL) {
-                    if (object1->v.v[1] < -2.89855f) {
+                    if (object1->v.v[1] < -20.f / WORLD_SCALE) {
                         force1.v[0] *= 2.f;
                         force1.v[1] *= 2.f;
                         force1.v[2] *= 2.f;
@@ -20818,9 +20818,9 @@ void C2_NAKED C2_HOOK_FASTCALL MoveNonCar(tNon_car_spec* pNon_car, br_scalar pDt
     if (last_special_volume != NULL) {
         gravity = pDt * 10.f;
         gravity *= last_special_volume->gravity_multiplier;
-        gravity *= 0.144928;
+        gravity *= 1.0 / WORLD_SCALE_D;
     } else {
-        gravity = pDt * 1.44928;
+        gravity = pDt * (10.0 / WORLD_SCALE_D);
     }
     pNon_car->collision_info->field_0x54.v[0] = 0.f;
     pNon_car->collision_info->field_0x54.v[1] = -gravity;
@@ -20882,7 +20882,7 @@ void C2_NAKED C2_HOOK_FASTCALL MoveNonCar(tNon_car_spec* pNon_car, br_scalar pDt
         goto apply;
     }
 reverse:
-    acceleration = -translation_parameters->reverse_acceleration * 0.057971;
+    acceleration = -translation_parameters->reverse_acceleration * (0.4 / WORLD_SCALE_D);
     scale = translation_parameters->reverse_resistance;
     if (speed <= 0.05) {
         goto apply;
@@ -20901,7 +20901,7 @@ reverse:
     acceleration = 0.f;
     goto apply;
 forward:
-    acceleration = translation_parameters->forward_acceleration * 0.057971;
+    acceleration = translation_parameters->forward_acceleration * (0.4 / WORLD_SCALE_D);
     if (speed >= -0.05) {
         goto apply;
     }

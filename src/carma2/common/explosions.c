@@ -491,7 +491,7 @@ void C2_NAKED C2_HOOK_FASTCALL Explode(tExplosion_animation* pExplosion_animatio
             explosion->count_frames = (tU8)group->count_frames;
             explosion->finished = 0;
             explosion->collision_actor = pActor;
-            explosion->field_0x14 = (float)(scaling * (1. / WORLD_SCALE));
+            explosion->field_0x14 = (float)(scaling * (1. / WORLD_SCALE_D));
             explosion->angle = angle;
             BrVector3Copy(&explosion->field_0x1c, &pos);
             memcpy(explosion->frames, group->frames, group->count_frames * sizeof(group->frames[0]));

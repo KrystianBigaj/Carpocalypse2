@@ -2542,7 +2542,7 @@ int C2_NAKED C2_HOOK_CDECL FUN_00434320(br_actor* pActor, int pArg2) {
         edge1.v[2] = vertices[flap->hinge1].p.v[2] - hinge_vertex->p.v[2];
         length = (float)sqrt((double)(edge1.v[0] * edge1.v[0] + edge1.v[1] * edge1.v[1] + edge1.v[2] * edge1.v[2]));
         if (length > gFLOAT_00589a5c) {
-            length = (float)gDOUBLE_00589a60 / length;
+            length = gDOUBLE_00589a60 / length;
             edge1.v[0] *= length;
             edge1.v[1] *= length;
             edge1.v[2] *= length;
@@ -2557,7 +2557,7 @@ int C2_NAKED C2_HOOK_CDECL FUN_00434320(br_actor* pActor, int pArg2) {
         edge2.v[2] = vertices[flap->hinge2].p.v[2] - hinge_vertex->p.v[2];
         length = (float)sqrt((double)(edge2.v[0] * edge2.v[0] + edge2.v[1] * edge2.v[1] + edge2.v[2] * edge2.v[2]));
         if (length > gFLOAT_00589a5c) {
-            length = (float)gDOUBLE_00589a60 / length;
+            length = gDOUBLE_00589a60 / length;
             edge2.v[0] *= length;
             edge2.v[1] *= length;
             edge2.v[2] *= length;
@@ -2572,7 +2572,7 @@ int C2_NAKED C2_HOOK_CDECL FUN_00434320(br_actor* pActor, int pArg2) {
         rotation_axis.v[2] = edge2.v[1] * edge1.v[0] - edge2.v[0] * edge1.v[1];
         length = (float)sqrt((double)(rotation_axis.v[0] * rotation_axis.v[0] + rotation_axis.v[1] * rotation_axis.v[1] + rotation_axis.v[2] * rotation_axis.v[2]));
         if (length > gFLOAT_00589a5c) {
-            length = (float)gDOUBLE_00589a60 / length;
+            length = gDOUBLE_00589a60 / length;
             rotation_axis.v[0] *= length;
             rotation_axis.v[1] *= length;
             rotation_axis.v[2] *= length;
@@ -2589,7 +2589,7 @@ int C2_NAKED C2_HOOK_CDECL FUN_00434320(br_actor* pActor, int pArg2) {
         hinge_axis.v[2] = edge2.v[2] - edge1.v[2] * dot;
         length = (float)sqrt((double)(hinge_axis.v[0] * hinge_axis.v[0] + hinge_axis.v[1] * hinge_axis.v[1] + hinge_axis.v[2] * hinge_axis.v[2]));
         if (length > gFLOAT_00589a5c) {
-            length = (float)gDOUBLE_00589a60 / length;
+            length = gDOUBLE_00589a60 / length;
             hinge_axis.v[0] *= length;
             hinge_axis.v[1] *= length;
             hinge_axis.v[2] *= length;
@@ -9029,8 +9029,8 @@ void C2_NAKED C2_HOOK_FASTCALL InitPhysMasterCrushData(tCar_spec* pCar_spec) {
         return;
     }
     for (i = 0; i < 3; i++) {
-        car_crush->limits.limits[i][0].values[car_crush->count_limits.counts[i][0]] = collision_info->bb1.min.v[i] - 0.02898551f;
-        car_crush->limits.limits[i][1].values[car_crush->count_limits.counts[i][1]] = collision_info->bb1.max.v[i] + 0.02898551f;
+        car_crush->limits.limits[i][0].values[car_crush->count_limits.counts[i][0]] = collision_info->bb1.min.v[i] - 0.2f / WORLD_SCALE;
+        car_crush->limits.limits[i][1].values[car_crush->count_limits.counts[i][1]] = collision_info->bb1.max.v[i] + 0.2f / WORLD_SCALE;
         car_crush->count_limits.counts[i][0] += 1;
         car_crush->count_limits.counts[i][1] += 1;
     }
@@ -12277,7 +12277,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_00435fa0(tCar_spec* pCar) {
         fVar6 = gCrushZero;
         fVar9 = gFLOAT_00589a54;
         if (gFLOAT_00589a5c < fVar5) {
-            fVar5 = (float)gDOUBLE_00589a60 / fVar5;
+            fVar5 = gDOUBLE_00589a60 / fVar5;
             fVar4 = fVar5 * fVar3;
             fVar6 = fVar5 * fVar7;
             fVar9 = fVar5 * fVar8;
@@ -14621,7 +14621,7 @@ void C2_NAKED C2_HOOK_FASTCALL TotallySpamTheModel(tCar_spec* pCar_spec, float p
                 BrMatrix34ApplyP(&panel_centre, &detached->cmpos, &detached->actor->t.t.mat);
                 BrVector3Sub(&dir, &panel_centre, &car_centre);
                 BrVector3Normalise(&dir, &dir);
-                BrVector3Scale(&dir, &dir, 1.15942f);
+                BrVector3Scale(&dir, &dir, 8.f / WORLD_SCALE);
                 BrVector3Accumulate(&detached->v, &dir);
                 BrVector3Accumulate(&detached->v, &pCar_spec->collision_info->v);
             }
@@ -14633,8 +14633,8 @@ void C2_NAKED C2_HOOK_FASTCALL TotallySpamTheModel(tCar_spec* pCar_spec, float p
     crush.count = 1;
     crush.field_0x50 = gPHIL_last_physics_tick;
     for (i = 0; i < 3; i++) {
-        bounds.min.v[i] = collision_info->bb1.min.v[i] - 0.0289855f;
-        bounds.max.v[i] = collision_info->bb1.max.v[i] + 0.0289855f;
+        bounds.min.v[i] = collision_info->bb1.min.v[i] - 0.2f / WORLD_SCALE;
+        bounds.max.v[i] = collision_info->bb1.max.v[i] + 0.2f / WORLD_SCALE;
     }
 
     for (i = 0; i < 10; i++) {
@@ -15865,13 +15865,13 @@ int C2_NAKED C2_HOOK_CDECL PredicateSpamPanel(br_actor* pActor, tCar_spec* pCar)
     dy = tmp2.v[1] - tmp1.v[1];
     dz = tmp2.v[2] - tmp1.v[2];
     len = sqrt(dx * dx + dy * dy + dz * dz);
-    if (len > 2.38419e-07f) {
+    if (len > 2 * BR_SCALAR_EPSILON) {
         inv_len = 1.0 / len;
-        detached->v.v[0] += (float)(dx * inv_len * 1.15942f);
-        detached->v.v[1] += (float)(dy * inv_len * 1.15942f);
-        detached->v.v[2] += (float)(dz * inv_len * 1.15942f);
+        detached->v.v[0] += (float)(dx * inv_len * (8.f / WORLD_SCALE));
+        detached->v.v[1] += (float)(dy * inv_len * (8.f / WORLD_SCALE));
+        detached->v.v[2] += (float)(dz * inv_len * (8.f / WORLD_SCALE));
     } else {
-        detached->v.v[0] += 1.15942f;
+        detached->v.v[0] += 8.f / WORLD_SCALE;
     }
     detached->v.v[0] += pCar->collision_info->v.v[0];
     detached->v.v[1] += pCar->collision_info->v.v[1];
@@ -17556,7 +17556,7 @@ credits_pass_loop:
         point.v[0] -= -0.15f;
     }
 
-    damage = (int)((float)(0.7 / (double)DO_CRASH_EARNINGS_F(pAttacker, 0x18d0)) * damage);
+    damage = (int)(0.7 / DO_CRASH_EARNINGS_F(pAttacker, 0x18d0) * damage);
 
     if (DO_CRASH_EARNINGS_I(pAttacker, 0x1cc) != 0) {
         goto credits_pass_next;
@@ -17566,7 +17566,7 @@ credits_pass_loop:
     }
 
     multiplier = i <= 8 ? i : 8;
-    credit = (int)(((gCredits_per_unit_car_damage[gCurrent_credit_car_index] * (float)damage) * multiplier + 50.0f) * 0.01f) * 100;
+    credit = (int)(((double)gCredits_per_unit_car_damage[gCurrent_credit_car_index] * (float)damage * multiplier + 50.0f) * 0.01f) * 100;
     if (credit == 0 && DO_CRASH_EARNINGS_I(pAttacker, 0x1d4) == 0) {
         /* Too little for now: it adds up */
         goto credits_pass_next;
@@ -25264,7 +25264,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, c
         edge1.v[1] = 0.f;
         edge1.v[2] = 0.f;
     } else {
-        edge1_length = (float)gDOUBLE_00589a60 / edge1_length;
+        edge1_length = gDOUBLE_00589a60 / edge1_length;
         edge1.v[0] *= edge1_length;
         edge1.v[1] *= edge1_length;
         edge1.v[2] *= edge1_length;
@@ -25279,7 +25279,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, c
         edge2.v[1] = 0.f;
         edge2.v[2] = 0.f;
     } else {
-        edge2_length = (float)gDOUBLE_00589a60 / edge2_length;
+        edge2_length = gDOUBLE_00589a60 / edge2_length;
         edge2.v[0] *= edge2_length;
         edge2.v[1] *= edge2_length;
         edge2.v[2] *= edge2_length;
@@ -25294,7 +25294,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, c
         rotation_axis.v[1] = 0.f;
         rotation_axis.v[2] = 0.f;
     } else {
-        axis_length = (float)gDOUBLE_00589a60 / axis_length;
+        axis_length = gDOUBLE_00589a60 / axis_length;
         rotation_axis.v[0] *= axis_length;
         rotation_axis.v[1] *= axis_length;
         rotation_axis.v[2] *= axis_length;
@@ -25310,7 +25310,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004321d0(tCar_spec* pCar, br_actor* pActor, c
         hinge_axis.v[1] = 0.f;
         hinge_axis.v[2] = 0.f;
     } else {
-        axis_length = (float)gDOUBLE_00589a60 / axis_length;
+        axis_length = gDOUBLE_00589a60 / axis_length;
         hinge_axis.v[0] *= axis_length;
         hinge_axis.v[1] *= axis_length;
         hinge_axis.v[2] *= axis_length;
@@ -31665,7 +31665,7 @@ float C2_NAKED C2_HOOK_FASTCALL DoCrushNetwork(tCar_spec* pCar, int pAmount, flo
     if (normalized_x >= 0x7ff8) {
         normalized_x = (tU16)-normalized_x;
     }
-    return delta_z_value + delta_y_value + (float)normalized_x * (float)gDouble_00589b40;
+    return delta_z_value + delta_y_value + (float)normalized_x * gDouble_00589b40;
 #else
     __asm {
             sub esp, 0x48

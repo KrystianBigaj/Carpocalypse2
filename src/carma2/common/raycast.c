@@ -224,7 +224,7 @@ int C2_NAKED C2_HOOK_FASTCALL PickBoundsTestRay__raycast(br_bounds* b, br_vector
     float t;
 
     for (i = 0; i < 3; i++) {
-        if (rd->v[i] > 2.384186e-07f) {
+        if (rd->v[i] > 2 * BR_SCALAR_EPSILON) {
             s = (rp->v[i] - b->max.v[i]) * (1.0f / (rd->v[i] * 1.0f));
             if (s > BR_SCALAR_MAX) {
                 t_near = BR_SCALAR_MAX;
@@ -237,7 +237,7 @@ int C2_NAKED C2_HOOK_FASTCALL PickBoundsTestRay__raycast(br_bounds* b, br_vector
             } else if (t < t_far) {
                 t_far = t;
             }
-        } else if (rd->v[i] < -2.384186e-07f) {
+        } else if (rd->v[i] < -2 * BR_SCALAR_EPSILON) {
             s = (rp->v[i] - b->max.v[i]) * (1.0f / (rd->v[i] * 1.0f));
             if (s < BR_SCALAR_MIN) {
                 t_far = BR_SCALAR_MIN;
@@ -1604,7 +1604,7 @@ void C2_NAKED C2_HOOK_FASTCALL FindBestY(br_vector3* pPosition, br_actor* pWorld
 
     gLowest_y_above = 30000.0;
     gHighest_y_below = -30000.0;
-    gCurrent_y = pPosition->v[1] + 1.192093e-5f;
+    gCurrent_y = pPosition->v[1] + 100 * BR_SCALAR_EPSILON;
     gY_picking_camera->t.t.translate.t = *pPosition;
     gY_picking_camera->t.t.mat.m[3][1] += pStarting_height;
     DRScenePick2D(pWorld, gY_picking_camera, FindHighestCallBack__raycast, NULL);
@@ -5762,7 +5762,7 @@ check_t:
     }
     length = sqrtf(normal.v[0] * normal.v[0] + normal.v[1] * normal.v[1] + normal.v[2] * normal.v[2]);
     if (length > gFLOAT_005899a8) {
-        length = (float)gDouble_005899b0 / length;
+        length = gDouble_005899b0 / length;
         normal.v[0] = length * normal.v[0];
         normal.v[1] = length * normal.v[1];
         normal.v[2] = length * normal.v[2];
@@ -5807,7 +5807,7 @@ check_t:
                 sz = temp.v[2] * f + p7[0xd] * t;
                 length = sqrtf(sz * sz + sy * sy + sx * sx);
                 if (length > gFLOAT_005899a8) {
-                    length = (float)gDouble_005899b0 / length;
+                    length = gDouble_005899b0 / length;
                     p7[0xb] = length * sx;
                     p7[0xc] = length * sy;
                     p7[0xd] = length * sz;

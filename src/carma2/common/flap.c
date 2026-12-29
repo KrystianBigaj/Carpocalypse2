@@ -5347,7 +5347,7 @@ found_two_faces:
                                 split_normal.v[1] = 0.0f;
                                 split_normal.v[2] = 0.0f;
                             } else {
-                                component = (float)gDOUBLE_00589a60 / magnitude;
+                                component = gDOUBLE_00589a60 / magnitude;
                                 split_normal.v[0] *= component;
                                 split_normal.v[1] *= component;
                                 split_normal.v[2] *= component;
@@ -5365,7 +5365,7 @@ found_two_faces:
                                     horizontal_x = 1.0f;
                                     horizontal_z = 0.0f;
                                 } else {
-                                    horizontal_length = (float)gDOUBLE_00589a60 / horizontal_length;
+                                    horizontal_length = gDOUBLE_00589a60 / horizontal_length;
                                     horizontal_x = horizontal_length * split_normal.v[0];
                                     horizontal_z = horizontal_length * split_normal.v[2];
                                 }

@@ -4469,9 +4469,9 @@ void C2_NAKED C2_HOOK_FASTCALL MungeSmokeColumn(tU32 pTime) {
                 } else {
                     BrVector3Cross(&v, &object->omega, &car_pos);
                     BrMatrix34ApplyV(&car_pos, &v, &object->actor->t.t.mat);
-                    v.v[0] = car_pos.v[0] + WORLD_SCALE * object->v.v[0];
-                    v.v[1] = car_pos.v[1] + WORLD_SCALE * object->v.v[1] + 20.f / WORLD_SCALE;
-                    v.v[2] = car_pos.v[2] + WORLD_SCALE * object->v.v[2];
+                    v.v[0] = car_pos.v[0] + WORLD_SCALE_D * object->v.v[0];
+                    v.v[1] = car_pos.v[1] + WORLD_SCALE_D * object->v.v[1] + 20. / WORLD_SCALE_D;
+                    v.v[2] = car_pos.v[2] + WORLD_SCALE_D * object->v.v[2];
                 }
                 CreatePuffOfSmoke(&pos, &v, decay_factor, decay_factor, gSmoke_column[i].colour + 16);
             }
@@ -6091,7 +6091,7 @@ void C2_NAKED C2_HOOK_FASTCALL DoSmokeColumn(int i, tU32 pTime, br_vector3* pRet
         }
     }
     if (column->upright == 0) {
-        pRet_car_pos->v[1] = column->core.car->collision_info->shape->common.bb.min.v[1] * 0.14492754f;
+        pRet_car_pos->v[1] = column->core.car->collision_info->shape->common.bb.min.v[1] * (1.f / WORLD_SCALE);
     }
     BrMatrix34ApplyP(&column->pos, pRet_car_pos, &column->core.car_actor->t.t.mat);
     column->pos.v[1] -= 0.03f;
@@ -6748,7 +6748,7 @@ void C2_NAKED C2_HOOK_FASTCALL CreateSparks(const br_vector3* pPosition, br_vect
     pVelocity->v[1] += pForce->v[1] * scale;
     pVelocity->v[2] += pForce->v[2] * scale;
 
-    spark_count = (int)(FRandomBetween(0.0f, (br_scalar)gDOUBLE_0058b020 - (float)sqrt((double)(pVelocity->v[0] * pVelocity->v[0] + pVelocity->v[2] * pVelocity->v[2] + pVelocity->v[1] * pVelocity->v[1])) * gFLOAT_0058b018) * pStrength);
+    spark_count = (int)(FRandomBetween(0.0f, gDOUBLE_0058b020 - (float)sqrt((double)(pVelocity->v[0] * pVelocity->v[0] + pVelocity->v[2] * pVelocity->v[2] + pVelocity->v[1] * pVelocity->v[1])) * gFLOAT_0058b018) * pStrength);
     if (spark_count > 10) {
         spark_count = 10;
     }

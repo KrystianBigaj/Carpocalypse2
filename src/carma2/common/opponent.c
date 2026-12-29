@@ -5075,7 +5075,7 @@ void C2_NAKED C2_HOOK_FASTCALL InitOpponents(tRace_info* pRace_info) {
                 gProgram_state.AI_vehicles.opponents[i].field_0xb4 = 0;
             }
 
-            count_type_2 = (int)(0.6f * opponents_left);
+            count_type_2 = (int)(0.6 * opponents_left);
             for (i = 0; i < count_type_2; i++) {
                 int rstart;
                 int r;
@@ -5095,7 +5095,7 @@ void C2_NAKED C2_HOOK_FASTCALL InitOpponents(tRace_info* pRace_info) {
                     }
                 }
             }
-            count_type_1 = (int)(0.2f * opponents_left);
+            count_type_1 = (int)(0.2 * opponents_left);
             for (i = 0; i < count_type_1; i++) {
                 int rstart;
                 int r;

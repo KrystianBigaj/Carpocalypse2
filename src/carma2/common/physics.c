@@ -1823,7 +1823,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004c4850(float* param_1, int param_2, int par
           local_1b4 = fVar3;
         } while (iVar9 != 0);
       }
-      if (local_1b4 != (float)gDOUBLE_0058a8c0) {
+      if (local_1b4 != gDOUBLE_0058a8c0) {
         fVar3 = fabsf(fVar2);
         if (fVar3 < local_1b4) {
           fVar3 = local_1b4;
@@ -1850,7 +1850,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004c4850(float* param_1, int param_2, int par
           } while (iVar9 != 0);
         }
         fVar4 = fabsf(sqrtf(fVar2 * fVar2 + fVar4));
-        if (fVar2 <= (float)gDOUBLE_0058a8c0) {
+        if (fVar2 <= gDOUBLE_0058a8c0) {
           fVar4 = -fVar4;
         }
         fVar2 = fVar2 + fVar4;
@@ -1984,7 +1984,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004c4850(float* param_1, int param_2, int par
           } while (iVar9 != 0);
         }
         fVar2 = fabsf(sqrtf(fVar2));
-        if (*pfVar14 <= (float)gDOUBLE_0058a8c0) {
+        if (*pfVar14 <= gDOUBLE_0058a8c0) {
           fVar2 = -fVar2;
         }
         fVar3 = fVar2 * (fVar2 + *pfVar14);
@@ -20277,7 +20277,7 @@ int C2_NAKED C2_HOOK_FASTCALL SetUpQuickHingeData(tPhysics_object** pObject_list
                         b_c[i] = o2->omega.v[0] * rec->field_0x38.v[0] + rec->field_0x38.v[1] * o2->omega.v[1] + rec->field_0x38.v[2] * o2->omega.v[2] + b_c[i];
                     }
                     if (b_c[i] < gDOUBLE_0058a7a0) {
-                        b_c[i] = 0.001f;
+                        b_c[i] = 0.001;
                     } else {
                         any = 1;
                     }
@@ -22284,7 +22284,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004c0430(float* pFactors, void* pContact_list,
             if (gDOUBLE_0058a7a0 <= value) {
                 has_bad_contact = 1;
             } else {
-                pFactors[i] = 0.001f;
+                pFactors[i] = 0.001;
             }
         } else {
             velocity.v[2] = object1->velocity_car_space.v[2]
@@ -22310,21 +22310,21 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004c0430(float* pFactors, void* pContact_list,
                 has_bad_contact = 1;
             }
             if (gDOUBLE_0058a830 < value) {
-                scale = (float)gDOUBLE_0058a830 - (contact->impulse - gFLOAT_0058a800);
+                scale = gDOUBLE_0058a830 - (contact->impulse - gFLOAT_0058a800);
                 if (gFLOAT_0058a800 < scale) {
                     scale = gFLOAT_0058a800;
                 }
-                if (scale < (float)gDOUBLE_0058a830) {
+                if (scale < gDOUBLE_0058a830) {
                     scale = gFLOAT_0058a804;
                 }
-                value = scale * (value - (float)gDOUBLE_0058a830) - (float)gDOUBLE_0058a838;
+                value = scale * (value - gDOUBLE_0058a830) - gDOUBLE_0058a838;
             }
             if (value < gFLOAT_0058a768) {
                 value = gFLOAT_0058a768;
             }
-            value = (float)gDOUBLE_0058a798 - value * (float)gDOUBLE_0058a7d8;
+            value = gDOUBLE_0058a798 - value * gDOUBLE_0058a7d8;
             if ((object2 == NULL || object2->field_0x1df != 0) && object1->field_0x1df != 0) {
-                value -= (float)gDOUBLE_0058a840;
+                value -= gDOUBLE_0058a840;
             }
             pFactors[i] = value;
         }
@@ -22336,12 +22336,12 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004c0430(float* pFactors, void* pContact_list,
             object1 = contact->object1;
             object2 = contact->object2;
             if (contact->type == 0xb) {
-                value = ((float)gDOUBLE_0058a7a0 - contact->impulse) * (float)gDOUBLE_0058a7e0;
+                value = (gDOUBLE_0058a7a0 - contact->impulse) * gDOUBLE_0058a7e0;
                 pFactors[i] = value;
-                if ((float)gDOUBLE_0058a7a0 <= value) {
+                if (gDOUBLE_0058a7a0 <= value) {
                     has_bad_contact = 1;
                 } else {
-                    pFactors[i] = 0.001f;
+                    pFactors[i] = 0.001;
                 }
             } else {
                 if (object2 == NULL) {
@@ -22353,7 +22353,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004c0430(float* pFactors, void* pContact_list,
                     separation.v[0] = local_point1.v[0] - point.v[0];
                     separation.v[1] = local_point1.v[1] - point.v[1];
                     separation.v[2] = local_point1.v[2] - point.v[2];
-                    pFactors[i] = (float)gDOUBLE_0058a798
+                    pFactors[i] = gDOUBLE_0058a798
                         - (contact->normal.v[0] * separation.v[0] + contact->normal.v[2] * separation.v[2]
                             + contact->normal.v[1] * separation.v[1]) * gFLOAT_0058a7c8;
                 } else {
@@ -22386,25 +22386,25 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004c0430(float* pFactors, void* pContact_list,
                         }
                     }
                 }
-                if (pFactors[i] <= (float)gDOUBLE_0058a830) {
+                if (pFactors[i] <= gDOUBLE_0058a830) {
                     if (pFactors[i] < gFLOAT_0058a768) {
                         pFactors[i] = gFLOAT_0058a768;
                     }
                 } else {
-                    scale = (float)gDOUBLE_0058a830 - (contact->impulse - gFLOAT_0058a800);
+                    scale = gDOUBLE_0058a830 - (contact->impulse - gFLOAT_0058a800);
                     if (gFLOAT_0058a800 < scale) {
                         scale = gFLOAT_0058a800;
                     }
-                    if (scale < (float)gDOUBLE_0058a830) {
+                    if (scale < gDOUBLE_0058a830) {
                         scale = gFLOAT_0058a804;
                     }
-                    pFactors[i] = scale * (pFactors[i] - (float)gDOUBLE_0058a830)
-                        - (float)gDOUBLE_0058a838;
+                    pFactors[i] = scale * (pFactors[i] - gDOUBLE_0058a830)
+                        - gDOUBLE_0058a838;
                 }
-                if ((float)gDOUBLE_0058a7a0 < pFactors[i]) {
+                if (gDOUBLE_0058a7a0 < pFactors[i]) {
                     has_other_contact = 1;
                 }
-                pFactors[i] = (float)gDOUBLE_0058a798 - pFactors[i] * (float)gDOUBLE_0058a7d8;
+                pFactors[i] = gDOUBLE_0058a798 - pFactors[i] * gDOUBLE_0058a7d8;
             }
         }
         if (!has_other_contact) {
@@ -30754,7 +30754,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004bc190(int* pObject_list, float* pVectors, 
                   fVar5 = gFLOAT_0058a768;
                 }
                 else {
-                  fVar13 = (float)gDOUBLE_0058a780 / fVar13;
+                  fVar13 = gDOUBLE_0058a780 / fVar13;
                   local_48 = fVar13 * local_48;
                   fVar4 = fVar13 * fVar4;
                   fVar5 = fVar13 * fVar5;
@@ -34895,7 +34895,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004be350(float* pDestination, const float* pS
     pDestination[1] = -(-pSource[2] * pSource[7] + pSource[1] * pSource[8]);
     fVar1 = -pSource[2] * pSource[4] + pSource[1] * pSource[5];
     pDestination[2] = fVar1;
-    fVar5 = (float)gDOUBLE_0058a780 /
+    fVar5 = gDOUBLE_0058a780 /
         (pSource[1] * pDestination[1] + pSource[2] * fVar1 + pSource[0] * pDestination[0]);
     pDestination[0] = pDestination[0] * fVar5;
     pDestination[3] = -((-pSource[5] * pSource[6] + pSource[8] * pSource[3]) * fVar5);

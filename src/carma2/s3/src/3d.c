@@ -162,7 +162,7 @@ void C2_NAKED C2_HOOK_FASTCALL S3UpdateSoundSource(tS3_outlet* outlet, tS3_sound
             C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tS3_channel, source_rate, 0x54);
 
             channel->source_rate = S3IRandomBetweenLog(channel->descriptor->min_pitch, channel->descriptor->max_pitch, channel->descriptor->buffer_description->sample_rate);
-            channel->source_rate = (int)((float)channel->source_rate * ldexpf((float)src->pitch, -16));
+            channel->source_rate = (int)((float)channel->source_rate * ldexp(src->pitch, -16));
         }
     }
     if (pAmbient_repeats != -1) {
@@ -1089,9 +1089,9 @@ int C2_NAKED C2_HOOK_FASTCALL S3UpdateSourcePosition(tS3_sound_source *pSource) 
         if (pSource->speed < 0) {
             pSource->speed = BR_FIXED_INT(1);
         }
-        gS3_channel_template.rate = (int)(ldexpf((float)pSource->pitch, -16) * (float)gS3_channel_template.rate);
+        gS3_channel_template.rate = (int)(ldexp(pSource->pitch, -16) * (float)gS3_channel_template.rate);
         if (!outlet->independent_pitch) {
-            gS3_channel_template.rate = (int)(ldexpf((float)pSource->speed, -16) * (float)gS3_channel_template.rate);
+            gS3_channel_template.rate = (int)(ldexp(pSource->speed, -16) * (float)gS3_channel_template.rate);
         }
         gS3_channel_template.source_rate = gS3_channel_template.rate;
         gS3_channel_template.sound_source_ptr = pSource;

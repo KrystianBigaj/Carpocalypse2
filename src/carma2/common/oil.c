@@ -471,9 +471,9 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessOilSpills(tU32 pFrame_period) {
             the_model = oil->actor->model;
             if (oil->actor->render_style == BR_RSTYLE_NONE
                     && time >= oil->spill_time
-                    && (oil->car == NULL || (fabsf(oil->car->collision_info->v.v[0]) < 1 / WORLD_SCALE / 100.f
-                                          && fabsf(oil->car->collision_info->v.v[1]) < 1 / WORLD_SCALE / 100.f
-                                          && fabsf(oil->car->collision_info->v.v[2]) < 1 / WORLD_SCALE / 100.f))) {
+                    && (oil->car == NULL || (fabsf(oil->car->collision_info->v.v[0]) < (float)(.01 / WORLD_SCALE_D)
+                                          && fabsf(oil->car->collision_info->v.v[1]) < (float)(.01 / WORLD_SCALE_D)
+                                          && fabsf(oil->car->collision_info->v.v[2]) < (float)(.01 / WORLD_SCALE_D)))) {
                 if (gAction_replay_mode) {
                     SetInitialOilStuff(oil, the_model);
                 } else {

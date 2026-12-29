@@ -1461,9 +1461,9 @@ void C2_NAKED C2_HOOK_FASTCALL InitDroneCollisionObject(tDrone_spec *pDrone_spec
     pDrone_spec->collision_info.I.v[1] = (size.v[2] * size.v[2] + size.v[0] * size.v[0]) * pDrone_spec->collision_info.M / 12.f;
     pDrone_spec->collision_info.I.v[2] = (size.v[1] * size.v[1] + size.v[0] * size.v[0]) * pDrone_spec->collision_info.M / 12.f;
     // FIXME: is this calculation correct?
-    pDrone_spec->collision_info.cmpos.v[0] = bnds.min.v[0] + .01f * pDrone_spec->form->center.v[1] * size.v[0];
-    pDrone_spec->collision_info.cmpos.v[1] = bnds.min.v[1] + .01f * pDrone_spec->form->center.v[2] * size.v[1];
-    pDrone_spec->collision_info.cmpos.v[2] = bnds.min.v[2] + .01f * pDrone_spec->form->center.v[0] * size.v[2];
+    pDrone_spec->collision_info.cmpos.v[0] = bnds.min.v[0] + .01 * pDrone_spec->form->center.v[1] * size.v[0];
+    pDrone_spec->collision_info.cmpos.v[1] = bnds.min.v[1] + .01 * pDrone_spec->form->center.v[2] * size.v[1];
+    pDrone_spec->collision_info.cmpos.v[2] = bnds.min.v[2] + .01 * pDrone_spec->form->center.v[0] * size.v[2];
     if (pDrone_spec->form->type == kDroneType_train) {
         pDrone_spec->collision_info.world_friction = -.75;
     }

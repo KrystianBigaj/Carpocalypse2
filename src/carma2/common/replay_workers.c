@@ -955,7 +955,7 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
                 basis.m[0][1] = 0.0f;
                 basis.m[0][2] = 0.0f;
             } else {
-                basis.m[0][2] = (float)gDouble_0058aec8 / basis.m[0][2];
+                basis.m[0][2] = gDouble_0058aec8 / basis.m[0][2];
                 basis.m[0][0] = basis.m[0][2] * basis.m[0][0];
                 basis.m[0][1] = basis.m[0][2] * basis.m[0][1];
                 basis.m[0][2] = basis.m[0][2] * fVar1;
@@ -969,7 +969,7 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
                 basis.m[1][1] = 0.0f;
                 basis.m[1][2] = 0.0f;
             } else {
-                basis.m[1][2] = (float)gDouble_0058aec8 / basis.m[1][2];
+                basis.m[1][2] = gDouble_0058aec8 / basis.m[1][2];
                 basis.m[1][0] = basis.m[1][2] * basis.m[1][0];
                 basis.m[1][1] = basis.m[1][2] * basis.m[1][1];
                 basis.m[1][2] = basis.m[1][2] * fVar1;
@@ -982,7 +982,7 @@ void C2_NAKED C2_HOOK_FASTCALL WorkerShrapnelShower(int pOwner, int* pShrapnel_s
                 basis.m[2][1] = 0.0f;
                 basis.m[2][2] = 0.0f;
             } else {
-                basis.m[2][2] = (float)gDouble_0058aec8 / basis.m[2][2];
+                basis.m[2][2] = gDouble_0058aec8 / basis.m[2][2];
                 basis.m[2][0] = basis.m[2][2] * gVector3_006a4688.v[0];
                 basis.m[2][1] = basis.m[2][2] * gVector3_006a4688.v[1];
                 basis.m[2][2] = basis.m[2][2] * gVector3_006a4688.v[2];

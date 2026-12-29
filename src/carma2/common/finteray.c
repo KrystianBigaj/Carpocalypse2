@@ -8039,7 +8039,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00425ca0(tPhysics_object* pObject1, tPhysics_o
                             + record[-1] * *(float*)((tU8*)pRecords + pRecord_count * 0x60 + 0x3c)
                             + record[-2] * *(float*)((tU8*)pRecords + pRecord_count * 0x60 + 0x38));
                 }
-                if (normal_dot < (float)gDouble_00589a08) {
+                if (normal_dot < gDouble_00589a08) {
                     return result;
                 }
                 result++;
@@ -13349,7 +13349,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0045d920(br_scalar* pStart, br_scalar* pEnd, 
     local_30 = ray_delta.v[0] * fVar2 + local_24;
     local_2c = ray_delta.v[1] * fVar2 + local_20;
     local_28 = ray_delta.v[2] * fVar2 + local_1c;
-    if (fVar3 < (float)gDouble_00589fd8) {
+    if (fVar3 < gDouble_00589fd8) {
         StationarySphereEdgeCollide((const br_vector3*)pStart, (const br_vector3*)pEnd, (br_vector3*)&ray_delta, fVar1, (const br_vector3*)pEdge_end, (const tCollision_shape_sphere_data*)pSphere, (br_vector3*)pCollision_pos, (br_vector3*)pNormal, pT);
         return;
     }

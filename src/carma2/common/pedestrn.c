@@ -184,7 +184,7 @@ void C2_HOOK_CDECL BrModelUpdate(br_model* pModel, br_uint_16 pFlags);
 #include "loading3.h"
 #include "sound.h"
 
-#define PED_SCALAR_EPSILON (2.384186e-6f)
+#define PED_SCALAR_EPSILON (20.f * BR_SCALAR_EPSILON)
 // GLOBAL: CARMA2_HW 0x0065d758
 char gPed_noise_table[16] = {
     1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0,
@@ -5331,7 +5331,7 @@ void C2_NAKED C2_HOOK_FASTCALL OrthogonalVector(br_vector3* pDest, const br_vect
 #ifndef CARPOCALYPSE2_MATCHING
 
     BrVector3Cross(pDest, pA, pB);
-    if (fabsf(pDest->v[0]) < 2.384186e-06f && fabsf(pDest->v[1]) < 2.384186e-06f && fabsf(pDest->v[2]) < 2.384186e-06f) {
+    if (fabsf(pDest->v[0]) < PED_SCALAR_EPSILON && fabsf(pDest->v[1]) < PED_SCALAR_EPSILON && fabsf(pDest->v[2]) < PED_SCALAR_EPSILON) {
         if (fabsf(pA->v[0]) <= fabsf(pA->v[2])) {
             BrVector3Cross(pDest, pA, &g_Ped_x_unit_vector);
         } else {

@@ -8491,12 +8491,12 @@ void C2_NAKED C2_HOOK_FASTCALL LoadDroneActorsModels(tDrone_spec* pDrone) {
         br_model* model = pDrone->model_actor->model;
 
         pDrone->form->flags |= 0x20;
-        pDrone->form->field_0x54.min.v[0] = model->bounds.min.v[0] + pDrone->form->crush_limits_left    * 0.01f * (model->bounds.max.v[0] - model->bounds.min.v[0]);
-        pDrone->form->field_0x54.min.v[1] = model->bounds.min.v[1] + pDrone->form->crush_limits_bottom  * 0.01f * (model->bounds.max.v[1] - model->bounds.min.v[1]);
-        pDrone->form->field_0x54.min.v[2] = model->bounds.min.v[2] + pDrone->form->crush_limits_back    * 0.01f * (model->bounds.max.v[2] - model->bounds.min.v[2]);
-        pDrone->form->field_0x54.max.v[0] = model->bounds.max.v[0] - pDrone->form->crush_limits_right   * 0.01f * (model->bounds.max.v[0] - model->bounds.min.v[0]);
-        pDrone->form->field_0x54.max.v[1] = model->bounds.max.v[1] - pDrone->form->crush_limits_top     * 0.01f * (model->bounds.max.v[1] - model->bounds.min.v[1]);
-        pDrone->form->field_0x54.max.v[2] = model->bounds.max.v[2] - pDrone->form->crush_limits_front   * 0.01f * (model->bounds.max.v[2] - model->bounds.min.v[2]);
+        pDrone->form->field_0x54.min.v[0] = model->bounds.min.v[0] + pDrone->form->crush_limits_left    * 0.01 * (model->bounds.max.v[0] - model->bounds.min.v[0]);
+        pDrone->form->field_0x54.min.v[1] = model->bounds.min.v[1] + pDrone->form->crush_limits_bottom  * 0.01 * (model->bounds.max.v[1] - model->bounds.min.v[1]);
+        pDrone->form->field_0x54.min.v[2] = model->bounds.min.v[2] + pDrone->form->crush_limits_back    * 0.01 * (model->bounds.max.v[2] - model->bounds.min.v[2]);
+        pDrone->form->field_0x54.max.v[0] = model->bounds.max.v[0] - pDrone->form->crush_limits_right   * 0.01 * (model->bounds.max.v[0] - model->bounds.min.v[0]);
+        pDrone->form->field_0x54.max.v[1] = model->bounds.max.v[1] - pDrone->form->crush_limits_top     * 0.01 * (model->bounds.max.v[1] - model->bounds.min.v[1]);
+        pDrone->form->field_0x54.max.v[2] = model->bounds.max.v[2] - pDrone->form->crush_limits_front   * 0.01 * (model->bounds.max.v[2] - model->bounds.min.v[2]);
     }
 #else
     __asm {
@@ -9076,7 +9076,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadFunksAndGrooves(tDrone_spec* pDrone, FILE* pF
             }
             funk_groove->spinny.reverse = reverseness;
 
-            funk_groove->spinny.omega = CARPOCALYPSE2_PI_F * GetAScalar(pF);
+            funk_groove->spinny.omega = CARPOCALYPSE2_PI * GetAScalar(pF);
             break;
 
         case eFunk_groove_type_steering_groove:
