@@ -2643,7 +2643,7 @@ intptr_t C2_NAKED C2_HOOK_FASTCALL FlapBit(br_actor* pActor, br_matrix34* pMat, 
     {
         br_vector3 cross;
 
-        BrVector3Cross(&cross, &hinge_axis, &transformed_hinge2_offset);
+        BrVector3Cross(&cross, &transformed_hinge2_offset, &hinge_axis);
         moment = BrVector3Dot(&cross, &((tFlapBit_arg*)pContext)->force);
     }
     angle_delta = (int)(atan2(moment * gFlap_inertia_fudge_biscuit,
