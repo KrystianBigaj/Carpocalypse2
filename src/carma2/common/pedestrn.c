@@ -18916,7 +18916,7 @@ C2_NAKED tPed_form* C2_HOOK_FASTCALL SetUpCharacterForm(const char* pName) {
 
                             is_rotate = limit->type == eJoint_limit_universal;
                             /* Maximum angle allowed between above two vectors */
-                            limit->value = FastFloatCos((int) GetAScalar);
+                            limit->value = FastFloatCos((int)GetAScalar(f));
                         }
                         BrVector3Normalise(&limit->child, &limit->child);
                         BrVector3Normalise(&limit->parent, &limit->parent);
@@ -18958,6 +18958,7 @@ C2_NAKED tPed_form* C2_HOOK_FASTCALL SetUpCharacterForm(const char* pName) {
                 case ePed_form_collision_type_polygon:
                 case ePed_form_collision_type_none:
                     coll_info->shape = NULL;
+                    break;
                 case ePed_form_collision_type_line:
                     coll_info->shape = (tPhysics_shape*)AllocateWireFrameCollisionShape(2, 1, kMem_collision_shape);
                     coll_info->shape->wireframe.wireframe.lines[0].index1 = 0;
@@ -18995,7 +18996,7 @@ C2_NAKED tPed_form* C2_HOOK_FASTCALL SetUpCharacterForm(const char* pName) {
     }
     GetALineAndDontArgue(f, s);
     if (strcmp(s, "START OF MOVES") != 0) {
-        FatalError(kFatalError_BonerError_UnableToOpenFile_S, "START OF MOVES");
+        FatalError(kFatalError_BonerError_SyntaxErrorInFormFileExpected_S, "START OF MOVES");
     }
     form->count_moves = 0;
     for (i = 0;; i++) {
