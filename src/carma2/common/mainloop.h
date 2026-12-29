@@ -47,7 +47,7 @@ extern tU32 gAverage_frame_period;
 
 extern tU32 gLast_net_auto_increase_credits;
 
-extern tU32 gLast_credit_headup__mainloop;
+extern int gLast_credit_headup__mainloop;
 
 extern int gLast_time_headup;
 

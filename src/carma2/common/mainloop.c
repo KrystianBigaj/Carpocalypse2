@@ -61,7 +61,7 @@ tU32 gAverage_frame_period;
 tU32 gLast_net_auto_increase_credits;
 
 // GLOBAL: CARMA2_HW 0x0068c764
-tU32 gLast_credit_headup__mainloop;
+int gLast_credit_headup__mainloop;
 
 // GLOBAL: CARMA2_HW 0x0068c76c
 int gLast_time_headup;
