@@ -2902,7 +2902,7 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateFirePoly(int pIndex) {
                 + gTintedPolys[pIndex].tints2[j * 64 + i]) / 2
             - gTintedPolys[pIndex].tints1[j * 64 + i]
             - gINT_006a044c;
-            gTintedPolys[pIndex].tints3[j * 64 + i + 1] = MAX(0, avg);
+            gTintedPolys[pIndex].tints3[j * 64 + i - 1] = MAX(0, avg);
         }
     }
 
@@ -2937,6 +2937,7 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateFirePoly(int pIndex) {
                 sprintf(save_path, "%s", path);
                 break;
             }
+            PFfclose(f);
         }
         BrPixelmapSave(save_path, gTintedPolys[pIndex].pixelmap);
     }

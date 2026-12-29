@@ -949,7 +949,7 @@ void C2_NAKED C2_HOOK_FASTCALL DRclearerr(FILE* pFile) {
 #ifndef CARPOCALYPSE2_MATCHING
     tTwatVfsFile* twtFile;
 
-    if ((int)pFile >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
+    if ((uintptr_t)pFile >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
         clearerr(pFile);
         return;
     }
@@ -984,7 +984,7 @@ int C2_NAKED C2_HOOK_FASTCALL DRfgetc2(FILE* pFile) {
     tTwatVfsFile* twtFile;
     int result;
 
-    if ((int)pFile >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
+    if ((uintptr_t)pFile >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
         return fgetc(pFile);
     }
     twtFile = &gTwatVfsFiles[(uintptr_t)pFile];
@@ -1031,7 +1031,7 @@ int C2_NAKED C2_HOOK_FASTCALL DRfsetpos(FILE* pF, fpos_t* pos) {
 #ifndef CARPOCALYPSE2_MATCHING
     tTwatVfsFile* twtFile;
 
-    if ((int)pF >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
+    if ((uintptr_t)pF >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
         return fsetpos(pF, pos);
     }
     twtFile = &gTwatVfsFiles[(uintptr_t)pF];

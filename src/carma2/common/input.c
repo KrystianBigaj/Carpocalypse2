@@ -2390,13 +2390,14 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004835d0(void) {
                 switch (uVar5) {
                 case 0:
                 case 2:
-                    goto key_scan_next_first;
+                    /* Like PDAnyKeyDown: a key which is only held counts as none. */
+                    iVar4 = -1;
+                    goto key_found_first;
                 case 1:
                 case 3:
                     goto key_found_first;
                 }
             }
-key_scan_next_first:
             piVar6--;
             iVar4--;
         } while ((tS32)piVar6 >= (tS32)gKey_array);
@@ -2462,13 +2463,13 @@ key_found_first:
                 switch (uVar5) {
                 case 0:
                 case 2:
-                    goto key_scan_next_second;
+                    iVar4 = -1;
+                    goto key_found_second;
                 case 1:
                 case 3:
                     goto key_found_second;
                 }
             }
-key_scan_next_second:
             piVar6--;
             iVar4--;
         } while ((tS32)piVar6 >= (tS32)gKey_array);

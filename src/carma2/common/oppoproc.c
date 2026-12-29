@@ -1373,7 +1373,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawDial(int pDial_index, volatile int pFrom_valu
     }
 
     interval_start = PDGetTotalTime();
-    DRAW_DIAL_FRAME(initial_time);
+    DRAW_DIAL_FRAME(pTo_value * 64);
     elapsed_u = (tU32)(PDGetTotalTime() - interval_start);
     while (elapsed_u < 0x14) {
         elapsed_u = (tU32)(PDGetTotalTime() - interval_start);
@@ -1387,7 +1387,7 @@ void C2_NAKED C2_HOOK_FASTCALL DrawDial(int pDial_index, volatile int pFrom_valu
         elapsed_u = (tU32)(PDGetTotalTime() - interval_start);
     }
 
-    DRAW_DIAL_FRAME(initial_time);
+    DRAW_DIAL_FRAME(pTo_value * 64);
 #else
     __asm {
     L004b1d80:
