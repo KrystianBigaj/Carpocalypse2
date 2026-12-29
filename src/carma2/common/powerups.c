@@ -3276,9 +3276,11 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessShitMines(tU32 pTime) {
                     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tPhysics_object, field_0x49c, 0x49c);
                     car->collision_info->field_0x49c = 40 + gPHIL_last_physics_tick;
                     if (!car->invulnerable_no_damage) {
+                        int j;
+
                         C2_HOOK_BUG_ON(CARPOCALYPSE2_ASIZE(car->damage_units) != 12);
-                        for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(car->damage_units); i++) {
-                            DoDamage(car, i, IRandomBetween(0, (int)(mine->max_damage * gFLOAT_0058ac8c)));
+                        for (j = 0; j < (int)CARPOCALYPSE2_ASIZE(car->damage_units); j++) {
+                            DoDamage(car, j, IRandomBetween(0, (int)(mine->max_damage * gFLOAT_0058ac8c)));
                         }
                         if (car != mine->field_0x30) {
                             car->last_hit_by = mine->field_0x30;
@@ -6272,6 +6274,7 @@ int C2_NAKED C2_HOOK_FASTCALL PowerupCancel(tPowerup* powerup, tCar_spec* car) {
             tailp->got_time = 0;
         }
         gMutant_tail_state = 1;
+        DRS3StartSound2(gXXX_outlet, 0xf3e, 1, 0xff, 0xff, -1, -1);
         gINT_00705b70 = GetTotalTime();
         any = 1;
     }
@@ -6279,7 +6282,7 @@ int C2_NAKED C2_HOOK_FASTCALL PowerupCancel(tPowerup* powerup, tCar_spec* car) {
         goto fail;
     }
     NewTextHeadupSlot(4, 0, 0xbb8, -4, GetMiscString(0x113));
-    DRS3StartSound2(gXXX_outlet, 0xf3e, 1, 0xff, 0xff, -1, -1);
+    DRS3StartSound2(gXXX_outlet, 0xeda, 1, 0xff, 0xff, -1, -1);
     return saved - gPowerup_array;
 fail:
     return -1;
