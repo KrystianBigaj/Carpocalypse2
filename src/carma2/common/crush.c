@@ -3500,7 +3500,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042e2e0(tCar_spec* pCar, float* pPlane, int 
         FUN_004c86b0((tU32)gNon_track_actor, (br_actor*)uVar7);
         BrActorAdd(gNon_track_actor, (br_actor*)uVar7);
         BrMatrix34Copy(&((br_actor*)uVar7)->t.t.mat, &pCar->car_master_actor->t.t.mat);
-        PHILSendDetachBit(*(tU16*)((char*)pCar + 0x80), (void*)uVar7);
+        PHILSendDetachBit(*(tU16*)(iVar26 + 0x80), (void*)uVar7);
         puVar18 = *(undefined4 **)(*(int *)(car_bytes + 0xe0c) + 8);
         while (puVar13 = puVar18, puVar13 != (undefined4 *)0x0) {
             puVar18 = (undefined4 *)*puVar13;
@@ -3526,7 +3526,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_0042e2e0(tCar_spec* pCar, float* pPlane, int 
                         if (!bVar10) {
                             FUN_004c86b0(0, (br_actor*)puVar13);
                             BrActorRemove((br_actor*)puVar13);
-                            FUN_004c86b0((tU32)(iVar6 + 0x4c4), (br_actor*)puVar13);
+                            FUN_004c86b0((tU32)iVar22, (br_actor*)puVar13);
                             BrActorAdd((br_actor*)iVar22, (br_actor*)puVar13);
                             puVar13[6] = iVar25;
                         }
@@ -3549,7 +3549,7 @@ LAB_0042f10b:
                         gCrushZero) {
                     FUN_004c86b0(0, (br_actor*)puVar13);
                     BrActorRemove((br_actor*)puVar13);
-                    FUN_004c86b0((tU32)(iVar6 + 0x4c4), (br_actor*)puVar13);
+                    FUN_004c86b0((tU32)iVar22, (br_actor*)puVar13);
                     BrActorAdd((br_actor*)iVar22, (br_actor*)puVar13);
                 }
             }
@@ -12779,7 +12779,7 @@ void C2_NAKED C2_HOOK_FASTCALL WeldCar(tCar_spec* pCar_spec) {
     for (actor = crush_spec->model_actor->children; actor != NULL; actor = crush_spec->model_actor->children) {
         FUN_004c86b0(0, actor);
         BrActorRemove(actor);
-        FUN_004c86b0(0, actor);
+        FUN_004c86b0((tU32)pCar_spec->car_model_actor, actor);
         BrActorAdd(pCar_spec->car_model_actor, actor);
     }
 
