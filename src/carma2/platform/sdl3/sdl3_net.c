@@ -21,6 +21,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef SDL_PLATFORM_WINDOWS
@@ -33,6 +34,8 @@ typedef int tSocket_length;
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -53,14 +56,15 @@ typedef socklen_t tSocket_length;
  *   [Network]
  *   Port=12286           the first of the ports where a host waits for players
  *   Address=0.0.0.0      the address of this computer to use
- *   Broadcast=255.255.255.255   where to look for games
+ *   Broadcast=192.168.1.255   where to look for games, normally in every network of this computer
  *   Network0=10.0.0.5    more addresses to ask for games, up to Network15
  */
 
 #define BROADCAST_HEADER "CAR2MSG"
 #define JOINABLE_GAMES_CAPACITY 16
 #define ADDRESS_SIZE 14
-#define MAX_NETWORKS 17
+#define MAX_NETWORKS 32
+#define COUNT_NETWORK_SETTINGS 16
 #define MAX_MESSAGE_SIZE 512
 /* The IPX socket of the original */
 #define DEFAULT_PORT 0x2ffe
@@ -82,6 +86,8 @@ char gSend_buffer[MAX_MESSAGE_SIZE];
 char gReceive_buffer[MAX_MESSAGE_SIZE + 1];
 int gNumber_of_hosts;
 tPD_net_game_info* gJoinable_games;
+/* The hosts of these games. A host can answer from more than one address. */
+static tPlayer_ID gHost_ids[JOINABLE_GAMES_CAPACITY];
 static tPlayer_ID gPlayer_id;
 
 static int GetLastSocketError(void) {
@@ -209,32 +215,103 @@ static bool ReadAddressSetting(const char* pName, struct in_addr* pAddress) {
     return ReadSetting(pName, s, sizeof(s)) && inet_pton(AF_INET, s, pAddress) == 1;
 }
 
-/* The address that the other computers see: the one that is used to send to the network */
-static void FindLocalAddress(struct sockaddr_in* pLocal) {
-    struct sockaddr_in to;
+static void AddNetwork(Uint32 pAddress, int pPort) {
+    struct sockaddr_in network;
+    char s[32];
+
+    if (gNumber_of_networks >= MAX_NETWORKS) {
+        return;
+    }
+    memset(&network, 0, sizeof(network));
+    network.sin_family = AF_INET;
+    network.sin_port = htons((Uint16)pPort);
+    network.sin_addr.s_addr = pAddress;
+    PackAddress(&gNetworks[gNumber_of_networks], &network);
+    AddressToString(s, &gNetworks[gNumber_of_networks]);
+    dr_dprintf("Games are looked for at '%s'", s);
+    gNumber_of_networks++;
+}
+
+/* A message to 255.255.255.255 leaves by one network card only, and that can be the one of a virtual machine */
+static void AddLocalNetworks(int pPort) {
+#ifdef SDL_PLATFORM_WINDOWS
+    INTERFACE_INFO interfaces[32];
+    DWORD size;
+    DWORD i;
+
+    if (WSAIoctl(gSocket, SIO_GET_INTERFACE_LIST, NULL, 0, interfaces, sizeof(interfaces), &size, NULL, NULL) != 0) {
+        return;
+    }
+    for (i = 0; i < size / sizeof(interfaces[0]); i++) {
+        u_long flags = interfaces[i].iiFlags;
+
+        if ((flags & IFF_UP) && (flags & IFF_BROADCAST) && !(flags & IFF_LOOPBACK)) {
+            AddNetwork(interfaces[i].iiAddress.AddressIn.sin_addr.s_addr
+                | ~interfaces[i].iiNetmask.AddressIn.sin_addr.s_addr, pPort);
+        }
+    }
+#else
+    struct ifaddrs* interfaces;
+    const struct ifaddrs* p;
+
+    if (getifaddrs(&interfaces) != 0) {
+        return;
+    }
+    for (p = interfaces; p != NULL; p = p->ifa_next) {
+        if ((p->ifa_flags & IFF_UP) && (p->ifa_flags & IFF_BROADCAST) && !(p->ifa_flags & IFF_LOOPBACK)
+                && p->ifa_addr != NULL && p->ifa_addr->sa_family == AF_INET && p->ifa_netmask != NULL) {
+            AddNetwork(((const struct sockaddr_in*)p->ifa_addr)->sin_addr.s_addr
+                | ~((const struct sockaddr_in*)p->ifa_netmask)->sin_addr.s_addr, pPort);
+        }
+    }
+    freeifaddrs(interfaces);
+#endif
+}
+
+/* Finds the address of this computer that is used to send to another one. This sends nothing. */
+static bool FindAddressOnTheWayTo(struct in_addr* pLocal, const struct sockaddr_in* pTo) {
     struct sockaddr_in name;
     tSocket_length name_length;
     tSocket s;
     int broadcast;
+    bool found;
+
+    s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (s == INVALID_SOCKET) {
+        return false;
+    }
+    broadcast = 1;
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char*)&broadcast, sizeof(broadcast));
+    name_length = sizeof(name);
+    found = connect(s, (const struct sockaddr*)pTo, sizeof(*pTo)) == 0
+        && getsockname(s, (struct sockaddr*)&name, &name_length) == 0;
+    if (found) {
+        *pLocal = name.sin_addr;
+    }
+    closesocket(s);
+    return found;
+}
+
+/* The address that a host tells the players. It is a guess when there is more than one network. */
+static void FindLocalAddress(struct sockaddr_in* pLocal) {
+    struct sockaddr_in to;
 
     if (pLocal->sin_addr.s_addr != htonl(INADDR_ANY)) {
         return;
     }
-    pLocal->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (s == INVALID_SOCKET) {
-        return;
-    }
-    broadcast = 1;
-    setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char*)&broadcast, sizeof(broadcast));
     UnpackAddress(&to, &gNetworks[0]);
-    name_length = sizeof(name);
-    /* This sends nothing, it only selects the way */
-    if (connect(s, (const struct sockaddr*)&to, sizeof(to)) == 0
-            && getsockname(s, (struct sockaddr*)&name, &name_length) == 0) {
-        pLocal->sin_addr = name.sin_addr;
+    if (to.sin_addr.s_addr == htonl(INADDR_BROADCAST)) {
+        struct sockaddr_in outside = to;
+
+        /* An address that is kept free for documentation: this finds the network with the way to the internet */
+        inet_pton(AF_INET, "192.0.2.1", &outside.sin_addr);
+        if (FindAddressOnTheWayTo(&pLocal->sin_addr, &outside)) {
+            return;
+        }
     }
-    closesocket(s);
+    if (!FindAddressOnTheWayTo(&pLocal->sin_addr, &to)) {
+        pLocal->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    }
 }
 
 void C2_HOOK_FASTCALL PDNetObtainSystemUserName(char* pName, int pMax_length) {
@@ -263,10 +340,11 @@ void C2_HOOK_FASTCALL PDNetObtainSystemUserName(char* pName, int pMax_length) {
 
 int C2_HOOK_FASTCALL PDNetInitialise(void) {
     struct sockaddr_in local;
-    struct sockaddr_in network;
+    struct in_addr network;
     tSocket_length local_length;
     char s[32];
     int broadcast;
+    bool everywhere;
     int port;
     int i;
 
@@ -317,19 +395,17 @@ int C2_HOOK_FASTCALL PDNetInitialise(void) {
     local_length = sizeof(local);
     getsockname(gSocket, (struct sockaddr*)&local, &local_length);
 
-    memset(&network, 0, sizeof(network));
-    network.sin_family = AF_INET;
-    network.sin_port = htons((Uint16)port);
-    network.sin_addr.s_addr = htonl(INADDR_BROADCAST);
-    ReadAddressSetting("Broadcast", &network.sin_addr);
-    PackAddress(&gNetworks[0], &network);
-    gNumber_of_networks = 1;
-    for (i = 0; i < MAX_NETWORKS - 1; i++) {
+    gNumber_of_networks = 0;
+    everywhere = !ReadAddressSetting("Broadcast", &network);
+    AddNetwork(everywhere ? htonl(INADDR_BROADCAST) : network.s_addr, port);
+    for (i = 0; i < COUNT_NETWORK_SETTINGS; i++) {
         sprintf(s, "Network%d", i);
-        if (ReadAddressSetting(s, &network.sin_addr)) {
-            PackAddress(&gNetworks[gNumber_of_networks], &network);
-            gNumber_of_networks++;
+        if (ReadAddressSetting(s, &network)) {
+            AddNetwork(network.s_addr, port);
         }
+    }
+    if (everywhere && local.sin_addr.s_addr == htonl(INADDR_ANY)) {
+        AddLocalNetworks(port);
     }
 
     FindLocalAddress(&local);
@@ -388,14 +464,19 @@ void MakeMessageToSend(int pMessage_type) {
     sprintf(gSend_buffer, "XXXX%s%.1d%8.8x", BROADCAST_HEADER, pMessage_type, (unsigned)gPlayer_id);
 }
 
-static bool IsOurOwnMessage(const char* pMessage_str, int pSize) {
+static tPlayer_ID GetSenderOfMessage(const char* pMessage_str, int pSize) {
     char id[9];
 
     if (pSize < 4 + gMsg_header_strlen + 1 + 8) {
-        return false;
+        return 0;
     }
-    sprintf(id, "%8.8x", (unsigned)gPlayer_id);
-    return memcmp(&pMessage_str[4 + gMsg_header_strlen + 1], id, 8) == 0;
+    SDL_strlcpy(id, &pMessage_str[4 + gMsg_header_strlen + 1], sizeof(id));
+    return (tPlayer_ID)strtoul(id, NULL, 16);
+}
+
+static bool IsOurOwnMessage(const char* pMessage_str, int pSize) {
+
+    return GetSenderOfMessage(pMessage_str, pSize) == gPlayer_id;
 }
 
 int GetMessageTypeFromMessage(const char* pMessage_str, int pSize) {
@@ -416,6 +497,7 @@ int GetMessageTypeFromMessage(const char* pMessage_str, int pSize) {
 
 int ReceiveHostResponses(void) {
     char addr_string[32];
+    tPlayer_ID host_id;
     int i;
     int size;
     int error;
@@ -426,8 +508,9 @@ int ReceiveHostResponses(void) {
             continue;
         }
         AddressToString(addr_string, &gListen_address);
+        host_id = GetSenderOfMessage(gReceive_buffer, size);
         for (i = 0; i < gNumber_of_hosts; i++) {
-            if (SameAddress(gJoinable_games[i].addr, &gListen_address)) {
+            if (gHost_ids[i] == host_id) {
                 break;
             }
         }
@@ -437,6 +520,7 @@ int ReceiveHostResponses(void) {
         if (i == gNumber_of_hosts) {
             dr_dprintf("Adding joinable game of %s to slot #%d", addr_string, i);
             memcpy(gJoinable_games[i].addr, &gListen_address, ADDRESS_SIZE);
+            gHost_ids[i] = host_id;
             gNumber_of_hosts++;
         }
         gJoinable_games[i].last_response = PDGetTotalTime();
@@ -478,6 +562,7 @@ int C2_HOOK_FASTCALL PDNetGetNextJoinGame(tNet_game_details* pGame, int pIndex) 
             if (gJoinable_games[i].last_response + 10000 < (tU32)PDGetTotalTime()) {
                 gNumber_of_hosts--;
                 SDL_memmove(&gJoinable_games[i], &gJoinable_games[i + 1], (gNumber_of_hosts - i) * sizeof(tPD_net_game_info));
+                SDL_memmove(&gHost_ids[i], &gHost_ids[i + 1], (gNumber_of_hosts - i) * sizeof(tPlayer_ID));
             } else {
                 i++;
             }
@@ -539,9 +624,23 @@ tNet_message* C2_HOOK_FASTCALL PDNetGetNextMessage(tNet_game_details* pDetails, 
     return NULL;
 }
 
+/* The players get the address of the host from the host, who can only guess it. The one where they found the game is right. */
+static const void* GetReachableAddress(const tNet_game_details* pDetails, const void* pAddress) {
+    int i;
+
+    if (gNet_mode == eNet_mode_client) {
+        for (i = 0; i < gNumber_of_net_players; i++) {
+            if (gNet_players[i].ID == pDetails->host_ID && SameAddress(gNet_players[i].pd_net_info.addr, pAddress)) {
+                return pDetails->pd_net_info.addr;
+            }
+        }
+    }
+    return pAddress;
+}
+
 int C2_HOOK_FASTCALL PDNetSendMessageToAddress(tNet_game_details* pDetails, tNet_message* pMessage, void* pAddress) {
 
-    if (!SendBytes(pMessage, pMessage->header.field_0x16, pAddress, 0)) {
+    if (!SendBytes(pMessage, pMessage->header.field_0x16, GetReachableAddress(pDetails, pAddress), 0)) {
         dr_dprintf("PDNetSendMessageToAddress(): Error on sendto() - error %d", GetLastSocketError());
         NetDisposeMessage(pDetails, pMessage);
         return 1;
