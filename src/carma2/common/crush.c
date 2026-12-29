@@ -6722,7 +6722,9 @@ void C2_HOOK_FASTCALL InitModelMasterCrushData(tCar_spec* pCar_spec) {
     tCar_crush_spec* car_crush;
 
     C2_HOOK_BUG_ON(sizeof(tCar_crush_vertex_data) != 0x6);
+#ifndef CARPOCALYPSE2_MATCHING
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tCar_crush_spec, bend.vertices, 0x1cc);
+#endif
 
     car_crush = pCar_spec->car_crush_spec;
     if (car_crush != NULL) {

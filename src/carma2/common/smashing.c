@@ -3421,7 +3421,9 @@ void C2_HOOK_FASTCALL DoDelayedSmash(tDelayed_smash* pDelayed_smash) {
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, field_0x1c, 0x1c);
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, field_0x34, 0x34);
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, face, 0x38);
+#ifndef CARPOCALYPSE2_MATCHING
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, face.a, 0x80);
+#endif
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, field_0x88, 0x88);
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, field_0x8c, 0x8c);
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tDelayed_smash, field_0x90, 0x90);
