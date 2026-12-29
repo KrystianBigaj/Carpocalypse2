@@ -32315,28 +32315,27 @@ void C2_NAKED C2_HOOK_FASTCALL WeldCarPartial(tCar_spec* pCar) {
 #ifndef CARPOCALYPSE2_MATCHING
     tCar_crush_spec* spec;
     tPhysics_object* physics;
-    br_vector3 pos;
-    float weld_y;
+    br_vector4 plane;
 
     spec = pCar->car_crush_spec;
     if (spec == NULL) {
         return;
     }
     physics = pCar->collision_info;
-    ExpandVector3(&pos, (tCompressed_vector3*)((tU8*)physics + 0x484), -1.f, 1.f);
-    weld_y = DRU16ToScalar(*(tU16*)((tU8*)physics + 0x48a), -2.5f, 2.5f);
+    ExpandVector3((br_vector3*)plane.v, (tCompressed_vector3*)((tU8*)physics + 0x484), -1.f, 1.f);
+    plane.v[3] = DRU16ToScalar(*(tU16*)((tU8*)physics + 0x48a), -2.5f, 2.5f);
     if (spec->field_0x4b8 != 0) {
-        if (spec->field_0x548.v[0] != pos.v[0]
-                || spec->field_0x548.v[1] != pos.v[1]
-                || spec->field_0x548.v[2] != pos.v[2]
-                || spec->field_0x554 != weld_y) {
+        if (spec->field_0x548.v[0] != plane.v[0]
+                || spec->field_0x548.v[1] != plane.v[1]
+                || spec->field_0x548.v[2] != plane.v[2]
+                || spec->field_0x554 != plane.v[3]) {
             WeldCar(pCar);
         } else {
             /* It is already split there. */
             return;
         }
     }
-    FUN_0042e2e0(pCar, (float*)&pos, 0);
+    FUN_0042e2e0(pCar, plane.v, 0);
 #else
     __asm {
             sub esp, 0x10
