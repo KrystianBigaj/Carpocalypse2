@@ -6964,9 +6964,9 @@ void C2_NAKED C2_HOOK_FASTCALL ControlOurCar(tU32 pTime_difference) {
             C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tPhysics_object, omega, 0x74);
 
             if (car->number_of_wheels_on_ground <= 2
-                    && BrVector3LengthSquared(&car->collision_info->v) < .04
+                    && BrVector3LengthSquared(&car->collision_info->v) < CARPOCALYPSE2_SQR(.2)
                     && car->oldd[0] == car->susp_height[0]
-                    && car->oldd[1] == car->susp_height[1]
+                    && car->oldd[1] == car->susp_height[0]
                     && (car->frame_collision_flag || car->collision_info->disable_move_rotate)) {
 
                 tmp.v[0] = -car->collision_info->transform_matrix.m[1][2];
@@ -7011,7 +7011,7 @@ void C2_NAKED C2_HOOK_FASTCALL ControlOurCar(tU32 pTime_difference) {
             float ts;
 
             ts = pTime_difference * (car->damage_units[eDamage_steering].damage_level - 40) * 0.0045;
-            if (PercentageChance((int)ts) && fabsf(car->collision_info->velocity_car_space.v[2]) > 1. / (10000. * WORLD_SCALE)) {
+            if (PercentageChance((int)ts) && fabsf(car->collision_info->velocity_car_space.v[2]) > 1. / (10000. * WORLD_SCALE_D)) {
                 if (car->keys.left || car->keys.right) {
                     car->false_key_left = !car->keys.left;
                     car->false_key_right = !car->keys.right;

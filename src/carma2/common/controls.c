@@ -3209,7 +3209,7 @@ void C2_NAKED C2_HOOK_FASTCALL CheckOtherRacingKeys(void) {
                 if (amount == 0.0f) {
                     new_level = 0;
                 } else {
-                    new_level = (int)((float)unit->damage_level - floorf((float)unit->damage_level * bodywork_repair_amount / amount));
+                    new_level = (int)(unit->damage_level - floor((double)bodywork_repair_amount / amount * unit->damage_level));
                 }
                 if (new_level < 0) {
                     unit->damage_level = 0;
@@ -3224,7 +3224,7 @@ void C2_NAKED C2_HOOK_FASTCALL CheckOtherRacingKeys(void) {
                 } else {
                     ts = gRepair_cost.initial_network[gCurrent_net_game->type];
                 }
-                cost = (int)((float)cost + (float)(old_level - unit->damage_level) * ts);
+                cost = (int)((double)(old_level - unit->damage_level) * ts + cost);
                 total_difference += old_level - new_level;
             }
             total_difference %= 100;
