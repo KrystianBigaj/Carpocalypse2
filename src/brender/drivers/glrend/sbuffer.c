@@ -14,20 +14,8 @@ void BufferStoredGLInitFields(struct br_buffer_stored* self) {
     self->gl_tex = 0;
 }
 
-static br_boolean is_compatible(br_buffer_stored* self, br_pixelmap* pm, GLenum internal_format) {
-    if (self->source == NULL)
-        return BR_FALSE;
-
-    if (self->gl_tex == 0 || self->gl_internal_format == 0 || self->gl_format == 0 || self->gl_type == 0)
-        return BR_FALSE;
-
-    if (self->source->width != pm->width || self->source->height != pm->height)
-        return BR_FALSE;
-
-    if (self->gl_internal_format != internal_format)
-        return BR_FALSE;
-
-    return BR_TRUE;
+static br_boolean is_compatible(const br_buffer_stored* self, const br_pixelmap* pm, GLint internal_format) {
+    return self->gl_tex != 0 && self->gl_internal_format == (GLenum)internal_format && self->gl_width == pm->width && self->gl_height == pm->height;
 }
 
 static const char* gl_strerror(GLenum err) {
@@ -109,6 +97,7 @@ static br_error updateMemory(br_buffer_stored* self, br_pixelmap* pm) {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 #endif
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, pm->width, pm->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
+        self->gl_internal_format = 0;
         /* These uploads are packed RGBA8/RGB565; VitaGL uses alignment1. */
 #ifndef __vita__
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -130,18 +119,11 @@ static br_error updateMemory(br_buffer_stored* self, br_pixelmap* pm) {
         return r;
 
     /*
-     * If we're compatible, update the existing texture.
+     * Keep the existing texture if the new pixels fit into it.
      */
-    if (is_compatible(self, pm, internal_format) == BR_TRUE) {
-        ASSERT(self->gl_tex != 0);
-
-        BR_FATAL0("updateMemory path not implemented\n");
-
-        do { static int lg; if (lg++ < 4) BrWarning("glrend: updateMemory fail at line %d for '%s' type %d flags %x pixels %p", __LINE__, pm->identifier ? pm->identifier : "?", pm->type, pm->flags, pm->pixels); return BRE_FAIL; } while (0);
-    }
-
-    if (self->gl_tex == 0) {
-        glGenTextures(1, &self->gl_tex);
+    if (!is_compatible(self, pm, internal_format)) {
+        if (self->gl_tex == 0)
+            glGenTextures(1, &self->gl_tex);
         glBindTexture(GL_TEXTURE_2D, self->gl_tex);
         glTexImage2D(GL_TEXTURE_2D, 0, internal_format, pm->width, pm->height, 0, format, type, NULL);
 
@@ -149,9 +131,12 @@ static br_error updateMemory(br_buffer_stored* self, br_pixelmap* pm) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
         if ((err = glGetError()) != 0) {
-            BR_ERROR1("GLREND: glGenTextures() failed with %s", gl_strerror(err));
+            BR_ERROR1("GLREND: glTexImage2D() failed with %s", gl_strerror(err));
             do { static int lg; if (lg++ < 4) BrWarning("glrend: updateMemory fail at line %d for '%s' type %d flags %x pixels %p", __LINE__, pm->identifier ? pm->identifier : "?", pm->type, pm->flags, pm->pixels); return BRE_FAIL; } while (0);
         }
+        self->gl_internal_format = internal_format;
+        self->gl_width = pm->width;
+        self->gl_height = pm->height;
     }
 
     //BR_WARNING("updateMemory");

@@ -42,9 +42,12 @@ typedef struct br_buffer_stored {
      */
     GLuint gl_tex;
 
+    /*
+     * What the texture was made for
+     */
     GLenum gl_internal_format;
-    GLenum gl_format;
-    GLenum gl_type;
+    br_uint_16 gl_width;
+    br_uint_16 gl_height;
 
     br_boolean blended;
 
