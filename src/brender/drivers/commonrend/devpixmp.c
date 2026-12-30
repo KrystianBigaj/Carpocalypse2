@@ -102,7 +102,10 @@ br_error BREND_FN(DevicePixelmap, RecreateRenderBuffers)(br_device_pixelmap* sel
 void BREND_CMETHOD_DECL(BREND_CLASS(br_device_pixelmap_), free)(br_object* _self) {
     br_device_pixelmap* self = (br_device_pixelmap*)_self;
 
+    /* A part of another pixelmap owns nothing but itself. The game makes a new one for the
+     * small map in every frame. */
     if (self->sub_pixelmap) {
+        BrResFreeNoCallback(self);
         return;
     }
 
@@ -164,6 +167,12 @@ br_error BREND_CMETHOD_DECL(BREND_CLASS(br_device_pixelmap_), allocateSub)(br_de
     br_rectangle out;
 
     /*
+     * Create sub-window (clipped against original)
+     */
+    if (PixelmapRectangleClip(&out, rect, (br_pixelmap*)self) == BR_CLIP_REJECT)
+        return BRE_FAIL;
+
+    /*
      * Create the new structure and copy
      */
     pm = BrResAllocate(self->device, sizeof(*pm), BR_MEMORY_PIXELMAP);
@@ -172,12 +181,6 @@ br_error BREND_CMETHOD_DECL(BREND_CLASS(br_device_pixelmap_), allocateSub)(br_de
      * Set all the fields to be the same as the parent pixelmap for now
      */
     *pm = *self;
-
-    /*
-     * Create sub-window (clipped against original)
-     */
-    if (PixelmapRectangleClip(&out, rect, (br_pixelmap*)self) == BR_CLIP_REJECT)
-        return BRE_FAIL;
 
     pm->sub_pixelmap = BR_TRUE;
     pm->parent_height = self->pm_height;

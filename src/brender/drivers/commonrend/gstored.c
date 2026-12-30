@@ -626,7 +626,8 @@ br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1
         self->hVideo = hVideo;
 
         self->num_groups = model->ngroups;
-        self->sdl3_groups = BrResAllocate(gv1model, sizeof(sdl3_groupinfo) * model->ngroups, BR_MEMORY_OBJECT_DATA);
+        /* Freed together with this object, which lives for one draw when the model can change. */
+        self->sdl3_groups = BrResAllocate(self, sizeof(sdl3_groupinfo) * model->ngroups, BR_MEMORY_OBJECT_DATA);
 
         build_vbo(hVideo, self, model, total_vertices);
         build_ibo(hVideo, self, model, total_faces);
