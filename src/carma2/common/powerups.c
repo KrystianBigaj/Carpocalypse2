@@ -6186,6 +6186,29 @@ int C2_HOOK_FASTCALL PedValium(tPowerup* powerup, tCar_spec* car) {
     return -1;
 }
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+/* The powerup 95 cuts the tail off, so without a tail it is of no use any more.
+ * Select another one instead, as KeyboardPowerupFinished does. */
+static void ForgetTailCutter(void) {
+    int i;
+
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
+        if (gInventory[i] == 95) {
+            gInventory[i] = -1;
+            if (gInventory_selected == i) {
+                gInventory_selected = -1;
+                gINT_006a0a5c = 1;
+            }
+        }
+    }
+    for (i = 0; gInventory_selected < 0 && i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
+        if (gInventory[i] >= 0) {
+            gInventory_selected = i;
+        }
+    }
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x004dff30
 int C2_NAKED C2_HOOK_FASTCALL PowerupCancel(tPowerup* powerup, tCar_spec* car) {
 #ifndef CARPOCALYPSE2_MATCHING
@@ -6233,11 +6256,16 @@ int C2_NAKED C2_HOOK_FASTCALL PowerupCancel(tPowerup* powerup, tCar_spec* car) {
         }
     }
     if (gMutant_tail_state == 2) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
+        /* The original left the empty place selected and crashed when it drew its icon */
+        ForgetTailCutter();
+#else
         for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
             if (gInventory[i] == 0x5f) {
                 gInventory[i] = -1;
             }
         }
+#endif
         PHILRemoveFromParentChain(gMutant_tail_first_collision_info);
         gMutant_tail_first_collision_info->physics_joint1 = NULL;
         PHILAddActiveObject(gMutant_tail_first_collision_info, NULL, NULL, NULL);
@@ -6681,23 +6709,8 @@ done:
 #ifdef CARPOCALYPSE2_FIX_BUGS
 /* The tail falls off with the half of the car that it hangs on, as if the powerup 95 had cut it off. */
 void C2_HOOK_FASTCALL carpocalypse2_DropTail(tCar_spec* pCar) {
-    int i;
 
-    /* This powerup is of no use any more. Select another one instead, as KeyboardPowerupFinished does. */
-    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
-        if (gInventory[i] == 95) {
-            gInventory[i] = -1;
-            if (gInventory_selected == i) {
-                gInventory_selected = -1;
-                gINT_006a0a5c = 1;
-            }
-        }
-    }
-    for (i = 0; gInventory_selected < 0 && i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
-        if (gInventory[i] >= 0) {
-            gInventory_selected = i;
-        }
-    }
+    ForgetTailCutter();
     CutOffTail(&gPowerup_array[95], pCar);
 }
 #endif
