@@ -161,6 +161,7 @@ void SDL3ServiceMessages(void) {
             }
         }
     }
+    carpocalypse2_UpdateRumble();
 }
 
 void PDReallyAllocateActionReplayBuffer(void) {

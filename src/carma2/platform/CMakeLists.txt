@@ -65,6 +65,7 @@ elseif(CARPOCALYPSE2_PLATFORM_SDL3)
         sdl3/sdl3_audio.c
         sdl3/sdl3_net.c
         sdl3/sdl3_net.h
+        sdl3/sdl3_rumble.c
         sdl3/sdl3_plib.c
         sdl3/sdl3_rend.c
         sdl3/sdl3_ssdx.c

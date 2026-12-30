@@ -313,6 +313,13 @@ static const tJoystick_info* GetGamepad(int pIndex) {
     return &g_Joystick_infos[(gJoystick_index + pIndex) % g_Count_Joystick_infos];
 }
 
+SDL_Gamepad* carpocalypse2_GetCurrentGamepad(void) {
+    const tJoystick_info* info;
+
+    info = GetGamepad(0);
+    return info != NULL ? info->gamepad : NULL;
+}
+
 static tU32 IsButtonDown(int pIndex, int pButton) {
     const tJoystick_info* info;
 
@@ -512,15 +519,6 @@ void C2_HOOK_FASTCALL FUN_0045c420(void) {
     }
 }
 
-void C2_HOOK_FASTCALL PDPlayFFBEffect(const char* effectName) {
-}
-
-int C2_HOOK_FASTCALL SetJoystickFFBCollisionForce(long pMagnitude, long pDirection) {
-    (void)pMagnitude;
-    (void)pDirection;
-    return 0;
-}
-
 int C2_HOOK_FASTCALL PDIsJoystickAvailable(int pIndex) {
     return pIndex >= 0 && pIndex < g_Count_Joystick_infos;
 }
@@ -542,17 +540,6 @@ int C2_HOOK_FASTCALL ToggleJoystickYInvert(void) {
     info->field_0xd4 = !info->field_0xd4;
     gUNK_00595f9c = info->field_0xd4;
     return gUNK_00595f9c;
-}
-
-void C2_HOOK_FASTCALL SetAllFFBEffectsGain(int pGain) {
-}
-
-int C2_HOOK_FASTCALL SetJoystickFFBForce(int pMagnitude) {
-    return 0;
-}
-
-int C2_HOOK_FASTCALL SetJoystickFFBSteeringForce(int pMagnitude) {
-    return 0;
 }
 
 int C2_HOOK_FASTCALL IncreaseJoystickFFBGain(void) {

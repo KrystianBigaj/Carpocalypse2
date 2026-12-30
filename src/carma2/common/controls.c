@@ -7093,6 +7093,8 @@ void C2_HOOK_FASTCALL FUN_0045c760(void) {
     if (gCurrent_ffb_effect_index != -1) {
         StopDinputEffect(gCurrent_ffb_effect_index);
     }
+#else
+    carpocalypse2_StopExclusiveRumble();
 #endif
 }
 

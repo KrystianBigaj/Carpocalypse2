@@ -833,6 +833,8 @@ void C2_HOOK_FASTCALL PlayExclusiveFFBEffect(const char* pEffect_name, int pArg2
     }
     gCurrent_ffb_effect_index = index;
     StartDinputEffect(index);
+#else
+    carpocalypse2_PlayExclusiveRumble(pEffect_name, pArg2);
 #endif
 }
 

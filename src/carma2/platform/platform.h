@@ -145,6 +145,11 @@ extern int C2_HOOK_FASTCALL IsJoystickPresent(int pIndex);
 extern void C2_HOOK_FASTCALL PDPlayFFBEffectIndex(int index);
 
 extern int C2_HOOK_FASTCALL PDFindJoystickEffect(const char* effectName);
+#ifndef CARPOCALYPSE2_PLATFORM_WIN32
+/* The effects that replace each other, with the motors of a gamepad */
+extern void C2_HOOK_FASTCALL carpocalypse2_PlayExclusiveRumble(const char* pEffect_name, int pRestart);
+extern void C2_HOOK_FASTCALL carpocalypse2_StopExclusiveRumble(void);
+#endif
 
 extern void C2_HOOK_FASTCALL PDPlayFFBEffect(const char* effectName);
 

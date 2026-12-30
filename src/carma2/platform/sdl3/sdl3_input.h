@@ -58,4 +58,10 @@ extern void carpocalypse2_AddGamepad(SDL_JoystickID pWhich);
 
 extern void carpocalypse2_RemoveGamepad(SDL_JoystickID pWhich);
 
+/* NULL if there is none or the gamepads are switched off */
+extern SDL_Gamepad* carpocalypse2_GetCurrentGamepad(void);
+
+/* Sets the motors of the gamepad, call it all the time. */
+extern void carpocalypse2_UpdateRumble(void);
+
 #endif /* CARPOCALYPSE2_SDL3_INPUT_H */
