@@ -463,6 +463,7 @@ extern int C2_HOOK_FASTCALL RematerialiseOpponentOnThisSection(tOpponent_spec* p
 extern int C2_HOOK_FASTCALL ShiftOpponentsProjectedRoute(tOpponent_spec* pOpponent_spec, int pPlaces);
 extern void __cdecl _ftol();
 extern void __cdecl _CIpow();
+extern void __cdecl _CIasin();
 extern tCar_spec* gActive_car_list[139];
 extern int gAusterity_mode;
 extern tCar_spec* gCar_to_view;
@@ -13240,11 +13241,7 @@ int C2_NAKED C2_HOOK_FASTCALL RematerialiseOpponent(tOpponent_spec* pOpponent_sp
             fxch st(1)
             faddp st(2), st(0)
             faddp st(1), st(0)
-            _emit 0xe8
-        _emit 0x2d
-        _emit 0xd9
-        _emit 0x0c
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [DAT_0058a4a8]
             call _ftol
             push eax
@@ -13265,11 +13262,7 @@ int C2_NAKED C2_HOOK_FASTCALL RematerialiseOpponent(tOpponent_spec* pOpponent_sp
             fxch st(1)
             add esp, 8
             faddp st(1), st(0)
-            _emit 0xe8
-        _emit 0xf1
-        _emit 0xd8
-        _emit 0x0c
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [DAT_0058a4d0]
             call _ftol
             push eax

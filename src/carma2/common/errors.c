@@ -23,7 +23,6 @@
 #include "c2_string.h"
 // GLOBAL: CARMA2_HW 0x00591708
 extern const char* gError_messages[184];
-// GLOBAL: CARMA2_HW 0x006b2e00
 int gError_code;
 
 extern FILE* gDiagnostic_file;

@@ -960,11 +960,7 @@ void C2_NAKED C2_HOOK_FASTCALL DRclearerr(FILE* pFile) {
             cmp ecx, 0x33
             jb L004b4c6f
             push ecx
-            _emit 0xe8
-        _emit 0x25
-        _emit 0x3a
-        _emit 0x0c
-        _emit 0x00
+            call clearerr
             add esp, 4
             ret
     L004b4c6f:

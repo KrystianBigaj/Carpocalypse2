@@ -17,6 +17,7 @@ extern int gUnknown_006b9c60[100];
 #ifdef CARPOCALYPSE2_MATCHING
 /* CRT x87 float-to-int helper, called by the naked asm bodies. */
 extern void __cdecl _ftol(void);
+extern void __cdecl _CIasin(void);
 #endif
 
 #include "depth.h"
@@ -4349,11 +4350,7 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL FlyCar(tCar_spec* c, undefined4 pArg2, br_sc
             faddp st(1), st(0)
             fxch st(1)
             fstp dword ptr [esi + 0x28]
-            _emit 0xe8
-        _emit 0xa2
-        _emit 0x68
-        _emit 0x15
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [gFlyCarRadiansToAngle]
             call _ftol
             push eax
@@ -4379,11 +4376,7 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL FlyCar(tCar_spec* c, undefined4 pArg2, br_sc
             fstp st(0)
             je L0041fb95
             fld dword ptr [esi + 0x1c]
-            _emit 0xe8
-        _emit 0x5d
-        _emit 0x68
-        _emit 0x15
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [gFlyCarRadiansToAngle]
             call _ftol
             push eax
@@ -4392,11 +4385,7 @@ void C2_NAKED C2_HOOK_FAKE_THISCALL FlyCar(tCar_spec* c, undefined4 pArg2, br_sc
             fld dword ptr [esi + 4]
             add esp, 8
     L0041fb7b:
-            _emit 0xe8
-        _emit 0x40
-        _emit 0x68
-        _emit 0x15
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [gFlyCarRadiansToAngleNeg]
             call _ftol
             push eax
@@ -17675,11 +17664,7 @@ void C2_NAKED C2_HOOK_FASTCALL SwingCamera(br_matrix34* pM1, br_matrix34* pM2, b
             fld dword ptr [esp + 0x30]
             fabs
             fst dword ptr [esp + 0x14]
-            _emit 0xe8
-        _emit 0x48
-        _emit 0x46
-        _emit 0x16
-        _emit 0x00
+            call _CIasin
             fmul qword ptr [gRadiansToAngle_00589448]
             call _ftol
             cmp ax, di

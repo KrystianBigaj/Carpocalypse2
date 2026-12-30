@@ -3,19 +3,18 @@
 
 /*
  * Annotations for the Microsoft C runtime data used by the recompiled
- * functions (ctype tables, locale data, ...). The declarations live behind
- * "#if 0" because the runtime owns the storage: these entries only tell
- * reccmp which original address a referenced global had, so that constant
- * offsets in diffs show up as the real symbol name.
+ * functions (ctype tables, locale data, ...). The runtime owns the storage, so
+ * there are only names here and no declarations: these entries tell reccmp which
+ * original address a referenced global had, so that constant offsets in diffs
+ * show up as the real symbol name. Do not put them inside "#if 0": reccmp skips
+ * such code.
  */
 
-#if 0
-
 // GLOBAL: CARMA2_HW 0x00673a50
-extern unsigned short _pctype[];
+// _pctype
 
 // GLOBAL: CARMA2_HW 0x00673c5c
-extern int __mb_cur_max;
+// __mb_cur_max
 
 // GLOBAL: CARMA2_HW 0x007a0884
 // __crtheap
@@ -43,6 +42,9 @@ extern int __mb_cur_max;
 
 // GLOBAL: CARMA2_HW 0x006b2e08
 // __umaskval
+
+// GLOBAL: CARMA2_HW 0x006b2e00
+// errno
 
 // GLOBAL: CARMA2_HW 0x006b2e04
 // __doserrno
@@ -134,9 +136,6 @@ extern int __mb_cur_max;
 // GLOBAL: CARMA2_HW 0x006b2e2c
 // ___initenv
 
-// GLOBAL: CARMA2_HW 0x00673d00
-// __fptrap
-
 // GLOBAL: CARMA2_HW 0x00673c60
 // ___decimal_point
 
@@ -156,7 +155,7 @@ extern int __mb_cur_max;
 // __d_max
 
 // GLOBAL: CARMA2_HW 0x006b3008
-// _mbctype
+// __mbctype
 
 // GLOBAL: CARMA2_HW 0x00676468
 // __timezone
@@ -173,17 +172,8 @@ extern int __mb_cur_max;
 // GLOBAL: CARMA2_HW 0x00676558
 // __days
 
-// GLOBAL: CARMA2_HW 0x006b3290
-// _tzinfo
-
-// GLOBAL: CARMA2_HW 0x006b3288
-// _tzapiused
-
 // GLOBAL: CARMA2_HW 0x006764f8
 // __tzname
-
-// GLOBAL: CARMA2_HW 0x006b2ef8
-// _pgmname
 
 // GLOBAL: CARMA2_HW 0x0058d878
 // __DEFAULT_CW_in_mem
@@ -214,7 +204,5 @@ extern int __mb_cur_max;
 
 // GLOBAL: CARMA2_HW 0x0058f010
 // ___xi_z
-
-#endif
 
 #endif /* C2_RECCMP_MSLIBC_H */

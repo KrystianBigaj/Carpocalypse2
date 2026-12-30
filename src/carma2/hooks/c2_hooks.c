@@ -23,7 +23,7 @@
 // _toupper
 
 // LIBRARY: CARMA2_HW 0x005843e0
-// __iscsymf
+// ___iscsymf
 
 // LIBRARY: CARMA2_HW 0x00584240
 // _isdigit
@@ -54,9 +54,6 @@
 // LIBRARY: CARMA2_SW 0x0057abe0
 // _read
 
-// LIBRARY: CARMA2_HW 0x006737d0
-// _iob
-
 // LIBRARY: CARMA2_HW 0x00577170
 // LIBRARY: CARMA2_SW 0x005725f0
 // _fopen
@@ -66,7 +63,7 @@
 // _fclose
 
 // LIBRARY: CARMA2_HW 0x00578690
-// clearerr
+// _clearerr
 
 // LIBRARY: CARMA2_HW 0x00577700
 // LIBRARY: CARMA2_SW 0x00572b80
@@ -164,7 +161,7 @@
 // _remove
 
 // LIBRARY: CARMA2_HW 0x005776f0
-// _unlink
+// __unlink
 
 // LIBRARY: CARMA2_HW 0x00578470
 // LIBRARY: CARMA2_SW 0x005738f0
@@ -489,9 +486,6 @@
 // LIBRARY: CARMA2_SW 0x0057fbd0
 // __free_osfhnd
 
-// LIBRARY: CARMA2_HW 0x005785f0
-// __initterm
-
 // LIBRARY: CARMA2_HW 0x0057cbd0
 // LIBRARY: CARMA2_SW 0x00578250
 // __umatherr
@@ -744,7 +738,7 @@
 // _memmove
 
 // LIBRARY: CARMA2_HW 0x005790c0
-// _memmove
+// _memcpy
 
 // LIBRARY: CARMA2_HW 0x00577d20
 // LIBRARY: CARMA2_SW 0x005731a0

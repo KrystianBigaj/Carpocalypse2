@@ -204,7 +204,7 @@ extern void C2_NORETURN C2_HOOK_FASTCALL PDFatalError(const char* pThe_str);
 extern void C2_HOOK_FASTCALL PathCat(char* pDestn_str, const char* pStr_1, const char* pStr_2);
 extern void C2_HOOK_FASTCALL RegisterJoystickFFBForces(void);
 extern void C2_HOOK_FASTCALL ResetDInputJoystickFFB(int pIndex);
-extern void __cdecl _alldiv();
+extern void __cdecl _aulldiv();
 extern tPath_name gApplication_path;
 extern tU32 gKeys_pressed;
 extern LARGE_INTEGER gPerformanceCounterFrequency_ms;
@@ -4789,7 +4789,7 @@ void C2_NAKED C2_HOOK_FASTCALL PDSetKeyArray(int* pKeys, int pMark) {
             push ecx
             push edx
             push eax
-            call _alldiv
+            call _aulldiv
             mov dword ptr [ebp - 0x10], edx
             xor ebx, ebx
             jmp L0051cfa6

@@ -224,8 +224,8 @@ void C2_HOOK_FASTCALL carpocalypse2_RequestQuit(void) {
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
 /* Inline-asm bodies call the CRT 64-bit divide helper directly, so pull
-   lldiv.obj into the link even when no C expression needs it. */
-#pragma comment(linker, "/include:__alldiv")
+   ulldiv.obj into the link even when no C expression needs it. */
+#pragma comment(linker, "/include:__aulldiv")
 extern void C2_HOOK_CDECL dr_dprintf();
 extern char gRegionDescriminator[];
 extern int gS3_CDA_enabled;
@@ -239,7 +239,7 @@ extern int C2_HOOK_FASTCALL DRstrcmpi(const char* str1, const char* str2);
 extern void C2_HOOK_FASTCALL PathCat(char* pDestn_str, const char* pStr_1, const char* pStr_2);
 extern void SSDXRelease(void);
 extern void SSDXStop(void);
-extern void __cdecl _alldiv();
+extern void __cdecl _aulldiv();
 extern void __cdecl _ftol();
 extern br_pixelmap* gBack_screen;
 extern const char* gDir_separator;
@@ -1273,7 +1273,7 @@ LRESULT C2_NAKED CALLBACK Carma2MainWndProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             push eax
             push esi
             push ecx
-            call _alldiv
+            call _aulldiv
             mov dword ptr [ebp - 4], edx
             mov dword ptr [gTime_app_activated], eax
             mov dword ptr [gWindowActiveState], 2
@@ -2217,14 +2217,14 @@ void C2_NAKED C2_HOOK_FASTCALL PDInitTimer(void) {
             push edi
             mov dword ptr [gPerformanceCounterStart], eax
             mov dword ptr [gPerformanceCounterStart+0x4], edx
-            call _alldiv
+            call _aulldiv
             mov dword ptr [gPerformanceCounterFrequency_ms], eax
             mov dword ptr [gPerformanceCounterFrequency_ms+0x4], edx
             push 0
             push 0xf4240
             push esi
             push edi
-            call _alldiv
+            call _aulldiv
             mov dword ptr [gPerformanceCounterFrequency_us], eax
             mov dword ptr [gPerformanceCounterFrequency_us+0x4], edx
             pop esi
@@ -2312,7 +2312,7 @@ tU32 C2_NAKED C2_HOOK_FASTCALL PDGetTotalTime(void) {
             push eax
             push esi
             push ecx
-            call _alldiv
+            call _aulldiv
             mov dword ptr [ebp - 0x10], edx
             pop esi
             mov esp, ebp
@@ -2393,7 +2393,7 @@ int C2_NAKED C2_HOOK_FASTCALL PDGetMicroseconds(void) {
             push ecx
             push edx
             push eax
-            call _alldiv
+            call _aulldiv
             mov dword ptr [ebp - 0x10], edx
             pop esi
             mov esp, ebp
@@ -2509,7 +2509,7 @@ tU32 C2_NAKED C2_HOOK_FASTCALL PDGetElapsedMilliseconds(void) {
             push ecx
             push edx
             push eax
-            call _alldiv
+            call _aulldiv
             mov dword ptr [ebp - 0x10], edx
             pop esi
             mov esp, ebp
@@ -3311,7 +3311,7 @@ void C2_NAKED C2_HOOK_FASTCALL PDExtractFilename(char *pDest, const char *pPath)
             push eax
             mov ecx, dword ptr [ebp - 0x30c]
             push ecx
-            call sprintf
+            call _splitpath
             add esp, 0x14
             lea edx, [ebp - 0x204]
             push edx
@@ -3356,7 +3356,7 @@ void C2_NAKED C2_HOOK_FASTCALL PDExtractDirectory(char *pDest, const char *pPath
             push eax
             mov ecx, dword ptr [ebp - 0x30c]
             push ecx
-            call sprintf
+            call _splitpath
             add esp, 0x14
             lea edx, [ebp - 0x304]
             push edx
