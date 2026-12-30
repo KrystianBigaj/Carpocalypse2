@@ -846,7 +846,7 @@ br_error C2_NAKED C2_HOOK_CDECL BrRendererFacilityFind(br_renderer_facility** pr
         scalar_is_valid = 1;
         break;
     default:
-        abort();
+        break;
     }
     if (renderer_facility == NULL && destination != NULL) {
         destination->dispatch->_query((br_object*)destination, &renderer_facility, BRT_RENDERER_FACILITY_O);
@@ -1076,7 +1076,7 @@ br_error C2_NAKED C2_HOOK_CDECL BrPrimitiveLibraryFind(br_primitive_library** pp
         scalar_is_valid = 1;
         break;
     default:
-        abort();
+        break;
     }
     if (primitive_library == NULL && destination != NULL) {
         destination->dispatch->_query((br_object*)destination, &primitive_library, BRT_PRIMITIVE_LIBRARY_O);
@@ -1305,7 +1305,7 @@ br_error C2_NAKED C2_HOOK_CDECL BrGeometryFormatFind(br_geometry** pgf, br_rende
         scalar_is_valid = 1;
         break;
     default:
-        abort();
+        break;
     }
 
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(br_renderer_dispatch, _query, 0x2c);
@@ -1333,7 +1333,7 @@ br_error C2_NAKED C2_HOOK_CDECL BrGeometryFormatFind(br_geometry** pgf, br_rende
             return 0;
         }
     }
-    r = BrDevContainedFind((br_object**)&gf, format_type, object_name, NULL);
+    r = BrDevContainedFind((br_object**)&gf, format_type, "Default-Format", NULL);
     if (r == 0) {
         *pgf = gf;
         return 0;
@@ -1347,7 +1347,7 @@ br_error C2_NAKED C2_HOOK_CDECL BrGeometryFormatFind(br_geometry** pgf, br_rende
         }
     }
     BrDevCheckAdd(0, "softform", 0);
-    r = BrDevContainedFind((br_object**)&gf, format_type, object_name, NULL);
+    r = BrDevContainedFind((br_object**)&gf, format_type, "Default-Format", NULL);
     if (r == 0) {
         *pgf = gf;
         return 0;

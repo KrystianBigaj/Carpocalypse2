@@ -453,9 +453,17 @@ void C2_NAKED C2_HOOK_CDECL BrPointToScreenXYZOMany(br_vector3* screens, br_uint
         v1db.model_to_screen_valid = 1;
     }
 
+#ifndef BRENDER_FIX_BUGS
+    outcode = 0x0fff0000;
+#endif
     for (i = 0; i < npoints; i++) {
         BrMatrix4ApplyP(&sp, &points[i], &v1db.model_to_screen);
+#ifdef BRENDER_FIX_BUGS
         outcode = calculate_outcode(&sp);
+#else
+        /* The original starts every point with the outcode of the last one */
+        outcode ^= calculate_outcode(&sp) ^ 0x0fff0000;
+#endif
         outcodes[i] = outcode;
 
         if ((outcode & 0x00000fff) == 0) {
@@ -928,7 +936,7 @@ void C2_NAKED C2_HOOK_CDECL BrScreenXYZToCamera(br_vector3* point, br_actor* cam
     switch (data->type) {
     case BR_CAMERA_PARALLEL:
         point->v[0] = -0.5f * hx * data->width * data->aspect;
-        point->v[1] = -0.5f * hy * data->height / 2;
+        point->v[1] = -0.5f * hy * data->height;
         point->v[2] = vz;
         break;
     case BR_CAMERA_PERSPECTIVE_FOV:

@@ -668,13 +668,13 @@ int C2_NAKED C2_HOOK_STDCALL FopRead_OLD_MATERIAL_INDEX(br_datafile* df, br_uint
     }
     mip = BrResAllocate(v1db.res, num_materials * sizeof(*mip), BR_MEMORY_MATERIAL_INDEX);
     cp = mblock;
-    for (i = 0; i < (int)length; i++) {
+    for (i = 0; i < num_materials; i++) {
         mip[i] = BrMaterialFind(cp);
         while (*cp++ != '\0') {
         }
     }
     BrScratchFree(mblock);
-    DfPush(DF_MATERIAL_INDEX, mip, count);
+    DfPush(DF_MATERIAL_INDEX, mip, num_materials);
     return 0;
 #else
     __asm {
@@ -1089,7 +1089,8 @@ int C2_NAKED C2_HOOK_STDCALL FopRead_OLD_MODEL_1(br_datafile* df, br_uint_32 id,
     mp = BrModelAllocate(NULL, 0, 0);
     df->res = mp;
     df->prims->struct_read(df, &br_old_model_1_F, mp);
-    DfPush(DF_MODEL, df->res, 1);
+    df->res = NULL;
+    DfPush(DF_MODEL, mp, 1);
     return 0;
 #else
     __asm {
@@ -1457,7 +1458,6 @@ int C2_HOOK_STDCALL FopWrite_TRANSFORM(br_datafile* df, br_transform* t) {
         df->prims->chunk_write(df, tt->id, 0);
     } else {
         df->prims->chunk_write(df, tt->id, df->prims->struct_size(df, tt->fs, t));
-        df->prims->struct_size(df, tt->fs, &t);
         df->prims->struct_write(df, tt->fs, t);
     }
     return 0;

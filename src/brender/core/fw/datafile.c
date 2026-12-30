@@ -2138,7 +2138,7 @@ int C2_NAKED C2_HOOK_STDCALL DfStructSizeBinary(br_datafile* df, br_file_struct*
     for (m = 0; m < str->nmembers; m++) {
         sm = &str->members[m];
 
-        mp = ((unsigned char*)base) + sm->offset;
+        mp = base != NULL ? ((unsigned char*)base) + sm->offset : NULL;
 
         switch (scalarTypeConvert(df, sm->type)) {
         case DF_TYPE_BR_INT_8:
@@ -2607,8 +2607,12 @@ br_uint_32 C2_NAKED C2_HOOK_STDCALL StructWriteTextSub(br_datafile* df, br_file_
             BrFilePutChar(' ', df->h);
         }
 
-        // Modified from "%-10s", to ensure space after long type names
+#ifdef BRENDER_FIX_BUGS
+        /* The type names with ten characters and more need a space too */
         BrFilePrintf(df->h, "%-9s ", member_type_names[sm->type]);
+#else
+        BrFilePrintf(df->h, "%-10s", member_type_names[sm->type]);
+#endif
 
         switch (scalarTypeConvert(df, sm->type)) {
         case DF_TYPE_BR_INT_8:
@@ -6062,19 +6066,13 @@ br_datafile* C2_HOOK_STDCALL DfOpen(const char* name, int write, br_token scalar
 // FUNCTION: CARMA2_HW 0x0052cb80
 void C2_NAKED C2_HOOK_STDCALL DfClose(br_datafile* df) {
 #ifndef CARPOCALYPSE2_MATCHING
-    br_datafile* dfp;
 
-    while (1) {
-        if (DatafileStackTop > 0) {
-            if (DatafileStack[DatafileStackTop - 1].type == BR_MEMORY_FILE) {
-                break;
-            }
-            DfPop(DatafileStack[DatafileStackTop - 1].type, NULL);
-        }
+    while (DfTopType() != BR_MEMORY_FILE) {
+        DfPop(DfTopType(), NULL);
     }
-    dfp = DfPop(BR_MEMORY_FILE, NULL);
-    BrFileClose(dfp->h);
-    BrResFree(dfp);
+    DfPop(BR_MEMORY_FILE, NULL);
+    BrFileClose(df->h);
+    BrResFree(df);
 #else
     __asm {
             push esi

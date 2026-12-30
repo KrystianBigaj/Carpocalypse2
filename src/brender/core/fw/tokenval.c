@@ -72,7 +72,7 @@ void C2_HOOK_STDCALL templateResolveNames(br_tv_template* template) {
     br_tv_template_entry* tp;
     int n;
 
-    for (n = 0; n < template->n_map_entries; n++) {
+    for (n = 0; n < template->n_entries; n++) {
         tp = &template->entries[n];
         if (tp->name != NULL) {
             tp->token = BrTokenCreate(tp->name, BR_NULL_TOKEN);
@@ -96,6 +96,9 @@ void C2_NAKED C2_HOOK_STDCALL templateMakeMap(br_tv_template* template) {
     max = min = template->entries[0].token;
     for (i = 0; i < template->n_entries; i++) {
         tp = &template->entries[i];
+        if (tp->token == BR_NULL_TOKEN) {
+            continue;
+        }
         if (tp->token < min) {
             min = tp->token;
         }
@@ -116,6 +119,9 @@ void C2_NAKED C2_HOOK_STDCALL templateMakeMap(br_tv_template* template) {
 
     for (i = 0; i < template->n_entries; i++) {
         tp = &template->entries[i];
+        if (tp->token == BR_NULL_TOKEN) {
+            continue;
+        }
         e = tp->token - template->map_base;
         if (tp->flags & 0x1) {
             template->map_query_entry[e] = tp;
@@ -2076,7 +2082,12 @@ br_size_t C2_NAKED C2_HOOK_STDCALL ValueExtraSize(void* block, br_tv_template_en
     br_tv_custom* custp;
 
     if (tep->flags & 0x8) {
+#ifdef BRENDER_FIX_BUGS
         mem = (void*)&tep->offset;
+#else
+        /* The original takes the value itself as the address, unlike ValueQuery. */
+        mem = (void*)tep->offset;
+#endif
     } else {
         mem = (br_uint_8*)block + tep->offset;
     }
@@ -2124,7 +2135,7 @@ br_size_t C2_NAKED C2_HOOK_STDCALL ValueExtraSize(void* block, br_tv_template_en
     case 27:
         return 16 * sizeof(br_fixed_ls);
     case 28:
-        return (BrStrLen(*(char**)mem) + 1 + sizeof(int) - 1) / sizeof(int);
+        return (BrStrLen(*(char**)mem) + 1 + sizeof(int) - 1) / sizeof(int) * sizeof(int);
     case 29:
         t = 1;
         lp = *(br_uint_32**)mem;

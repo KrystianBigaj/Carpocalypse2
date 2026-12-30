@@ -98,9 +98,9 @@ br_angle C2_HOOK_CDECL BrFixedASin(br_fixed_ls a);
 
 br_angle C2_HOOK_CDECL BrFixedACos(br_fixed_ls a);
 
-br_angle C2_HOOK_CDECL BrFixedATan2(br_fixed_ls x, br_fixed_ls y);
+br_angle C2_HOOK_CDECL BrFixedATan2(br_fixed_ls y, br_fixed_ls x);
 
-br_angle C2_HOOK_CDECL BrFixedATan2Fast(br_fixed_ls x, br_fixed_ls y);
+br_angle C2_HOOK_CDECL BrFixedATan2Fast(br_fixed_ls y, br_fixed_ls x);
 
 br_uint_16 C2_HOOK_CDECL _BrISqrt32(br_uint_32 a);
 

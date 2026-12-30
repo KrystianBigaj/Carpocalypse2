@@ -781,10 +781,15 @@ void C2_NAKED C2_HOOK_CDECL BrFVector3NormaliseLP(br_fvector3* v1, const br_vect
 #ifndef CARPOCALYPSE2_MATCHING
     br_scalar scale;
 
+#ifdef BRENDER_FIX_BUGS
     scale = 1.f / (br_scalar)sqrt(BR_MAC3(v2->v[0], v2->v[0], v2->v[1], v2->v[1], v2->v[2], v2->v[2]));
-v1->v[0] = v2->v[0] * scale;
-        v1->v[1] = v2->v[1] * scale;
-        v1->v[2] = v2->v[2] * scale;
+#else
+    /* The original takes the length of the result, which is not set yet */
+    scale = 1.f / (br_scalar)sqrt(BR_MAC3(v1->v[0], v1->v[0], v1->v[1], v1->v[1], v1->v[2], v1->v[2]));
+#endif
+    v1->v[0] = v2->v[0] * scale;
+    v1->v[1] = v2->v[1] * scale;
+    v1->v[2] = v2->v[2] * scale;
 #else
     __asm {
             push ecx

@@ -83,9 +83,9 @@ br_uint_32 hitherYonTable[16] = {
     do {                                                                                                                                            \
         if (!((R)->flags & OUTCODES_ALL)) {                                                                                                         \
             br_scalar one_div_w = 1.f / (R)->comp[C_W];                                                                                             \
-            dest1->comp[C_SX] = renderer->state.cache.comp_offsets[C_SX] + renderer->state.cache.comp_scales[C_SX] * (R)->comp[C_X] * one_div_w;    \
-            dest2->comp[C_SY] = renderer->state.cache.comp_offsets[C_SY] + renderer->state.cache.comp_scales[C_SY] * (R)->comp[C_Y] * one_div_w;    \
-            dest3->comp[C_SZ] = renderer->state.cache.comp_offsets[C_SZ] + renderer->state.cache.comp_scales[C_SZ] * (R)->comp[C_Z] * one_div_w;    \
+            (R)->comp[C_SX] = renderer->state.cache.comp_offsets[C_SX] + renderer->state.cache.comp_scales[C_SX] * (R)->comp[C_X] * one_div_w;      \
+            (R)->comp[C_SY] = renderer->state.cache.comp_offsets[C_SY] + renderer->state.cache.comp_scales[C_SY] * (R)->comp[C_Y] * one_div_w;      \
+            (R)->comp[C_SZ] = renderer->state.cache.comp_offsets[C_SZ] + renderer->state.cache.comp_scales[C_SZ] * (R)->comp[C_Z] * one_div_w;      \
         }                                                                                                                                           \
     } while (0)
 
@@ -424,15 +424,13 @@ void C2_NAKED C2_HOOK_CDECL averageVerticesOnScreen(br_soft_renderer* renderer, 
 }
 
 static br_uint_32 OUTCODE_ORDINATE(br_uint_32 lValue, br_uint_32 rValue, br_uint_32* tableName1) {
-#if 0
     br_uint_32 ldown = lValue & 0x7fffffff;
     br_uint_32 rdown = rValue & 0x7fffffff;
-#endif
     br_uint_32 idx =
       (rValue & 0x80000000) / 2
     | (lValue & 0x80000000)
-    | (rValue - lValue) / 8
-    | ((lValue - rValue) & 0x80000000) / 4;
+    | (rdown - ldown) / 8
+    | ((ldown - rdown) & 0x80000000) / 4;
     return tableName1[idx >> 28];
 }
 
@@ -454,24 +452,25 @@ void C2_NAKED C2_HOOK_CDECL averageVertices(br_soft_renderer* renderer, brp_vert
     COMPUTE_COMPONENT_MID_POINT_VALUES(C_V);
 
     dest1->flags = OUTCODES_NOT
-            | OUTCODE_ORDINATE(dest1->comp_i[C_X], dest1->comp_i[C_W], rightLeftTable)
-            | OUTCODE_ORDINATE(dest1->comp_i[C_Y], dest1->comp_i[C_W], topBottomTable)
-            | OUTCODE_ORDINATE(dest1->comp_i[C_Z], dest1->comp_i[C_W], hitherYonTable);
+            ^ OUTCODE_ORDINATE(dest1->comp_i[C_X], dest1->comp_i[C_W], rightLeftTable)
+            ^ OUTCODE_ORDINATE(dest1->comp_i[C_Y], dest1->comp_i[C_W], topBottomTable)
+            ^ OUTCODE_ORDINATE(dest1->comp_i[C_Z], dest1->comp_i[C_W], hitherYonTable);
 
     dest2->flags = OUTCODES_NOT
-            | OUTCODE_ORDINATE(dest2->comp_i[C_X], dest2->comp_i[C_W], rightLeftTable)
-            | OUTCODE_ORDINATE(dest2->comp_i[C_Y], dest2->comp_i[C_W], topBottomTable)
-            | OUTCODE_ORDINATE(dest2->comp_i[C_Z], dest2->comp_i[C_W], hitherYonTable);
+            ^ OUTCODE_ORDINATE(dest2->comp_i[C_X], dest2->comp_i[C_W], rightLeftTable)
+            ^ OUTCODE_ORDINATE(dest2->comp_i[C_Y], dest2->comp_i[C_W], topBottomTable)
+            ^ OUTCODE_ORDINATE(dest2->comp_i[C_Z], dest2->comp_i[C_W], hitherYonTable);
 
     dest3->flags = OUTCODES_NOT
-            | OUTCODE_ORDINATE(dest3->comp_i[C_X], dest3->comp_i[C_W], rightLeftTable)
-            | OUTCODE_ORDINATE(dest3->comp_i[C_Y], dest3->comp_i[C_W], topBottomTable)
-            | OUTCODE_ORDINATE(dest3->comp_i[C_Z], dest3->comp_i[C_W], hitherYonTable);
+            ^ OUTCODE_ORDINATE(dest3->comp_i[C_X], dest3->comp_i[C_W], rightLeftTable)
+            ^ OUTCODE_ORDINATE(dest3->comp_i[C_Y], dest3->comp_i[C_W], topBottomTable)
+            ^ OUTCODE_ORDINATE(dest3->comp_i[C_Z], dest3->comp_i[C_W], hitherYonTable);
 
+#ifdef BRENDER_FIX_BUGS
+    /* The original compares a left over register instead of the type of the clip plane,
+     * so it never tests the new vertices against the clip planes */
     if (scache.user_clip_active) {
         int i;
-
-        /* VERIFYME: this is different from Carmageddon II and BRender sources  */
 
         for (i = 0; i < BR_ASIZE(renderer->state.clip); i++) {
             soft_state_clip* clip;
@@ -484,20 +483,21 @@ void C2_NAKED C2_HOOK_CDECL averageVertices(br_soft_renderer* renderer, brp_vert
 
             dot = BrVector4Dot((br_vector4*)&dest1->comp[C_X], &clip->plane);
             if (dot < 0) {
-                dest1->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << (BR_ASIZE(renderer->state.clip) - i - 1);
+                dest1->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << i;
             }
 
             dot = BrVector4Dot((br_vector4*)&dest2->comp[C_X], &clip->plane);
             if (dot < 0) {
-                dest2->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << (BR_ASIZE(renderer->state.clip) - i - 1);
+                dest2->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << i;
             }
 
             dot = BrVector4Dot((br_vector4*)&dest3->comp[C_X], &clip->plane);
             if (dot < 0) {
-                dest3->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << (BR_ASIZE(renderer->state.clip) - i - 1);
+                dest3->flags ^= (OUTCODE_USER | OUTCODE_N_USER) << i;
             }
         }
     }
+#endif
     if (!(dest1->flags & OUTCODES_ALL) && !(dest2->flags & OUTCODES_ALL) && !(dest3->flags & OUTCODES_ALL)) {
         br_scalar one_div_w1 = dest2->comp[C_W] * dest3->comp[C_W]; /* = w2 * w3 */
         br_scalar one_div_w2 = dest1->comp[C_W] * dest3->comp[C_W]; /* = w1 * w3 */

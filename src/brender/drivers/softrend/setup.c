@@ -34,7 +34,9 @@ static void eyeInModel(br_soft_renderer* self) {
             return;
         }
         if (self->state.matrix.view_to_screen_hint == BRT_PARALLEL) {
-            BrVector3Copy(&scache.eye_m, (br_vector3*)scache.view_to_model.m[2]);
+            scache.eye_m.v[0] = self->state.matrix.model_to_view.m[0][2];
+            scache.eye_m.v[1] = self->state.matrix.model_to_view.m[1][2];
+            scache.eye_m.v[2] = self->state.matrix.model_to_view.m[2][2];
             scache.eye_m.v[3] = 0.f;
             return;
         }
@@ -697,6 +699,7 @@ void C2_NAKED C2_HOOK_STDCALL ActiveLightsUpdate(br_soft_renderer* self) {
         case BRT_SPOT:
             BrMatrix34TApplyV(&alp->direction, &alp->s->direction, &self->state.matrix.model_to_view);
             BrVector3Normalise(&alp->direction, &alp->direction);
+            BrMatrix34ApplyP(&alp->position, &alp->s->position, &scache.view_to_model);
             break;
         case BRT_POINT:
         case BRT_POINT_LOCAL_1:

@@ -1915,11 +1915,14 @@ void C2_NAKED C2_HOOK_STDCALL lightingColourSpotAttnSpecular(br_soft_renderer* s
         return;
     }
     BrVector3InvScale(&dirn, &dirn, dist);
-    dot_spot = BrVector3Dot(&dirn, &alp->position);
+    dot_spot = BrVector3Dot(&dirn, &alp->direction);
     if (dot_spot < alp->s->spot_outer) {
         return;
     }
     dot = BrVector3Dot(&dirn, n);
+    if (dot <= 0.f) {
+        return;
+    }
     dist2 = (dist < 180.f) ? dist * dist : 32767.f;
 
     l = self->state.surface.kd * dot;

@@ -214,10 +214,10 @@ void C2_NAKED C2_HOOK_STDCALL lexerAdvance(br_lexer* l) {
         if (l->source->next == '\"') {
             for (n = 0; n < l->string_buffer_size; n++) {
                 l->source->getchar(l->source);
-                l->string_buffer[n] = l->source->next;
                 if ((l->source->next == '\"') || (l->source->next == '\n') || (l->source->next == -1)) {
                     break;
                 }
+                l->string_buffer[n] = l->source->next;
             }
             if (l->source->next != '\"') {
                 l->current.id = T_ERROR;
@@ -257,8 +257,8 @@ void C2_NAKED C2_HOOK_STDCALL lexerAdvance(br_lexer* l) {
         if (BrIsDigit(l->source->next) != 0) {
             got_point = 0;
             l->string_buffer[0] = l->source->next;
+            l->source->getchar(l->source);
             for (n = 1; n < l->string_buffer_size - 1; n++) {
-                l->source->getchar(l->source);
                 if (l->source->next == '.') {
                     got_point = 1;
                 } else if (!(('0' <= l->source->next && l->source->next <= '9')
@@ -267,6 +267,7 @@ void C2_NAKED C2_HOOK_STDCALL lexerAdvance(br_lexer* l) {
                     break;
                 }
                 l->string_buffer[n] = l->source->next;
+                l->source->getchar(l->source);
             }
             l->string_buffer[n] = '\0';
             if (got_point != 0) {
@@ -1182,15 +1183,15 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseVectorFixed(br_lexer* l, br_fixed_ls* v,
         *v = BrParseFixed(l);
         v++;
         if (l->current.id == T_RSQUARE) {
+#ifdef BRENDER_FIX_BUGS
             n++;
+#endif
             break;
         }
-        if (n != max - 1) {
-            if (l->current.id == T_COMMA) {
-                l->advance(l);
-            } else {
-                BrLexerTokenError(l, T_COMMA);
-            }
+        if (l->current.id == T_COMMA) {
+            l->advance(l);
+        } else {
+            BrLexerTokenError(l, T_COMMA);
         }
     }
     if (l->current.id == T_RSQUARE) {
@@ -1198,7 +1199,12 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseVectorFixed(br_lexer* l, br_fixed_ls* v,
     } else {
         BrLexerTokenError(l, T_RSQUARE);
     }
+#ifdef BRENDER_FIX_BUGS
     return n;
+#else
+    /* The original counts one too many when the bracket is missing */
+    return n + 1;
+#endif
 #else
     __asm {
             push ebx
@@ -1303,15 +1309,15 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseVectorFloat(br_lexer* l, br_float* v, br
         *v = BrParseFloat(l);
         v++;
         if (l->current.id == T_RSQUARE) {
+#ifdef BRENDER_FIX_BUGS
             n++;
+#endif
             break;
         }
-        if (n != max - 1) {
-            if (l->current.id == T_COMMA) {
-                l->advance(l);
-            } else {
-                BrLexerTokenError(l, T_COMMA);
-            }
+        if (l->current.id == T_COMMA) {
+            l->advance(l);
+        } else {
+            BrLexerTokenError(l, T_COMMA);
         }
     }
     if (l->current.id == T_RSQUARE) {
@@ -1319,7 +1325,12 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseVectorFloat(br_lexer* l, br_float* v, br
     } else {
         BrLexerTokenError(l, T_RSQUARE);
     }
+#ifdef BRENDER_FIX_BUGS
     return n;
+#else
+    /* The original counts one too many when the bracket is missing */
+    return n + 1;
+#endif
 #else
     __asm {
             push ebx
@@ -1455,15 +1466,16 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseMatrixFixed(br_lexer* l, br_fixed_ls* m,
 #endif
         BrParseVectorFixed(l, m, width);
         if (l->current.id == T_RSQUARE) {
+#ifdef BRENDER_FIX_BUGS
+            /* The original does not count the last row */
             n++;
+#endif
             break;
         }
-        if (n != max_h - 1) {
-            if (l->current.id == T_COMMA) {
-                l->advance(l);
-            } else {
-                BrLexerTokenError(l, T_COMMA);
-            }
+        if (l->current.id == T_COMMA) {
+            l->advance(l);
+        } else {
+            BrLexerTokenError(l, T_COMMA);
         }
     }
     if (l->current.id == T_RSQUARE) {
@@ -1572,15 +1584,16 @@ br_int_32 C2_NAKED C2_HOOK_CDECL BrParseMatrixFloat(br_lexer* l, br_float* m, br
 #endif
         BrParseVectorFloat(l, m, width);
         if (l->current.id == T_RSQUARE) {
+#ifdef BRENDER_FIX_BUGS
+            /* The original does not count the last row */
             n++;
+#endif
             break;
         }
-        if (n != max_h - 1) {
-            if (l->current.id == T_COMMA) {
-                l->advance(l);
-            } else {
-                BrLexerTokenError(l, T_COMMA);
-            }
+        if (l->current.id == T_COMMA) {
+            l->advance(l);
+        } else {
+            BrLexerTokenError(l, T_COMMA);
         }
     }
     if (l->current.id == T_RSQUARE) {

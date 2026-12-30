@@ -154,6 +154,7 @@ br_scalar C2_NAKED C2_HOOK_CDECL BrMatrix23Inverse(br_matrix23* B, const br_matr
         return BR_SCALAR(0.f);
     }
     idet = 1 / det;
+#ifdef BRENDER_FIX_BUGS
     B(0, 0) = A(1, 1) * idet;
     B(0, 1) = -A(0, 1) * idet;
     B(1, 0) = -A(1, 0) * idet;
@@ -161,6 +162,16 @@ br_scalar C2_NAKED C2_HOOK_CDECL BrMatrix23Inverse(br_matrix23* B, const br_matr
     B(2, 0) = BR_MAC2(A(1, 0), A(2, 1), -A(2, 0), A(1, 1)) * idet;
     B(2, 1) = BR_MAC2(-A(2, 1), A(0, 0), A(0, 1), A(2, 0)) * idet;
     return det;
+#else
+    /* The original mixes up the determinant and its inverse */
+    B(0, 0) = A(1, 1) * idet;
+    B(0, 1) = -A(0, 1) * det;
+    B(1, 0) = -A(1, 0) * det;
+    B(1, 1) = A(0, 0) * idet;
+    B(2, 0) = BR_MAC2(A(1, 0), A(2, 1), -A(2, 0), A(1, 1)) * det;
+    B(2, 1) = BR_MAC2(-A(2, 1), A(0, 0), A(0, 1), A(2, 0)) * det;
+    return idet;
+#endif
 #else
     __asm {
             push ecx

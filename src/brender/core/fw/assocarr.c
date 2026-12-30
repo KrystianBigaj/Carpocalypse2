@@ -72,7 +72,11 @@ br_error C2_NAKED C2_HOOK_STDCALL BrAssociativeArraySetEntry(br_associative_arra
     }
     temp = BrResAllocate(pArray, (pArray->max_elements + 10) * sizeof(br_token_value), BR_MEMORY_APPLICATION);
     BrMemCpy(temp, pArray->tv, pArray->max_elements * sizeof(br_token_value));
+#ifdef BRENDER_FIX_BUGS
     BrResFree(pArray->tv);
+#else
+    BrMemFree(pArray->tv);
+#endif
     pArray->tv = temp;
     if (temp == NULL) {
         return 0x1002;

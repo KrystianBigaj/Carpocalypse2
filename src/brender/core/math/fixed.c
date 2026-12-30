@@ -1102,7 +1102,12 @@ br_angle C2_NAKED C2_HOOK_CDECL BrFixedASin(br_fixed_ls a) {
     assert(a <= BrFloatToFixed(1.f) && "a must be <= BrFloatToFixed(1.f)");
     assert(a >= BrFloatToFixed(-1.f) && "a must be >= BrFloatToFixed(-1.f)");
 
+#ifdef BRENDER_FIX_BUGS
     return fixed_lut_interpolate(fixed_asin_table, (a+0x10000) >> 1);
+#else
+    /* The original gives the angle of -1 for 1 */
+    return fixed_lut_interpolate(fixed_asin_table, (br_uint_16)((a+0x10000) >> 1));
+#endif
 #else
     __asm {
             push ebp
@@ -1138,7 +1143,12 @@ br_angle C2_NAKED C2_HOOK_CDECL BrFixedACos(br_fixed_ls a) {
     assert(a <= BrFloatToFixed(1.f) && "a must be <= BrFloatToFixed(1.f)");
     assert(a >= BrFloatToFixed(-1.f) && "a must be >= BrFloatToFixed(-1.f)");
 
+#ifdef BRENDER_FIX_BUGS
     return fixed_lut_interpolate(fixed_acos_table, (a+0x10000) >> 1);
+#else
+    /* The original gives the angle of -1 for 1 */
+    return fixed_lut_interpolate(fixed_acos_table, (br_uint_16)((a+0x10000) >> 1));
+#endif
 #else
     __asm {
             push ebp
@@ -1169,7 +1179,7 @@ br_angle C2_NAKED C2_HOOK_CDECL BrFixedACos(br_fixed_ls a) {
 }
 
 // FUNCTION: CARMA2_HW 0x005375af
-br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2(br_fixed_ls x, br_fixed_ls y) {
+br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2(br_fixed_ls y, br_fixed_ls x) {
 #ifndef CARPOCALYPSE2_MATCHING
 
     if (y > 0) {
@@ -1460,7 +1470,7 @@ br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2(br_fixed_ls x, br_fixed_ls y) {
 }
 
 // FUNCTION: CARMA2_HW 0x005377b3
-br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2Fast(br_fixed_ls x, br_fixed_ls y) {
+br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2Fast(br_fixed_ls y, br_fixed_ls x) {
 #ifndef CARPOCALYPSE2_MATCHING
     if (y > 0) {
         if (x >= 0) {
@@ -1492,6 +1502,11 @@ br_angle C2_NAKED C2_HOOK_CDECL BrFixedATan2Fast(br_fixed_ls x, br_fixed_ls y) {
             } else {
                 return 0xc000 - (((((br_uint_64)x)<<32) / y) >> 19);                                            // 3 * PI / 2 - atan(x / y)
             }
+#ifndef BRENDER_FIX_BUGS
+        } else if (x == 0) {
+            /* The original takes the wrong branch here */
+            return 0xa000;
+#endif
         } else {
             if (x < y) {
                 return 0xc000 + (((((br_uint_64)x)<<32) / y) >> 19);                                            // 3 * PI / 2 + atan(x / y)

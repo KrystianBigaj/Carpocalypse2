@@ -1866,7 +1866,11 @@ br_error C2_NAKED C2_HOOK_CDECL _M_br_device_pixelmap_gen_textBounds(br_device_p
     }
     j = BrStrLen(text);
     for (i = 0; i < j; i++) {
+#ifdef BRENDER_FIX_BUGS
         rect->w += font->width[(br_uint_8)text[i]] + 1;
+#else
+        rect->w += font->width[(br_int_8)text[i]] + 1;
+#endif
     }
     rect->w -= 1;
     return 0;

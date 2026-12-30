@@ -44,7 +44,10 @@ C2_NAKED br_node* C2_HOOK_CDECL BrRemHead(br_list* list) {
         return NULL;
     }
     list->head = n->next;
+#ifdef BRENDER_FIX_BUGS
+    /* The original leaves the back link of the new head as it was */
     n->next->prev = (br_node*)&list->head;
+#endif
     return n;
 #else
     __asm {
@@ -84,7 +87,10 @@ C2_NAKED br_node* C2_HOOK_CDECL BrRemTail(br_list* list) {
         return NULL;
     }
     list->tail = n->prev;
+#ifdef BRENDER_FIX_BUGS
+    /* The original leaves the forward link of the new tail as it was */
     n->prev->next = (br_node*)&list->_null;
+#endif
     return n;
 #else
     __asm {

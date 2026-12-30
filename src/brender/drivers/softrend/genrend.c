@@ -1639,8 +1639,6 @@ void C2_NAKED C2_HOOK_CDECL Vertex_SurfaceComponentsSurf(br_geometry* self, br_s
             continue;
         }
 
-        TRANSFORM_VERTEX((br_vector4*)(tvp->comp + C_X), &vp->p, &scache.model_to_screen);
-
         for (i = 0; i < renderer->state.cache.nvertex_fns; i++) {
             renderer->state.cache.vertex_fns[i]((br_renderer*)renderer, &vp->p, &vp->map, &vp->n, scache.colour, tvp->comp);
         }
@@ -1867,8 +1865,6 @@ void C2_NAKED C2_HOOK_CDECL Vertex_SurfaceComponentsGeom(br_geometry* self, br_s
         if (rend.vertex_counts[v] == 0) {
             continue;
         }
-
-        TRANSFORM_VERTEX((br_vector4*)(tvp->comp + C_X), &vp->p, &scache.model_to_screen);
 
         for (i = 0; i < renderer->state.cache.nvertex_fns; i++) {
             renderer->state.cache.vertex_fns[i]((br_renderer*)renderer, &vp->p, &vp->map, &vp->n, rend.vertex_colours[v], tvp->comp);
