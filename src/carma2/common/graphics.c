@@ -2200,7 +2200,7 @@ void C2_NAKED C2_HOOK_FASTCALL ProcessShadow(tCar_spec* pCar, br_actor* pWorld, 
                         GetOilSpillDetails(i, &oily_actor, &oily_size);
                         if (oily_actor) {
                             MungeIndexedOilsHeightAboveGround(i);
-                            BrZbSceneRenderAdd(oily_actor);
+                            BrZbsSceneRenderAdd(oily_actor);
                         }
                     }
                 }

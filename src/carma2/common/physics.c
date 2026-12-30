@@ -12108,7 +12108,7 @@ void C2_HOOK_FASTCALL MakeObjectDoSomething(tPhysics_object* pObject, tPhysics_o
     C2_HOOK_STATIC_ASSERT_STRUCT_OFFSET(tPhysics_object, parent, 0x228);
 
     if (pObject->disable_move_rotate) {
-        while (pObject->parent != NULL && pObject->parent->physics_joint1 != NULL && pObject->parent->physics_joint1->type != eJoint_none) {
+        while (pObject->parent != NULL && pObject->physics_joint1 != NULL && pObject->physics_joint1->type != eJoint_none) {
             pObject = pObject->parent;
         }
         pObject->box_face_ref = gFace_num__car - 2;
@@ -14306,7 +14306,7 @@ undefined4 C2_NAKED C2_HOOK_FASTCALL FUN_004c3b60(float* param_1, float* param_2
   do {
     fVar6 = gFLOAT_0058a8ec;
     if ((0x31 < local_8d8) && (local_8c8 == -1)) {
-      PhysicsWarning("Solver exceeded iteration limit");
+      PhysicsWarning("Matrix solve loop overflow");
       return 0xffffffff;
     }
     puVar2 = local_1e0 + local_8d8 * 2;

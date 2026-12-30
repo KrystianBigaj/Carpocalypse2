@@ -614,7 +614,7 @@ C2_NAKED char* C2_HOOK_FASTCALL PFfgets(char* buffer, br_size_t size, FILE* pFil
     twtFile = &gTwatVfsFiles[(uintptr_t)pFile];
     writePtr = buffer;
     for (i = 0; i < (int)size - 1; i++) {
-        c = (int)*twtFile->pos++;
+        c = (tS8)*twtFile->pos++;
         if (c == -1) {
             *writePtr = '\0';
             twtFile->error = -1;
@@ -778,7 +778,7 @@ br_size_t C2_NAKED C2_HOOK_FASTCALL PFfread(void* buf, br_size_t size, unsigned 
     tU8 *pos;
     tU8 *end;
 
-    if ((uintptr_t)f >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles) + 1) {
+    if ((uintptr_t)f >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
         return fread(buf, size, n, f);
     }
     read_size = size * n;

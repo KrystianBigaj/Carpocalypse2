@@ -2836,6 +2836,7 @@ void C2_HOOK_FASTCALL CheckToggles(int pRacing) {
     int i;
     int new_state;
 
+    CheckKeysForMouldiness();
     for (i = 0; i < CARPOCALYPSE2_ASIZE(gToggle_array); i++) {
         if (!pRacing && gToggle_array[i].in_game_only) {
             continue;

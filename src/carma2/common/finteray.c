@@ -7863,7 +7863,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00425ca0(tPhysics_object* pObject1, tPhysics_o
             BrMatrix34ApplyP(&vertices2_for_shape[1], &point, &actor2_to_actor1);
             break;
         default:
-            PhysicsError(ePhysicsError_UnknownShapeType, NULL);
+            PhysicsError(ePhysicsError_UnknownShapeType, "");
             point_count = 0;
             break;
         }
@@ -7933,7 +7933,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00425ca0(tPhysics_object* pObject1, tPhysics_o
             BrMatrix34TApplyV(&vertices1_for_shape[1], &translated_point, &actor2_to_actor1);
             break;
         default:
-            PhysicsError(ePhysicsError_UnknownShapeType, NULL);
+            PhysicsError(ePhysicsError_UnknownShapeType, "");
             point_count = 0;
             break;
         }

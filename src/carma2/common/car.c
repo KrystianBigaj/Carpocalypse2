@@ -15335,12 +15335,12 @@ void C2_HOOK_FASTCALL MoveWithWheels(tCar_spec* pCar, br_vector3* pDir, int pMan
 
     if (pCar != NULL && pCar->speed <= 0.0001f && !gCamera_mode) {
         if (pManual_swing) {
-            if (gCamera_yaw > BrDegreeToAngle(180)) {
-                yaw = gCamera_yaw - BrDegreeToAngle(180);
+            if (gCamera_yaw > BR_ANGLE_DEG(180)) {
+                yaw = gCamera_yaw - BR_ANGLE_DEG(180);
             } else {
                 yaw = gCamera_yaw;
             }
-            if (yaw > BrDegreeToAngle(45) && yaw < BrDegreeToAngle(135)) {
+            if (yaw > BR_ANGLE_DEG(45) && yaw < BR_ANGLE_DEG(135)) {
                 if (move_with_wheels) {
                     theta = BrRadianToAngle(atan2f(pCar->wpos[0].v[2] * pCar->curvature, 1.f));
                     gCamera_yaw += (-2 * gCamera_sign + 1) * theta;
