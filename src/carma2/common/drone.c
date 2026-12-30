@@ -2337,8 +2337,27 @@ void C2_HOOK_FASTCALL DisposeDronesRaceStuff(void) {
 // FUNCTION: CARMA2_HW 0x004020e0
 void C2_NAKED C2_HOOK_FASTCALL MakeAISimpleEditSectionHere(br_model* pModel, int pVert_index, int pFace_index, tDrone_path_node* pNode, br_vector3* pPos, br_material* pMaterial1, br_material* pMaterial2) {
 #ifndef CARPOCALYPSE2_MATCHING
+    br_vertex* vertices = &pModel->vertices[pVert_index];
+    br_face* faces = &pModel->faces[pFace_index];
+    int i;
 
-    NOT_IMPLEMENTED();
+    /* An upright strip from the node to the position */
+    for (i = 0; i < 4; i++) {
+        const br_vector3* end = i % 2 == 0 ? &pNode->position : pPos;
+
+        BrVector3Set(&vertices[i].p, end->v[0], end->v[1] + .15f, end->v[2]);
+        vertices[i].p.v[1] += i < 2 ? .1f : -.1f;
+    }
+    faces[0].vertices[0] = pVert_index + 1;
+    faces[0].vertices[1] = pVert_index + 3;
+    faces[0].vertices[2] = pVert_index + 2;
+    faces[0].smoothing = 0xffff;
+    faces[0].material = pMaterial1;
+    faces[1].vertices[0] = pVert_index;
+    faces[1].vertices[1] = pVert_index + 1;
+    faces[1].vertices[2] = pVert_index + 2;
+    faces[1].smoothing = 0xffff;
+    faces[1].material = pMaterial2;
 #else
     __asm {
             sub esp, 0x18
