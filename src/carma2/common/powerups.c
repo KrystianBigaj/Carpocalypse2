@@ -331,7 +331,7 @@ extern void C2_HOOK_FASTCALL TimerString(tU32 pTime, char* pStr, undefined4 pArg
 extern tPath_name gApplication_path;
 extern br_actor* gCamera;
 extern float gCamera_angle;
-extern float gCosine_array[64];
+extern float gCosine_array[65];
 extern int gCount_mutant_tail_parts;
 extern int gDRFont_to_polyfont_mapping[24];
 extern int gDisable_sound;

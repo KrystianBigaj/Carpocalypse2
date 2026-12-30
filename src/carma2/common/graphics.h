@@ -11,7 +11,7 @@ extern char* gCurrent_palette_pixels;
 extern int gFaded_palette;
 extern br_pixelmap* gCurrent_splash;
 extern tWobble_spec gWobble_array[5];
-extern float gCosine_array[64];
+extern float gCosine_array[65];
 extern br_pixelmap* gCurrent_palette;
 extern br_pixelmap* gRender_palette;
 extern tDR_font gFonts[28];

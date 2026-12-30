@@ -354,7 +354,7 @@ extern br_pixelmap* gBack_screen;
 extern br_matrix34 gCar_in_map_space;
 extern tCar_spec* gCar_to_view;
 extern int gCheckpoint_finder_enabled;
-extern float gCosine_array[64];
+extern float gCosine_array[65];
 extern int gCount_smashable_race_targets;
 extern tGraf_data* gCurrent_graf_data;
 extern tNet_game_details* gCurrent_net_game;
