@@ -199,7 +199,7 @@ void KeyBegin(void) {
     gScan_code[88] = SDL_SCANCODE_KP_MULTIPLY;
     gScan_code[89] = SDL_SCANCODE_KP_MINUS;
     gScan_code[90] = SDL_SCANCODE_KP_PLUS;
-    gScan_code[91] = SDL_SCANCODE_KP_DECIMAL;
+    gScan_code[91] = SDL_SCANCODE_KP_PERIOD;
     gScan_code[92] = 0;
     gScan_code[93] = SDL_SCANCODE_KP_0;
     gScan_code[94] = SDL_SCANCODE_KP_1;
@@ -223,7 +223,7 @@ void KeyBegin(void) {
     gScan_code[112] = SDL_SCANCODE_F10;
     gScan_code[113] = SDL_SCANCODE_F11;
     gScan_code[114] = SDL_SCANCODE_F12;
-    gScan_code[115] = SDL_SCANCODE_SYSREQ;
+    gScan_code[115] = SDL_SCANCODE_PRINTSCREEN;
     gScan_code[116] = SDL_SCANCODE_SCROLLLOCK;
     gScan_code[117] = 0xff;
     gScan_code[118] = SDL_SCANCODE_SPACE;
