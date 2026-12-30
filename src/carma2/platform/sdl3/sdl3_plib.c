@@ -133,8 +133,7 @@ typedef struct br_primitive_state_sdl {
         br_uint_32 timestamp_transform;
     } surface;
     struct {
-        void* last_block;
-        br_token last_type;
+        void* blocks; /* one for each combination of flags */
         br_uint_32 timestamp_prim;
         br_uint_32 timestamp_out;
         /* Material map_transform (2x3 matrix: scale/translate UVs) */
@@ -682,6 +681,7 @@ typedef struct local_block_sdl {
     brp_block p;
     br_primitive_state_sdl* state;
     br_uint_32 sig;
+    struct local_block_sdl* next;
 } local_block_sdl;
 
 /* Resolve a palette index for INDEX_8 textures (0 if the palette format is
@@ -1073,6 +1073,7 @@ static br_error C2_HOOK_CDECL state_renderBegin(br_primitive_state_sdl* self, br
     br_uint_32 flags;
 
     (void)subdivide_tolerance;
+    (void)no_render;
     *ranges_changed = 1;
 
     flags = self->prim.flags;
@@ -1094,28 +1095,23 @@ static br_error C2_HOOK_CDECL state_renderBegin(br_primitive_state_sdl* self, br
     self->cache.map_transform[1][0] = 0.0f; self->cache.map_transform[1][1] = 1.0f;
     self->cache.map_transform[2][0] = 0.0f; self->cache.map_transform[2][1] = 0.0f;
 
-    /* Invalidate cached block if texture or flags changed */
-    if (self->cache.last_type == BRT_TRIANGLE) {
-        lb = (local_block_sdl*)self->cache.last_block;
+    /* MUST always report changed: softrend gates its per-group scratch
+     * allocation (temp faces/vertices/counters, sized for the current group,
+     * plus the vertex_heap_pointers memset used by bucket sharing) on
+     * block_changed. Reporting 0 reuses a previous group's scratch:
+     * out-of-bounds temp writes when the group is bigger (memory corruption,
+     * holes that move with the camera) and stale shared heap vertices
+     * (stretched triangles, wrong colours). */
+    *block_changed = 1;
+    for (lb = self->cache.blocks; lb != NULL; lb = lb->next) {
         if (lb->sig == flags) {
             *blocks = &lb->p;
-            /* MUST still report changed: softrend gates its per-group
-             * scratch allocation (temp faces/vertices/counters, sized for
-             * the current group, plus the vertex_heap_pointers memset used
-             * by bucket sharing) on block_changed. Reporting 0 reuses a
-             * previous group's scratch: out-of-bounds temp writes when the
-             * group is bigger (memory corruption, holes that move with the
-             * camera) and stale shared heap vertices (stretched triangles,
-             * wrong colours). Reusing the block object itself is still fine
-             * (no leak); only the refresh signal matters. */
-            *block_changed = 1;
-            (void)no_render;
             return 0;
         }
-        /* Texture/flags changed - fall through to create new block */
     }
 
-    lb = BrResAllocate(self, sizeof(*lb), BR_MEMORY_OBJECT);
+    /* This is no object: with that class, BRender would call its free function. */
+    lb = BrResAllocate(self, sizeof(*lb), BR_MEMORY_OBJECT_DATA);
     if (lb == NULL) {
         return SDL_PRIM_UNSUPPORTED;
     }
@@ -1155,11 +1151,9 @@ static br_error C2_HOOK_CDECL state_renderBegin(br_primitive_state_sdl* self, br
     lb->p.subdivide_tolerance = 0;
     lb->state = self;
 
-    self->cache.last_block = lb;
-    self->cache.last_type = BRT_TRIANGLE;
+    lb->next = self->cache.blocks;
+    self->cache.blocks = lb;
     *blocks = &lb->p;
-    *block_changed = 1;
-    (void)no_render;
     return 0;
 }
 
@@ -1402,8 +1396,7 @@ static br_error C2_HOOK_CDECL lib_stateNew(br_primitive_library_sdl* self, br_pr
     s->prim.map_interpolation = BRT_NONE;
     s->prim.map_width_limit = BRT_WRAP;
     s->prim.map_height_limit = BRT_WRAP;
-    s->cache.last_block = NULL;
-    s->cache.last_type = BR_NULL_TOKEN;
+    s->cache.blocks = NULL;
 
     *pstate = (br_primitive_state*)s;
     return 0;
