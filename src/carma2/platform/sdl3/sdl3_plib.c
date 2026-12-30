@@ -27,6 +27,8 @@
 #include <math.h>
 #include <string.h>
 
+#include <SDL3/SDL_stdinc.h>
+
 
 #define SDL_PRIM_UNSUPPORTED 0x1002
 
@@ -91,6 +93,10 @@ typedef struct br_primitive_state_sdl {
         br_token map_interpolation;
         br_token map_width_limit;
         br_token map_height_limit;
+        br_token fog_type;
+        br_colour fog_colour;
+        br_float fog_min;
+        br_float fog_max;
         br_uint_32 timestamp;
         br_uint_32 timestamp_major;
     } prim;
@@ -343,6 +349,10 @@ static br_tv_template_entry primitiveSdlTemplateEntries[] = {
     { BRT_MAP_INTERPOLATION_T,  0, offsetof(br_primitive_state_sdl, prim.map_interpolation),  0x7, 0x3,  },
     { BRT_MAP_WIDTH_LIMIT_T,    0, offsetof(br_primitive_state_sdl, prim.map_width_limit),    0x7, 0x3,  },
     { BRT_MAP_HEIGHT_LIMIT_T,   0, offsetof(br_primitive_state_sdl, prim.map_height_limit),   0x7, 0x3,  },
+    { BRT_FOG_T,                0, offsetof(br_primitive_state_sdl, prim.fog_type),           0x7, 0x3,  },
+    { BRT_FOG_RGB,              0, offsetof(br_primitive_state_sdl, prim.fog_colour),         0x7, 0x3,  },
+    { BRT_FOG_MIN_F,            0, offsetof(br_primitive_state_sdl, prim.fog_min),            0x7, 0x3,  },
+    { BRT_FOG_MAX_F,            0, offsetof(br_primitive_state_sdl, prim.fog_max),            0x7, 0x3,  },
 };
 
 static br_tv_template_entry cullSdlTemplateEntries[] = {
@@ -628,6 +638,7 @@ static br_error C2_HOOK_CDECL state_stateDefault(br_primitive_state_sdl* self, b
     self->prim.index_shade = NULL;
     self->prim.index_blend = NULL;
     self->prim.alpha_val = 1.f;
+    self->prim.fog_type = BRT_NONE;
     self->prim.colour_type = BRT_DEFAULT;
     self->prim.map_interpolation = BRT_NONE;
     self->prim.map_width_limit = BRT_WRAP;
@@ -650,6 +661,10 @@ static br_error C2_HOOK_CDECL state_stateCopy(br_primitive_state_sdl* self, br_p
         self->prim.index_blend = src->prim.index_blend;
         self->prim.colour_type = src->prim.colour_type;
         self->prim.alpha_val = src->prim.alpha_val;
+        self->prim.fog_type = src->prim.fog_type;
+        self->prim.fog_colour = src->prim.fog_colour;
+        self->prim.fog_min = src->prim.fog_min;
+        self->prim.fog_max = src->prim.fog_max;
         self->prim.map_interpolation = src->prim.map_interpolation;
         self->prim.map_width_limit = src->prim.map_width_limit;
         self->prim.map_height_limit = src->prim.map_height_limit;
@@ -706,527 +721,349 @@ static int sdlPaletteLookup(br_pixelmap* pal, unsigned idx, unsigned* r, unsigne
     }
 }
 
+/* A value that is linear on the screen, relative to the third vertex of a triangle */
+typedef struct tSdl_plane {
+    double origin;
+    double step_x;
+    double step_y;
+} tSdl_plane;
+
+/* The position of a triangle on the screen. Doubles are needed for the thin
+ * triangles of a road that runs to the horizon: there the area is the
+ * difference of two large and nearly equal products. */
+typedef struct tSdl_triangle {
+    double x[3];
+    double y[3];
+    double area;
+} tSdl_triangle;
+
+static tSdl_plane sdlMakePlane(const tSdl_triangle* tri, double a0, double a1, double a2) {
+    tSdl_plane plane;
+
+    a0 -= a2;
+    a1 -= a2;
+    plane.origin = a2;
+    plane.step_x = (a0 * (tri->y[1] - tri->y[2]) + a1 * (tri->y[2] - tri->y[0])) / tri->area;
+    plane.step_y = (a0 * (tri->x[2] - tri->x[1]) + a1 * (tri->x[0] - tri->x[2])) / tri->area;
+    return plane;
+}
+
+static double sdlPlaneValue(const tSdl_plane* plane, double dx, double dy) {
+    return plane->origin + dx * plane->step_x + dy * plane->step_y;
+}
+
+static int sdlTexelIndex(double value, int size, br_token wrap) {
+    int i = (int)value;
+
+    if (i > value) {
+        i -= 1;
+    }
+    if (wrap == BRT_WRAP) {
+        if ((size & (size - 1)) == 0) {
+            return i & (size - 1);
+        }
+        i %= size;
+        return i < 0 ? i + size : i;
+    }
+    if (wrap == BRT_MIRROR) {
+        i %= 2 * size;
+        if (i < 0) {
+            i += 2 * size;
+        }
+        return i >= size ? 2 * size - 1 - i : i;
+    }
+    return i < 0 ? 0 : i >= size ? size - 1 : i;
+}
+
+static float sdlLimitColour(double value) {
+    return value < 0.0 ? 0.f : value > 255.0 ? 255.f : (float)value;
+}
+
 /*
- * Screen-space affine triangle with texture, depth, key and blend.
- * Vertices carry comp_f: C_SX, C_SY (pixels), C_SZ (depth), C_U, C_V,
- * and optionally C_R, C_G, C_B (0..255) when smooth.
+ * Draws a triangle with texture, light, depth, colour key, fog and opacity.
+ * The vertices have comp_f: C_SX, C_SY (pixels), C_SZ (depth), C_W, C_U, C_V,
+ * and comp_i: C_R, C_G, C_B (0..255) if they are smooth.
  */
 static void C2_HOOK_CDECL sdlTriangleRender(brp_block* block, brp_vertex* v0, brp_vertex* v1, brp_vertex* v2) {
-    local_block_sdl* lb = (local_block_sdl*)block;
-    br_primitive_state_sdl* state = lb->state;    br_buffer_stored_sdl* tex;
-    br_buffer_stored_sdl* shade;
-    br_device_pixelmap* colour_pm;
-    br_device_pixelmap* depth_pm;
-    br_uint_16* colour_base;
-    br_uint_16* depth_base;
-    int cb_row, db_row;
-    int cw, ch;
-    int bx, by;
-    /* Screen-space positions and the edge-function denominator are kept in
-     * double precision: for thin grazing-angle triangles (road running to the
-     * horizon, edge-on car fins) the area term is the difference of two large
-     * nearly-equal products, and float32 rounding turns it (and every
-     * barycentric weight derived from it) into garbage. Garbage UVs then hit
-     * magenta chroma-key texels and get discarded, leaving angle-dependent
-     * holes. */
-    double x0, y0, x1, y1, x2, y2;
-    double den;
-    int y_start, y_end, y;
-    float alpha_val;
-    br_uint_32 prim_flags;
-    int smooth;
-    int is_2d_ui;
-    /* Perspective-correct UV interpolation */
-    double u_over_z_l, v_over_z_l, inv_z_l;
-    double u_over_z_step, v_over_z_step, inv_z_step;
-    /* Perspective-correct depth interpolation (SZ/W and 1/W intermediates;
-     * assigned per scanline in the setup block below). */
-    double sz_over_w_l, inv_w_l, sz_over_w_step, inv_w_step;
-    double sz0, sz1, sz2;
-    int have_w;
-    /* Shade-table lighting index interpolation (C_I == C_A) */
-    int use_shade;
+    br_primitive_state_sdl* state = ((local_block_sdl*)block)->state;
+    br_uint_32 flags = state->prim.flags;
+    br_buffer_stored_sdl* tex = (br_buffer_stored_sdl*)state->prim.colour_map;
+    br_buffer_stored_sdl* shade = (br_buffer_stored_sdl*)state->prim.index_shade;
+    br_device_pixelmap* colour_pm = state->out.pixelmap;
+    br_device_pixelmap* depth_pm = state->out.depth;
+    br_device_pixelmap* tpm = tex != NULL ? tex->pm : NULL;
+    br_device_pixelmap* spm;
+    tSdl_triangle tri;
+    tSdl_plane z_plane, w_plane, u_plane, v_plane, r_plane, g_plane, b_plane, i_plane;
+    struct {
+        double top, bottom, x, slope;
+    } edges[3];
+    const brp_vertex* v[3];
+    double rhw[3];
+    double w = 1.0;
+    float opacity;
+    float flat_r = 0.f, flat_g = 0.f, flat_b = 0.f;
+    float fog_r = 0.f, fog_g = 0.f, fog_b = 0.f, fog_scale = 0.f;
+    int smooth = (flags & PRIMF_SMOOTH) != 0;
+    int perspective, on_screen, fog, write_depth;
+    int count_edges;
+    int y, y_start, y_end;
+    int i;
 
-    colour_pm = state->out.pixelmap;
-    depth_pm = state->out.depth;
     if (colour_pm == NULL || colour_pm->pm_pixels == NULL) {
         return;
     }
-
-    tex = (br_buffer_stored_sdl*)state->prim.colour_map;    
-    shade = (br_buffer_stored_sdl*)state->prim.index_shade;
-
-    prim_flags = state->prim.flags;
-    /* Same restriction as state_renderBegin: component 10 doubles as alpha,
-     * so shade tables cannot coexist with alpha blending. */
-    use_shade = shade != NULL && shade->pm != NULL && !(prim_flags & PRIMF_BLEND);
-    alpha_val = state->prim.alpha_val;
-    /* retail passes opacity on a 0..256 scale */
-    if (alpha_val > 1.f) {
-        alpha_val = alpha_val / 256.f;
+    if (tpm != NULL && (tpm->pm_width <= 0 || tpm->pm_height <= 0 || tpm->pm_pixels == NULL)) {
+        return;
     }
-    if (alpha_val < 0.f) alpha_val = 0.f;
-    if (alpha_val > 1.f) alpha_val = 1.f;
-    smooth = (prim_flags & PRIMF_SMOOTH) != 0;
-
-    colour_base = (br_uint_16*)colour_pm->pm_pixels;
-    cb_row = colour_pm->pm_row_bytes / 2;
-    cw = colour_pm->pm_width;
-    ch = colour_pm->pm_height;
-    bx = colour_pm->pm_base_x;
-    by = colour_pm->pm_base_y;
-    if (depth_pm != NULL && depth_pm->pm_pixels != NULL) {
-        depth_base = (br_uint_16*)depth_pm->pm_pixels;
-        db_row = depth_pm->pm_row_bytes / 2;
-    } else {
-        depth_base = NULL;
-        db_row = 0;
+    v[0] = v0;
+    v[1] = v1;
+    v[2] = v2;
+    for (i = 0; i < 3; i++) {
+        tri.x[i] = v[i]->comp_f[C_SX];
+        tri.y[i] = v[i]->comp_f[C_SY];
     }
-
-    /* 2D UI elements (orthographic, W==1) never participate in the depth buffer */
-    is_2d_ui = (fabsf(v0->comp_f[C_W] - 1.f) < 1e-3f &&
-                fabsf(v1->comp_f[C_W] - 1.f) < 1e-3f &&
-                fabsf(v2->comp_f[C_W] - 1.f) < 1e-3f);
-    depth_base = is_2d_ui ? NULL : depth_base;
-
-    x0 = v0->comp_f[C_SX]; y0 = v0->comp_f[C_SY];
-    x1 = v1->comp_f[C_SX]; y1 = v1->comp_f[C_SY];
-    x2 = v2->comp_f[C_SX]; y2 = v2->comp_f[C_SY];
-
-    den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
-    if (fabs(den) < 0.0001) {
+    tri.area = (tri.y[1] - tri.y[2]) * (tri.x[0] - tri.x[2]) + (tri.x[2] - tri.x[1]) * (tri.y[0] - tri.y[2]);
+    if (fabs(tri.area) < 0.0001) {
         return;
     }
 
-    y_start = (int)ceil(fmin(y0, fmin(y1, y2)));
-    y_end = (int)floor(fmax(y0, fmax(y1, y2)));
-    if (y_start < by) y_start = by;
-    if (y_end > by + ch - 1) y_end = by + ch - 1;
+    /* The rows whose centre lies in the triangle */
+    y_start = (int)ceil(fmin(tri.y[0], fmin(tri.y[1], tri.y[2])) - 0.5);
+    y_end = (int)floor(fmax(tri.y[0], fmax(tri.y[1], tri.y[2])) - 0.5);
+    y_start = SDL_max(y_start, colour_pm->pm_base_y);
+    y_end = SDL_min(y_end, colour_pm->pm_base_y + colour_pm->pm_height - 1);
+    if (y_start > y_end) {
+        return;
+    }
+
+    /* Flat elements (orthographic, W == 1) never participate in the depth buffer. */
+    on_screen = fabsf(v0->comp_f[C_W] - 1.f) < 1e-3f && fabsf(v1->comp_f[C_W] - 1.f) < 1e-3f
+        && fabsf(v2->comp_f[C_W] - 1.f) < 1e-3f;
+    if (on_screen || (depth_pm != NULL && depth_pm->pm_pixels == NULL)) {
+        depth_pm = NULL;
+    }
+    write_depth = !(flags & PRIMF_BLEND);
+
+    opacity = 1.f;
+    if (flags & PRIMF_BLEND) {
+        /* retail passes opacity on a 0..256 scale */
+        opacity = state->prim.alpha_val > 1.f ? state->prim.alpha_val / 256.f : state->prim.alpha_val;
+        opacity = SDL_clamp(opacity, 0.f, 1.f);
+    }
+
+    count_edges = 0;
+    for (i = 0; i < 3; i++) {
+        int from = i;
+        int to = (i + 1) % 3;
+
+        if (tri.y[from] > tri.y[to]) {
+            from = to;
+            to = i;
+        }
+        if (tri.y[from] != tri.y[to]) {
+            edges[count_edges].top = tri.y[from];
+            edges[count_edges].bottom = tri.y[to];
+            edges[count_edges].x = tri.x[from];
+            edges[count_edges].slope = (tri.x[to] - tri.x[from]) / (tri.y[to] - tri.y[from]);
+            count_edges += 1;
+        }
+    }
+
+    /* C_SZ comes from z/w, and that is linear on the screen. The texture
+     * coordinates are not, but u/w, v/w and 1/w are. */
+    z_plane = sdlMakePlane(&tri, v0->comp_f[C_SZ], v1->comp_f[C_SZ], v2->comp_f[C_SZ]);
+    perspective = !on_screen && v0->comp_f[C_W] > 1e-4f && v1->comp_f[C_W] > 1e-4f && v2->comp_f[C_W] > 1e-4f
+        && (fabsf(v0->comp_f[C_W] - v1->comp_f[C_W]) > 1e-4f || fabsf(v1->comp_f[C_W] - v2->comp_f[C_W]) > 1e-4f);
+    for (i = 0; i < 3; i++) {
+        rhw[i] = perspective ? 1.0 / v[i]->comp_f[C_W] : 1.0;
+    }
+    w_plane = sdlMakePlane(&tri, rhw[0], rhw[1], rhw[2]);
+    if (tpm != NULL) {
+        u_plane = sdlMakePlane(&tri, v0->comp_f[C_U] * rhw[0] * tpm->pm_width,
+            v1->comp_f[C_U] * rhw[1] * tpm->pm_width, v2->comp_f[C_U] * rhw[2] * tpm->pm_width);
+        v_plane = sdlMakePlane(&tri, v0->comp_f[C_V] * rhw[0] * tpm->pm_height,
+            v1->comp_f[C_V] * rhw[1] * tpm->pm_height, v2->comp_f[C_V] * rhw[2] * tpm->pm_height);
+    } else {
+        u_plane = v_plane = w_plane;
+    }
+
+    /* Component 10 is the light of a shade table or the opacity. */
+    spm = tpm != NULL && tpm->pm_type == BR_PMT_INDEX_8 && shade != NULL && !(flags & PRIMF_BLEND) ? shade->pm : NULL;
+    if (spm != NULL && spm->pm_pixels == NULL) {
+        spm = NULL;
+    }
+    if (spm != NULL) {
+        i_plane = sdlMakePlane(&tri, v0->comp_f[C_I], v1->comp_f[C_I], v2->comp_f[C_I]);
+    } else {
+        i_plane = w_plane;
+    }
+    if (smooth) {
+        r_plane = sdlMakePlane(&tri, v0->comp_i[C_R], v1->comp_i[C_R], v2->comp_i[C_R]);
+        g_plane = sdlMakePlane(&tri, v0->comp_i[C_G], v1->comp_i[C_G], v2->comp_i[C_G]);
+        b_plane = sdlMakePlane(&tri, v0->comp_i[C_B], v1->comp_i[C_B], v2->comp_i[C_B]);
+    } else {
+        /* Only smooth blocks have integer colours. The constant colour of the
+         * others is a float (SurfaceColourUnlit/Lit). */
+        r_plane = g_plane = b_plane = w_plane;
+        flat_r = sdlLimitColour(v0->comp_f[C_R]);
+        flat_g = sdlLimitColour(v0->comp_f[C_G]);
+        flat_b = sdlLimitColour(v0->comp_f[C_B]);
+    }
+
+    fog = state->prim.fog_type == BRT_LINEAR && !on_screen && state->prim.fog_max > state->prim.fog_min
+        && fmaxf(v0->comp_f[C_W], fmaxf(v1->comp_f[C_W], v2->comp_f[C_W])) > state->prim.fog_min;
+    if (fog) {
+        fog_r = BR_RED(state->prim.fog_colour) * 31 / 255.f;
+        fog_g = BR_GRN(state->prim.fog_colour) * 63 / 255.f;
+        fog_b = BR_BLU(state->prim.fog_colour) * 31 / 255.f;
+        fog_scale = 1.f / (state->prim.fog_max - state->prim.fog_min);
+        w = v0->comp_f[C_W];
+    }
 
     for (y = y_start; y <= y_end; y++) {
-        double py = y + 0.5;
-        double xa, xb;
-        int x_start, x_end, x;
-        double l0, l1, l2;
-        double l1_step, l2_step;
-        double z_l, u_l, v_l, r_l, g_l, b_l;
-        double u_step, v_step, r_step, g_step, b_step;
-        double i_l, i_step;
-        br_uint_16* drow;
-        br_uint_16* crow;
+        br_uint_16* depth_row = depth_pm != NULL ? (br_uint_16*)((br_uint_8*)depth_pm->pm_pixels + y * depth_pm->pm_row_bytes) : NULL;
+        br_uint_16* colour_row = (br_uint_16*)((br_uint_8*)colour_pm->pm_pixels + y * colour_pm->pm_row_bytes);
+        double centre_y = y + 0.5;
+        double left = 1e9;
+        double right = -1e9;
+        double dx, dy;
+        double z, rw, u, tv, light_r, light_g, light_b, light_i;
+        int x, x_start, x_end;
 
-        /* Horizontal span: intersect triangle edges with the scanline */
-        {
-            int have = 0;
-            int ei;
-            for (ei = 0; ei < 3; ei++) {
-                double ex0, ey0, ex1, ey1;
-                if (ei == 0) { ex0 = x0; ey0 = y0; ex1 = x1; ey1 = y1; }
-                else if (ei == 1) { ex0 = x1; ey0 = y1; ex1 = x2; ey1 = y2; }
-                else { ex0 = x2; ey0 = y2; ex1 = x0; ey1 = y0; }
-                if ((ey0 <= py && ey1 >= py) || (ey1 <= py && ey0 >= py)) {
-                    if (ey0 == ey1) {
-                        double e0 = ex0 < ex1 ? ex0 : ex1;
-                        double e1 = ex0 < ex1 ? ex1 : ex0;
-                        if (!have) { xa = e0; xb = e1; have = 1; }
-                        else {
-                            if (e0 < xa) xa = e0;
-                            if (e1 > xb) xb = e1;
-                        }
-                    } else {
-                        double t = (py - ey0) / (ey1 - ey0);
-                        double xi = ex0 + (ex1 - ex0) * t;
-                        if (!have) { xa = xi; xb = xi; have = 1; }
-                        else {
-                            if (xi < xa) xa = xi;
-                            if (xi > xb) xb = xi;
-                        }
-                    }
-                }
-            }
-            if (!have) {
-                continue;
+        for (i = 0; i < count_edges; i++) {
+            if (centre_y >= edges[i].top && centre_y <= edges[i].bottom) {
+                double edge_x = edges[i].x + (centre_y - edges[i].top) * edges[i].slope;
+
+                left = SDL_min(left, edge_x);
+                right = SDL_max(right, edge_x);
             }
         }
-
-        x_start = (int)ceil(xa - 0.5);
-        x_end = (int)floor(xb - 0.5);
-        if (x_start < bx) x_start = bx;
-        if (x_end > bx + cw - 1) x_end = bx + cw - 1;
+        if (left > right) {
+            continue;
+        }
+        left = SDL_max(left, (double)colour_pm->pm_base_x);
+        right = SDL_min(right, (double)(colour_pm->pm_base_x + colour_pm->pm_width));
+        x_start = (int)ceil(left - 0.5);
+        x_end = (int)floor(right - 0.5);
         if (x_start > x_end) {
             continue;
         }
 
-        /* Barycentric weights at the first pixel centre; per-pixel steps */
-        {
-            double px = x_start + 0.5;
-            l0 = ((px - x2) * (y1 - y2) - (py - y2) * (x1 - x2)) / den;
-            l1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den;
-            l2 = 1.0 - l0 - l1;
-            l1_step = (y2 - y0) / den;
-            l2_step = (y0 - y1) / den;
-            /* Depth MUST be interpolated perspective-correctly (like UVs
-             * below): C_SZ is a function of z/w, which varies hyperbolically
-             * across screen space. Affine interpolation is off by thousands
-             * of depth units on long grazing triangles (road strips to the
-             * horizon), so coplanar layers (road/ground/skids/shadow) fight
-             * and punch angle-dependent holes. Interpolate SZ/W and 1/W and
-             * divide per pixel; with constant W this reduces exactly to the
-             * old affine result, so 2D/UI is unaffected. */
-            sz0 = v0->comp_f[C_SZ];
-            sz1 = v1->comp_f[C_SZ];
-            sz2 = v2->comp_f[C_SZ];
-            /* Perspective-correct UV: use C_W (clip W) for rhw = 1/W */
-            /* Vertex UVs are already transformed by softrend geometry pipeline (map_transform applied in mapping.c) */
-            double u0 = v0->comp_f[C_U];
-            double u1 = v1->comp_f[C_U];
-            double u2 = v2->comp_f[C_U];
-            double v0v = v0->comp_f[C_V];
-            double v1v = v1->comp_f[C_V];
-            double v2v = v2->comp_f[C_V];
-            double w0 = v0->comp_f[C_W], w1 = v1->comp_f[C_W], w2 = v2->comp_f[C_W];
-            double rhw0 = (w0 > 1e-6) ? 1.0 / w0 : 0.0;
-            double rhw1 = (w1 > 1e-6) ? 1.0 / w1 : 0.0;
-            double rhw2 = (w2 > 1e-6) ? 1.0 / w2 : 0.0;
-            /* SZ/W intermediates for perspective-correct depth. */
-            double sz_over_w0 = sz0 * rhw0, sz_over_w1 = sz1 * rhw1, sz_over_w2 = sz2 * rhw2;
-            sz_over_w_step = l1_step * (sz_over_w1 - sz_over_w0) + l2_step * (sz_over_w2 - sz_over_w0);
-            inv_w_step = l1_step * (rhw1 - rhw0) + l2_step * (rhw2 - rhw0);
-            sz_over_w_l = l0 * sz_over_w0 + l1 * sz_over_w1 + l2 * sz_over_w2;
-            inv_w_l = l0 * rhw0 + l1 * rhw1 + l2 * rhw2;
-            have_w = (rhw0 != 0.0 && rhw1 != 0.0 && rhw2 != 0.0 && inv_w_l != 0.0);
-            if (have_w)
-                z_l = sz_over_w_l / inv_w_l;
-            else
-                z_l = l0 * sz0 + l1 * sz1 + l2 * sz2;
-            int is_2d = (fabs(w0 - 1.0) < 1e-3 && fabs(w1 - 1.0) < 1e-3 && fabs(w2 - 1.0) < 1e-3);
-            int use_perspective = !is_2d && (w0 > 1e-4) && (w1 > 1e-4) && (w2 > 1e-4) &&
-                                 (fabs(w0 - w1) > 1e-4 || fabs(w1 - w2) > 1e-4);
+        dx = x_start + 0.5 - tri.x[2];
+        dy = centre_y - tri.y[2];
+        z = sdlPlaneValue(&z_plane, dx, dy);
+        rw = sdlPlaneValue(&w_plane, dx, dy);
+        u = sdlPlaneValue(&u_plane, dx, dy);
+        tv = sdlPlaneValue(&v_plane, dx, dy);
+        light_r = sdlPlaneValue(&r_plane, dx, dy);
+        light_g = sdlPlaneValue(&g_plane, dx, dy);
+        light_b = sdlPlaneValue(&b_plane, dx, dy);
+        light_i = sdlPlaneValue(&i_plane, dx, dy);
 
+        for (x = x_start; x <= x_end; x++, z += z_plane.step_x, rw += w_plane.step_x, u += u_plane.step_x, tv += v_plane.step_x,
+                light_r += r_plane.step_x, light_g += g_plane.step_x, light_b += b_plane.step_x, light_i += i_plane.step_x) {
+            /* The colour in units of the 565 screen, and its opacity */
+            float r, g, b;
+            float a = opacity;
+            br_uint_16 depth = 0;
 
-            /* Always compute affine steps (used for affine fallback) */
-            u_step = l1_step * (u1 - u0) + l2_step * (u2 - u0);
-            v_step = l1_step * (v1v - v0v) + l2_step * (v2v - v0v);
-
-            if (use_perspective) {
-                /* Interpolate u/W, v/W, 1/W then divide per pixel */
-                double u_over_w0 = u0 * rhw0, u_over_w1 = u1 * rhw1, u_over_w2 = u2 * rhw2;
-                double v_over_w0 = v0v * rhw0, v_over_w1 = v1v * rhw1, v_over_w2 = v2v * rhw2;
-                u_over_z_step = l1_step * (u_over_w1 - u_over_w0) + l2_step * (u_over_w2 - u_over_w0);
-                v_over_z_step = l1_step * (v_over_w1 - v_over_w0) + l2_step * (v_over_w2 - v_over_w0);
-                inv_z_step = l1_step * (rhw1 - rhw0) + l2_step * (rhw2 - rhw0);
-                z_l = l0 * v0->comp_f[C_SZ] + l1 * v1->comp_f[C_SZ] + l2 * v2->comp_f[C_SZ];
-                u_over_z_l = l0 * u_over_w0 + l1 * u_over_w1 + l2 * u_over_w2;
-                v_over_z_l = l0 * v_over_w0 + l1 * v_over_w1 + l2 * v_over_w2;
-                inv_z_l = l0 * rhw0 + l1 * rhw1 + l2 * rhw2;
-                u_l = u_over_z_l / inv_z_l;
-                v_l = v_over_z_l / inv_z_l;
-            } else {
-                /* Affine fallback for flat/constant-W triangles */
-                u_over_z_step = v_over_z_step = inv_z_step = 0.0;
-                u_over_z_l = v_over_z_l = inv_z_l = 0.0;
-                z_l = l0 * v0->comp_f[C_SZ] + l1 * v1->comp_f[C_SZ] + l2 * v2->comp_f[C_SZ];
-                u_l = l0 * u0 + l1 * u1 + l2 * u2;
-                v_l = l0 * v0v + l1 * v1v + l2 * v2v;
-            }
-            if (smooth) {
-                r_step = l1_step * (v1->comp_i[C_R] - v0->comp_i[C_R]) + l2_step * (v2->comp_i[C_R] - v0->comp_i[C_R]);
-                g_step = l1_step * (v1->comp_i[C_G] - v0->comp_i[C_G]) + l2_step * (v2->comp_i[C_G] - v0->comp_i[C_G]);
-                b_step = l1_step * (v1->comp_i[C_B] - v0->comp_i[C_B]) + l2_step * (v2->comp_i[C_B] - v0->comp_i[C_B]);
-            } else {
-                r_step = g_step = b_step = 0.f;
-            }
-            if (smooth) {
-                r_l = l0 * v0->comp_i[C_R] + l1 * v1->comp_i[C_R] + l2 * v2->comp_i[C_R];
-                g_l = l0 * v0->comp_i[C_G] + l1 * v1->comp_i[C_G] + l2 * v2->comp_i[C_G];
-                b_l = l0 * v0->comp_i[C_B] + l1 * v1->comp_i[C_B] + l2 * v2->comp_i[C_B];
-            } else {
-                r_l = g_l = b_l = 255.f;
-            }
-            if (use_shade) {
-                double i0 = v0->comp_f[C_I];
-                double i1 = v1->comp_f[C_I];
-                double i2 = v2->comp_f[C_I];
-                i_step = l1_step * (i1 - i0) + l2_step * (i2 - i0);
-                i_l = l0 * i0 + l1 * i1 + l2 * i2;
-            } else {
-                i_step = 0.0;
-                i_l = 0.0;
-            }
-        }
-
-        drow = depth_base ? depth_base + y * db_row : NULL;
-        crow = colour_base + y * cb_row;
-
-        double u_over_z = u_over_z_l;
-        double v_over_z = v_over_z_l;
-        double inv_z = inv_z_l;
-        int persp = (inv_z_l != 0.0);
-        /* Perspective-correct depth accumulators (copied out of the setup
-         * block like the UV ones above). */
-        double sz_over_w = sz_over_w_l;
-        double inv_w = inv_w_l;
-        double szw_step = sz_over_w_step;
-        double invw_step = inv_w_step;
-        int pok = have_w;
-        double aff_step = l1_step * (sz1 - sz0) + l2_step * (sz2 - sz0);
-
-        for (x = x_start; x <= x_end; x++) {
-            unsigned short dest;
-            unsigned short dval;
-            double rr = r_l, gg = g_l, bb = b_l;
-
-            /* Perspective-correct UV per pixel */
-            if (persp) {
-                double z = inv_z;
-                if (z != 0.0) {
-                    u_l = u_over_z / z;
-                    v_l = v_over_z / z;
+            if (depth_row != NULL) {
+                /* C_SZ is already in units of the depth buffer. */
+                depth = (br_uint_16)SDL_clamp(z, 0.0, 65534.0);
+                if (depth >= depth_row[x]) {
+                    continue;
                 }
             }
-
-            if (drow != NULL) {
-                /* C_SZ is already in depth-buffer units (0..65534): clamp and store cleanly. */
-                if (z_l < 0.0) {
-                    dval = 0;
-                } else if (z_l > 65534.0) {
-                    dval = 65534;
-                } else {
-                    dval = (unsigned short)z_l;
-                }
-                if (dval >= drow[x]) {
-                    goto next;
-                }
-            } else {
-                dval = 0;
+            if (perspective) {
+                w = 1.0 / rw;
             }
 
+            if (tpm != NULL) {
+                double scale = perspective ? w : 1.0;
+                int texel_x = sdlTexelIndex(u * scale, tpm->pm_width, state->prim.map_width_limit);
+                int texel_y = sdlTexelIndex(tv * scale, tpm->pm_height, state->prim.map_height_limit);
+                const br_uint_8* row = (const br_uint_8*)tpm->pm_pixels + texel_y * tpm->pm_row_bytes;
 
-            if (tex != NULL && tex->pm != NULL) {
-                br_device_pixelmap* tpm = tex->pm;
-                br_uint_16* tpix = (br_uint_16*)tpm->pm_pixels;
-                int tw = tpm->pm_width;
-                int th = tpm->pm_height;
-                int tu, tv;
-                unsigned short t;
-                if (tw <= 0 || th <= 0 || tpm->pm_pixels == NULL) {
-                    goto next;
-                }
-                tu = (int)(u_l * tw);
-                tv = (int)(v_l * th);
-                /* Apply texture wrap mode from material (BRT_WRAP, BRT_CLAMP, BRT_MIRROR) */
-                br_token wrap_u = state->prim.map_width_limit;
-                br_token wrap_v = state->prim.map_height_limit;
-                if (wrap_u == BRT_WRAP) {
-                    tu = tu % tw;
-                    if (tu < 0) tu += tw;
-                } else if (wrap_u == BRT_MIRROR) {
-                    int period = tw * 2;
-                    tu = tu % period;
-                    if (tu < 0) tu += period;
-                    if (tu >= tw) tu = period - 1 - tu;
-                } else {
-                    /* BRT_CLAMP or default */
-                    if (tu < 0) tu = 0;
-                    else if (tu >= tw) tu = tw - 1;
-                }
-                if (wrap_v == BRT_WRAP) {
-                    tv = tv % th;
-                    if (tv < 0) tv += th;
-                } else if (wrap_v == BRT_MIRROR) {
-                    int period = th * 2;
-                    tv = tv % period;
-                    if (tv < 0) tv += period;
-                    if (tv >= th) tv = period - 1 - tv;
-                } else {
-                    if (tv < 0) tv = 0;
-                    else if (tv >= th) tv = th - 1;
-                }
-                if (tpm->pm_type == (br_uint_8)BR_PMT_INDEX_8) {
-                    const br_uint_8* t8p = (const br_uint_8*)tpm->pm_pixels;
-                    unsigned char ti = t8p[tv * tpm->pm_row_bytes + tu];
-                    unsigned char oi = ti;
-                    unsigned r, g, b;
+                if (tpm->pm_type == BR_PMT_INDEX_8) {
+                    unsigned int red, green, blue;
+                    int index = row[texel_x];
 
-                    if (ti == 0) {
-                        /* palette index 0 is the transparent colour */
-                        goto next;
-                    }
-                    if (use_shade && shade->pm != NULL && shade->pm->pm_pixels != NULL) {
-                        br_device_pixelmap* spm = shade->pm;
-                        int li = (int)i_l;
+                    if (index != 0 && spm != NULL) {
+                        /* retail pentprim: one row with 256 entries per level of light */
+                        int level = SDL_clamp((int)light_i, 0, spm->pm_height - 1);
 
-                        if (li < 0) li = 0;
-                        if (li >= spm->pm_height) li = spm->pm_height - 1;
-                        if (li >= 0 && ti < spm->pm_width) {
-                            /* retail pentprim: table[(light_index << 8) + texel],
-                             * i.e. one 256-entry row per lighting level. */
-                            oi = ((br_uint_8*)spm->pm_pixels)[li * spm->pm_row_bytes + ti];
-                        }
-                        if (oi == 0) {
-                            goto next;
+                        if (index < spm->pm_width) {
+                            index = ((const br_uint_8*)spm->pm_pixels)[level * spm->pm_row_bytes + index];
                         }
                     }
-                    if (!sdlPaletteLookup(tpm->pm_map, oi, &r, &g, &b)) {
-                        r = g = b = oi;
+                    if (index == 0) {
+                        /* transparent */
+                        continue;
                     }
-                    if (prim_flags & PRIMF_BLEND) {
-                        unsigned short d = crow[x];
-                        float sa = alpha_val;
-                        unsigned dr5 = (d >> 11) & 0x1F;
-                        unsigned dg6 = (d >> 5) & 0x3F;
-                        unsigned db5 = d & 0x1F;
-                        unsigned or5 = (unsigned)(((r * 31) / 255) * sa + dr5 * (1.f - sa));
-                        unsigned og6 = (unsigned)(((g * 63) / 255) * sa + dg6 * (1.f - sa));
-                        unsigned ob5 = (unsigned)(((b * 31) / 255) * sa + db5 * (1.f - sa));
-                        dest = (unsigned short)((or5 << 11) | (og6 << 5) | ob5);
-                    } else {
-                        dest = (unsigned short)((((r * 31) / 255) << 11) | (((g * 63) / 255) << 5) | ((b * 31) / 255));
+                    if (!sdlPaletteLookup(tpm->pm_map, (unsigned char)index, &red, &green, &blue)) {
+                        red = green = blue = index;
                     }
-                } else if (tpm->pm_type == (br_uint_8)BR_PMT_RGBA_4444) {
-                    unsigned r, g, b, ta;
-                    float sa = alpha_val;
-                    t = tpix[tv * (tpm->pm_row_bytes / 2) + tu];
-                    r = (t >> 8) & 0xF;
-                    g = (t >> 4) & 0xF;
-                    b = t & 0xF;
-                    ta = (t >> 12) & 0xF;
-                    if (ta == 0) {
-                        /* texel-alpha transparency: fully transparent texel */
-                        goto next;
+                    r = red * (31 / 255.f);
+                    g = green * (63 / 255.f);
+                    b = blue * (31 / 255.f);
+                } else if (tpm->pm_type == BR_PMT_RGBA_4444) {
+                    unsigned int texel = ((const br_uint_16*)row)[texel_x];
+
+                    a *= (texel >> 12) / 15.f;
+                    if (a <= 0.002f || (texel & 0xfff) == 0xf0f) {
+                        /* transparent, or the colour key */
+                        continue;
                     }
-                    if (r == 15 && g == 0 && b == 15) {
-                        /* magenta chroma key (retail colour-key semantics) */
-                        goto next;
-                    }
-                    r = r * 17;
-                    g = g * 17;
-                    b = b * 17;
-                    /* Lit textures are MODULATE in BRender. This is what makes
-                     * the shadow pass (lights off, material ka darkened) show
-                     * up: the same track texture is multiplied by the dark
-                     * interpolated vertex colour. */
-                    if (smooth && (prim_flags & PRIMF_MODULATE)) {
-                        unsigned mr = (unsigned)(rr < 0.0 ? 0.0 : (rr > 255.0 ? 255.0 : rr));
-                        unsigned mg = (unsigned)(gg < 0.0 ? 0.0 : (gg > 255.0 ? 255.0 : gg));
-                        unsigned mb = (unsigned)(bb < 0.0 ? 0.0 : (bb > 255.0 ? 255.0 : bb));
-                        r = (r * mr) / 255;
-                        g = (g * mg) / 255;
-                        b = (b * mb) / 255;
-                    }
-                    if (prim_flags & PRIMF_BLEND) {
-                        /* retail blends with the material opacity constant */
-                        sa = alpha_val;
-                        if (sa <= 0.002f) {
-                            goto next;
-                        }
-                        {
-                            unsigned short d = crow[x];
-                            unsigned dr5 = (d >> 11) & 0x1F;
-                            unsigned dg6 = (d >> 5) & 0x3F;
-                            unsigned db5 = d & 0x1F;
-                            unsigned sr5 = (r * 31) / 255;
-                            unsigned sg6 = (g * 63) / 255;
-                            unsigned sb5 = (b * 31) / 255;
-                            unsigned or5 = (unsigned)(sr5 * sa + dr5 * (1.f - sa));
-                            unsigned og6 = (unsigned)(sg6 * sa + dg6 * (1.f - sa));
-                            unsigned ob5 = (unsigned)(sb5 * sa + db5 * (1.f - sa));
-                            dest = (unsigned short)((or5 << 11) | (og6 << 5) | ob5);
-                        }
-                    } else {
-                        dest = (unsigned short)((((r * 31) / 255) << 11) | (((g * 63) / 255) << 5) | ((b * 31) / 255));
+                    r = ((texel >> 8) & 0xf) * (31 / 15.f);
+                    g = ((texel >> 4) & 0xf) * (63 / 15.f);
+                    b = (texel & 0xf) * (31 / 15.f);
+                    if (smooth && (flags & PRIMF_MODULATE)) {
+                        r *= sdlLimitColour(light_r) / 255.f;
+                        g *= sdlLimitColour(light_g) / 255.f;
+                        b *= sdlLimitColour(light_b) / 255.f;
                     }
                 } else {
-                    t = tpix[tv * (tpm->pm_row_bytes / 2) + tu];
-                    if (t == 0xF81F) {
-                        goto next;
+                    unsigned int texel = ((const br_uint_16*)row)[texel_x];
+
+                    if (texel == 0xf81f) {
+                        /* the colour key */
+                        continue;
                     }
+                    r = (float)(texel >> 11);
+                    g = (float)((texel >> 5) & 0x3f);
+                    b = (float)(texel & 0x1f);
                     if (smooth) {
-                        unsigned r = (unsigned)(((t >> 11) & 0x1F) * rr / 255.f);
-                        unsigned g = (unsigned)(((t >> 5) & 0x3F) * gg / 255.f);
-                        unsigned b = (unsigned)((t & 0x1F) * bb / 255.f);
-                        dest = (unsigned short)((r << 11) | (g << 5) | b);
-                    } else if (prim_flags & PRIMF_BLEND) {
-                        unsigned short d = crow[x];
-                        float sa = alpha_val;
-                        unsigned r = ((t >> 11) & 0x1F);
-                        unsigned g = ((t >> 5) & 0x3F);
-                        unsigned b = (t & 0x1F);
-                        unsigned dr5 = (d >> 11) & 0x1F;
-                        unsigned dg6 = (d >> 5) & 0x3F;
-                        unsigned db5 = d & 0x1F;
-                        unsigned or5 = (unsigned)(r * sa + dr5 * (1.f - sa));
-                        unsigned og6 = (unsigned)(g * sa + dg6 * (1.f - sa));
-                        unsigned ob5 = (unsigned)(b * sa + db5 * (1.f - sa));
-                        dest = (unsigned short)((or5 << 11) | (og6 << 5) | ob5);
-                    } else {
-                        dest = t;
+                        r *= sdlLimitColour(light_r) / 255.f;
+                        g *= sdlLimitColour(light_g) / 255.f;
+                        b *= sdlLimitColour(light_b) / 255.f;
                     }
                 }
             } else {
-                /* flat: colour comes from the constant components
-                 * (material->colour filled by softrend's surface fns).
-                 * Non-smooth blocks carry the constant as FLOAT comps
-                 * (SurfaceColourUnlit/Lit write comp_f in 0..255); only
-                 * smooth blocks have int-converted vertex comps. Reading
-                 * comp_i for a float constant yields int-bits garbage that
-                 * changes as scratch is recycled: flashing polys. */
-                unsigned r, g, b;
-                if (smooth) {
-                    r = (unsigned)(v0->comp_i[C_R] & 0xff);
-                    g = (unsigned)(v0->comp_i[C_G] & 0xff);
-                    b = (unsigned)(v0->comp_i[C_B] & 0xff);
-                } else {
-                    float fr = v0->comp_f[C_R], fg = v0->comp_f[C_G], fb = v0->comp_f[C_B];
-                    if (fr < 0.f) fr = 0.f; else if (fr > 255.f) fr = 255.f;
-                    if (fg < 0.f) fg = 0.f; else if (fg > 255.f) fg = 255.f;
-                    if (fb < 0.f) fb = 0.f; else if (fb > 255.f) fb = 255.f;
-                    r = (unsigned)fr;
-                    g = (unsigned)fg;
-                    b = (unsigned)fb;
-                }
-                if (prim_flags & PRIMF_BLEND) {
-                    unsigned short d = crow[x];
-                    float sa = alpha_val;
-                    unsigned dr5 = (d >> 11) & 0x1F;
-                    unsigned dg6 = (d >> 5) & 0x3F;
-                    unsigned db5 = d & 0x1F;
-                    unsigned or5 = (unsigned)((r * 31 / 255) * sa + dr5 * (1.f - sa));
-                    unsigned og6 = (unsigned)((g * 63 / 255) * sa + dg6 * (1.f - sa));
-                    unsigned ob5 = (unsigned)((b * 31 / 255) * sa + db5 * (1.f - sa));
-                    dest = (unsigned short)((or5 << 11) | (og6 << 5) | ob5);
-                } else {
-                    dest = (unsigned short)(((r * 31 / 255) << 11) | ((g * 63 / 255) << 5) | (b * 31 / 255));
-                }
+                r = (smooth ? sdlLimitColour(light_r) : flat_r) * (31 / 255.f);
+                g = (smooth ? sdlLimitColour(light_g) : flat_g) * (63 / 255.f);
+                b = (smooth ? sdlLimitColour(light_b) : flat_b) * (31 / 255.f);
             }
 
-            crow[x] = dest;
-            if (drow != NULL && !is_2d_ui) {
-                drow[x] = dval;
+            if (fog) {
+                /* C_W is the distance to the camera. */
+                float part = SDL_clamp(((float)w - state->prim.fog_min) * fog_scale, 0.f, 1.f);
+
+                r += (fog_r - r) * part;
+                g += (fog_g - g) * part;
+                b += (fog_b - b) * part;
             }
-        next:
-            if (persp) {
-                u_over_z += u_over_z_step;
-                v_over_z += v_over_z_step;
-                inv_z += inv_z_step;
-                u_l = u_over_z / inv_z;
-                v_l = v_over_z / inv_z;
-            } else {
-                u_l += u_step;
-                v_l += v_step;
+            if (a < 1.f) {
+                unsigned int old = colour_row[x];
+
+                r = r * a + (old >> 11) * (1.f - a);
+                g = g * a + ((old >> 5) & 0x3f) * (1.f - a);
+                b = b * a + (old & 0x1f) * (1.f - a);
             }
-            if (pok) {
-                sz_over_w += szw_step;
-                inv_w += invw_step;
-                if (inv_w != 0.0)
-                    z_l = sz_over_w / inv_w;
-            } else {
-                z_l += aff_step;
+            colour_row[x] = (br_uint_16)((unsigned int)(r + .01f) << 11 | (unsigned int)(g + .01f) << 5 | (unsigned int)(b + .01f));
+            if (depth_row != NULL && write_depth) {
+                depth_row[x] = depth;
             }
-            r_l += r_step;
-            g_l += g_step;
-            b_l += b_step;
-            i_l += i_step;
         }
     }
 }
