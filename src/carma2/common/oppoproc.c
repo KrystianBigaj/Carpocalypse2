@@ -1,4 +1,5 @@
 #include "oppoproc.h"
+#include "font.h"
 
 #include <math.h>
 #include <string.h>
@@ -294,8 +295,6 @@ extern char gFLOAT_0058a620[];
 extern char gFLOAT_0058a6a4[];
 extern tProgram_state gProgram_state;
 extern int gReal_graf_data_index;
-extern char gUNK_0065bd80[];
-extern char gUNK_0065bee0[];
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
 extern tDial_flic_option gDial_flic_options[13];
@@ -1724,254 +1723,6 @@ void C2_NAKED C2_HOOK_FASTCALL DrawDial(int pDial_index, volatile int pFrom_valu
             nop
             nop
             nop
-            mov eax, dword ptr [gProgram_state+0x70]
-            push esi
-            mov esi, ecx
-            push 0
-            lea edx, [eax*4]
-            xor ecx, ecx
-            call L004b1d80
-            mov ecx, dword ptr [gProgram_state+0x74]
-            push 0
-            lea edx, [ecx*4]
-            mov ecx, 1
-            call L004b1d80
-            mov eax, esi
-            pop esi
-            ret 0xc
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            push ebx
-            mov ebx, ecx
-            mov eax, dword ptr [ebx]
-            cmp eax, 2
-            je L004b2238
-            push edi
-            push esi
-            test eax, eax
-            mov esi, offset gProgram_state+0x70
-            je L004b21fa
-            mov esi, offset gProgram_state+0x74
-    L004b21fa:
-            mov edi, dword ptr [esi]
-            lea eax, [edi - 1]
-            test eax, eax
-            mov dword ptr [esi], eax
-            jge L004b220b
-            mov dword ptr [esi], 0
-    L004b220b:
-            xor ecx, ecx
-            call SetSoundVolumes
-            mov ecx, dword ptr [gEffects_outlet]
-            mov edx, 0xbb8
-            call DRS3StartSound
-            mov eax, dword ptr [esi]
-            mov ecx, dword ptr [ebx]
-            shl eax, 2
-            push eax
-            lea edx, [edi*4]
-            call L004b1d80
-            pop esi
-            pop edi
-    L004b2238:
-            xor eax, eax
-            pop ebx
-            ret
-            nop
-            nop
-            nop
-            nop
-            push ebx
-            mov ebx, ecx
-            mov eax, dword ptr [ebx]
-            cmp eax, 2
-            je L004b2299
-            push edi
-            push esi
-            test eax, eax
-            mov esi, offset gProgram_state+0x70
-            je L004b225a
-            mov esi, offset gProgram_state+0x74
-    L004b225a:
-            mov edi, dword ptr [esi]
-            lea eax, [edi + 1]
-            cmp eax, 6
-            mov dword ptr [esi], eax
-            jle L004b226c
-            mov dword ptr [esi], 6
-    L004b226c:
-            xor ecx, ecx
-            call SetSoundVolumes
-            mov ecx, dword ptr [gEffects_outlet]
-            mov edx, 0xbb8
-            call DRS3StartSound
-            mov eax, dword ptr [esi]
-            mov ecx, dword ptr [ebx]
-            shl eax, 2
-            push eax
-            lea edx, [edi*4]
-            call L004b1d80
-            pop esi
-            pop edi
-    L004b2299:
-            xor eax, eax
-            pop ebx
-            ret
-            nop
-            nop
-            nop
-            push ecx
-            mov eax, dword ptr [gCurrent_graf_data]
-            push ebx
-            mov ebx, ecx
-            push esi
-            mov ecx, dword ptr [esp + 0x10]
-            mov edx, dword ptr [eax + 0x124]
-            sub ecx, edx
-            mov edx, dword ptr [eax + 0x128]
-            mov eax, dword ptr [esp + 0x14]
-            mov dword ptr [esp + 0x10], ecx
-            fild dword ptr [esp + 0x10]
-            sub edx, eax
-            push edi
-            mov dword ptr [esp + 0x14], edx
-            fstp dword ptr [esp + 0xc]
-            fild dword ptr [esp + 0x14]
-            fst dword ptr [esp + 0x14]
-            fcomp dword ptr [gMatchData_0058a6b0]
-            fnstsw ax
-            test ah, 0x41
-            jne L004b23c2
-            fld dword ptr [esp + 0xc]
-            fcomp dword ptr [gMatchData_0058a6b0]
-            fnstsw ax
-            test ah, 0x40
-            jne L004b230b
-            fld dword ptr [esp + 0x14]
-            fdiv dword ptr [esp + 0xc]
-            fld1
-            fpatan
-            jmp L004b2311
-    L004b230b:
-            fld dword ptr [gMatchFloat_0058a6b4]
-    L004b2311:
-            fcom dword ptr [gMatchData_0058a6b0]
-            fnstsw ax
-            test ah, 1
-            je L004b2324
-            fsub qword ptr [gMatchDouble_0058a6b8]
-    L004b2324:
-            fcom qword ptr [gMatchDouble_0058a6c0]
-            fnstsw ax
-            test ah, 0x41
-            jne L004b23c0
-            fcom qword ptr [gMatchDouble_0058a6c8]
-            fnstsw ax
-            test ah, 1
-            je L004b23c0
-            mov eax, dword ptr [ebx]
-            mov esi, offset gProgram_state+0x70
-            test eax, eax
-            je L004b2352
-            mov esi, offset gProgram_state+0x74
-    L004b2352:
-            fsub qword ptr [gMatchDouble_0058a6c8]
-            mov edi, dword ptr [esi]
-            fsubr qword ptr [gMatchDouble_0058a6d0]
-            fmul qword ptr [gMatchDouble_0058a6d8]
-            call _ftol
-            cmp eax, 6
-            mov dword ptr [esi], eax
-            jle L004b237a
-            mov dword ptr [esi], 6
-            jmp L004b2384
-    L004b237a:
-            test eax, eax
-            jge L004b2384
-            mov dword ptr [esi], 0
-    L004b2384:
-            cmp dword ptr [esi], edi
-            je L004b23c2
-            xor ecx, ecx
-            call SetSoundVolumes
-            mov eax, dword ptr [esi]
-            mov ecx, dword ptr [gEffects_outlet]
-            mov edx, 0xbb8
-            cmp eax, edi
-            call DRS3StartSound
-            mov eax, dword ptr [esi]
-            mov ecx, dword ptr [ebx]
-            shl eax, 2
-            push eax
-            lea edx, [edi*4]
-            call L004b1d80
-            xor eax, eax
-            pop edi
-            pop esi
-            pop ebx
-            pop ecx
-            ret 8
-    L004b23c0:
-            fstp st(0)
-    L004b23c2:
-            pop edi
-            pop esi
-            xor eax, eax
-            pop ebx
-            pop ecx
-            ret 8
-            nop
-            nop
-            nop
-            nop
-            nop
-            push esi
-            push edi
-            mov ecx, 1
-            call RemoveTransientBitmaps
-            call DontLetFlicFuckWithPalettes
-            call TurnFlicTransparencyOn
-            xor edi, edi
-            mov esi, offset gUNK_0065bd80
-    L004b23ed:
-            mov ecx, dword ptr [esi]
-            mov eax, dword ptr [esi - 4]
-            add ecx, edi
-            push eax
-            mov edx, dword ptr [ecx*4 + gDial_flic_options+0xc]
-            mov ecx, 0x120
-            call RunFlicAt
-            add esi, 0x20
-            add edi, 8
-            cmp esi, offset gDial_flic_options+0x188
-            jl L004b23ed
-            call TurnFlicTransparencyOff
-            call LetFlicFuckWithPalettes
-            pop edi
-            pop esi
-            ret
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
     }
 #endif
 }
@@ -2015,10 +1766,10 @@ failed:
 }
 
 // GLOBAL: CARMA2_HW 0x00691788
-int gUNK_00691788;
+int gLast_graph_sel__options;
 
 // GLOBAL: CARMA2_HW 0x006918cc
-tU8* gUNK_006918cc;
+tU8* gThe_interface_spec__options;
 
 // GLOBAL: CARMA2_HW 0x0065bd78
 tDial_flic_option gDial_flic_options[13] = {
@@ -2036,9 +1787,6 @@ tDial_flic_option gDial_flic_options[13] = {
     { 3, 150, 0, { 132, 164, 207, 0, 0 } },
     { 4, 153, 0, { 177, 199, 220, 242, 0 } },
 };
-
-// GLOBAL: CARMA2_HW 0x00768f68
-int gUNK_00768f68;
 
 // FUNCTION: CARMA2_HW 0x004b24f0
 int C2_NAKED C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index) {
@@ -2082,7 +1830,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index) {
             lea ebx, [esi - 2]
             mov eax, ebx
             shl eax, 5
-            mov edi, dword ptr [eax + gUNK_0065bd80]
+            mov edi, dword ptr [eax + gDial_flic_options+0x8]
             mov ecx, dword ptr [eax + gDial_flic_options]
             inc edi
             cmp edi, ecx
@@ -2092,7 +1840,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index) {
             mov esi, ebx
             mov ecx, 1
             shl esi, 5
-            mov ebp, dword ptr [esi + gUNK_0065bd80]
+            mov ebp, dword ptr [esi + gDial_flic_options+0x8]
             call RemoveTransientBitmaps
             call DontLetFlicFuckWithPalettes
             call TurnFlicTransparencyOn
@@ -2101,7 +1849,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index) {
             shl ebx, 3
             add ebp, ebx
             push eax
-            mov edx, dword ptr [ebp*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [ebp*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
@@ -2113,11 +1861,11 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index) {
             lea edx, [edi + ebx]
             push ecx
             mov ecx, 0x120
-            mov edx, dword ptr [edx*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [edx*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
-            mov dword ptr [esi + gUNK_0065bd80], edi
+            mov dword ptr [esi + gDial_flic_options+0x8], edi
             mov eax, 1
             pop edi
             pop esi
@@ -2171,7 +1919,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2740(int* pArg1) {
             lea ebx, [esi - 2]
             mov eax, ebx
             shl eax, 5
-            mov edi, dword ptr [eax + gUNK_0065bd80]
+            mov edi, dword ptr [eax + gDial_flic_options+0x8]
             mov ecx, dword ptr [eax + gDial_flic_options]
             inc edi
             cmp edi, ecx
@@ -2181,7 +1929,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2740(int* pArg1) {
             mov esi, ebx
             mov ecx, 1
             shl esi, 5
-            mov ebp, dword ptr [esi + gUNK_0065bd80]
+            mov ebp, dword ptr [esi + gDial_flic_options+0x8]
             call RemoveTransientBitmaps
             call DontLetFlicFuckWithPalettes
             call TurnFlicTransparencyOn
@@ -2190,7 +1938,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2740(int* pArg1) {
             shl ebx, 3
             add ebp, ebx
             push eax
-            mov edx, dword ptr [ebp*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [ebp*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
@@ -2202,11 +1950,11 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2740(int* pArg1) {
             lea edx, [edi + ebx]
             push ecx
             mov ecx, 0x120
-            mov edx, dword ptr [edx*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [edx*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
-            mov dword ptr [esi + gUNK_0065bd80], edi
+            mov dword ptr [esi + gDial_flic_options+0x8], edi
             xor eax, eax
             pop edi
             pop esi
@@ -2259,7 +2007,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2430(int* pDial_index) {
             lea ebx, [esi - 2]
             mov eax, ebx
             shl eax, 5
-            mov edi, dword ptr [eax + gUNK_0065bd80]
+            mov edi, dword ptr [eax + gDial_flic_options+0x8]
             dec edi
             jns L004b2460
             mov edi, dword ptr [eax + gDial_flic_options]
@@ -2268,7 +2016,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2430(int* pDial_index) {
             mov esi, ebx
             mov ecx, 1
             shl esi, 5
-            mov ebp, dword ptr [esi + gUNK_0065bd80]
+            mov ebp, dword ptr [esi + gDial_flic_options+0x8]
             call RemoveTransientBitmaps
             call DontLetFlicFuckWithPalettes
             call TurnFlicTransparencyOn
@@ -2277,7 +2025,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2430(int* pDial_index) {
             shl ebx, 3
             add ebp, ebx
             push eax
-            mov edx, dword ptr [ebp*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [ebp*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
@@ -2289,11 +2037,11 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004b2430(int* pDial_index) {
             lea edx, [edi + ebx]
             push ecx
             mov ecx, 0x120
-            mov edx, dword ptr [edx*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [edx*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
-            mov dword ptr [esi + gUNK_0065bd80], edi
+            mov dword ptr [esi + gDial_flic_options+0x8], edi
             mov eax, 1
             pop edi
             pop esi
@@ -2319,7 +2067,7 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
     dial_index = *pDial_index + -2;
     selection = gDial_flic_options[dial_index].count - 1;
     if (selection >= 0) {
-        pGraf_data = *(tU8**)((tU8*)gUNK_006918cc + 0x120);
+        pGraf_data = *(tU8**)((tU8*)gThe_interface_spec__options + 0x120);
         left_edge = *(int*)(pGraf_data + gReal_graf_data_index * 4 + 0x60) + pX_offset + 3;
         pFrame = &gDial_flic_options[dial_index].flic_frames[selection];
         while (left_edge < *pFrame) {
@@ -2362,11 +2110,11 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
             mov esi, dword ptr [ecx + gDial_flic_options]
             dec esi
             js L004b2734
-            mov edx, dword ptr [gUNK_006918cc]
+            mov edx, dword ptr [gThe_interface_spec__options]
             lea eax, [esi + eax*8]
             mov ecx, dword ptr [edx + 0x120]
             mov edx, dword ptr [gReal_graf_data_index]
-            lea eax, [eax*4 + gUNK_0065bd80+0x4]
+            lea eax, [eax*4 + gDial_flic_options+0x8+0x4]
             mov ecx, dword ptr [ecx + edx*4 + 0x60]
             mov edx, dword ptr [esp + 0x14]
             lea ecx, [ecx + edx + 3]
@@ -2392,7 +2140,7 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
             sub ebx, 2
             mov edi, ebx
             shl edi, 5
-            mov ebp, dword ptr [edi + gUNK_0065bd80]
+            mov ebp, dword ptr [edi + gDial_flic_options+0x8]
             call RemoveTransientBitmaps
             call DontLetFlicFuckWithPalettes
             call TurnFlicTransparencyOn
@@ -2401,7 +2149,7 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
             add ebp, ebx
             push ecx
             mov ecx, 0x11f
-            mov edx, dword ptr [ebp*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [ebp*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
@@ -2413,11 +2161,11 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
             lea eax, [esi + ebx]
             push edx
             mov ecx, 0x120
-            mov edx, dword ptr [eax*4 + gUNK_0065bd80+0x4]
+            mov edx, dword ptr [eax*4 + gDial_flic_options+0x8+0x4]
             call RunFlicAt
             call TurnFlicTransparencyOff
             call LetFlicFuckWithPalettes
-            mov dword ptr [edi + gUNK_0065bd80], esi
+            mov dword ptr [edi + gDial_flic_options+0x8], esi
     L004b2734:
             pop edi
             pop esi
@@ -2436,23 +2184,23 @@ int C2_NAKED C2_HOOK_FAKE_THISCALL FUN_004b2640(int* pDial_index, undefined4 pAr
 void C2_HOOK_FASTCALL FUN_004b2800(int pIndex) {
     tU8* pGraf_data;
 
-    if (gUNK_00691788 != pIndex) {
-        if (gUNK_00691788 - 2 >= 0) {
-            pGraf_data = *(tU8**)((tU8*)gUNK_006918cc + 0x120);
+    if (gLast_graph_sel__options != pIndex) {
+        if (gLast_graph_sel__options - 2 >= 0) {
+            pGraf_data = *(tU8**)((tU8*)gThe_interface_spec__options + 0x120);
             DrawRectangleOutline(gBack_screen,
                 *(int*)(pGraf_data + gReal_graf_data_index * 4 + 0x60) - 6,
-                gDial_flic_options[gUNK_00691788 - 2].y - 3,
+                gDial_flic_options[gLast_graph_sel__options - 2].y - 3,
                 *(int*)(pGraf_data + gReal_graf_data_index * 4 + 0x70) + 3,
-                gUNK_00768f68 + 2 + gDial_flic_options[gUNK_00691788 - 2].y, 0);
+                gFonts[12].height + 2 + gDial_flic_options[gLast_graph_sel__options - 2].y, 0);
         }
         if (pIndex - 2 >= 0) {
-            pGraf_data = *(tU8**)((tU8*)gUNK_006918cc + 0x120);
+            pGraf_data = *(tU8**)((tU8*)gThe_interface_spec__options + 0x120);
             DrawRectangleOutline(gBack_screen,
                 *(int*)(pGraf_data + gReal_graf_data_index * 4 + 0x60) - 6,
                 gDial_flic_options[pIndex - 2].y - 3,
                 *(int*)(pGraf_data + gReal_graf_data_index * 4 + 0x70) + 3,
-                gUNK_00768f68 + 2 + gDial_flic_options[pIndex - 2].y, 0x2d);
+                gFonts[12].height + 2 + gDial_flic_options[pIndex - 2].y, 0x2d);
         }
-        gUNK_00691788 = pIndex;
+        gLast_graph_sel__options = pIndex;
     }
 }

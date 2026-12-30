@@ -71,6 +71,7 @@ double C2_HOOK_CDECL NavigationCornerSectionLength(tOpponent_spec* pOpponent_spe
 
 
 extern tDial_flic_option gDial_flic_options[13];
+extern br_pixelmap* gDials_pix;
 
 void C2_HOOK_CDECL DoNotDprintf_oppoproc(const char* pMessage, ...);
 
@@ -84,6 +85,10 @@ int C2_HOOK_FASTCALL CalcCorners(tCorner* pCorners, int pSection, float pWidth, 
 
 int C2_HOOK_FASTCALL CalcSOCs(int pNext_section, int pCount_corners, tCorner *pCorners, tOpponent_spec *pOpponent_spec, tSOC* pSocs, tCar_spec* pCar);
 
+void C2_HOOK_FASTCALL DrawDial(int pDial_index, volatile int pFrom_value, int pTo_value);
+int C2_HOOK_FASTCALL FUN_004b2740(int* pArg1);
+void C2_HOOK_FASTCALL FUN_004b2800(int pIndex);
+void C2_HOOK_FASTCALL FUN_004b1ca0(void);
 int C2_HOOK_FASTCALL FUN_004b24f0(int* pDial_index);
 int C2_HOOK_FASTCALL FUN_004b2430(int* pDial_index);
 
