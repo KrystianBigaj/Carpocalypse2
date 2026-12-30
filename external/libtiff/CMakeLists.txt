@@ -1,4 +1,5 @@
 if(CARPOCALYPSE2_MATCHING)
+    # The release and the files in the original
     add_library(tiff STATIC
         libtiff-3.4/libtiff/tif_aux.c
         libtiff-3.4/libtiff/tif_close.c
@@ -10,33 +11,26 @@ if(CARPOCALYPSE2_MATCHING)
         libtiff-3.4/libtiff/tif_dirwrite.c
         libtiff-3.4/libtiff/tif_dumpmode.c
         libtiff-3.4/libtiff/tif_error.c
-        libtiff-3.4/libtiff/tif_fax3.c
-        libtiff-3.4/libtiff/tif_fax3sm.c
         libtiff-3.4/libtiff/tif_flush.c
-        libtiff-3.4/libtiff/tif_getimage.c
-        libtiff-3.4/libtiff/tif_jpeg.c
-        libtiff-3.4/libtiff/tif_luv.c
         libtiff-3.4/libtiff/tif_lzw.c
         libtiff-3.4/libtiff/tif_next.c
         libtiff-3.4/libtiff/tif_open.c
         libtiff-3.4/libtiff/tif_packbits.c
-        libtiff-3.4/libtiff/tif_pixarlog.c
         libtiff-3.4/libtiff/tif_predict.c
-        libtiff-3.4/libtiff/tif_print.c
         libtiff-3.4/libtiff/tif_read.c
         libtiff-3.4/libtiff/tif_strip.c
         libtiff-3.4/libtiff/tif_swab.c
         libtiff-3.4/libtiff/tif_thunder.c
         libtiff-3.4/libtiff/tif_tile.c
-        libtiff-3.4/libtiff/tif_version.c
         libtiff-3.4/libtiff/tif_warning.c
         libtiff-3.4/libtiff/tif_win32.c
         libtiff-3.4/libtiff/tif_write.c
-        libtiff-3.4/libtiff/tif_zip.c
     )
     target_include_directories(tiff PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libtiff-3.4/libtiff")
+    # The original has no support for faxes, _WINDOWS is not defined either
+    target_compile_definitions(tiff PRIVATE __WIN32__ COMPRESSION_SUPPORT LZW_SUPPORT NEXT_SUPPORT PACKBITS_SUPPORT THUNDER_SUPPORT)
 
-    set(CMAKE_C_FLAGS "/W3 /GX /DWIN32 /D_WINDOWS")
+    set(CMAKE_C_FLAGS "/W3 /GX /DWIN32")
     set(CMAKE_C_FLAGS_DEBUG "/Gm /Od /D_DEBUG /MLd")
     # The original has the checks with assert in this library, so NDEBUG stays undefined
     set(CMAKE_C_FLAGS_RELEASE "/G5 /ML")
