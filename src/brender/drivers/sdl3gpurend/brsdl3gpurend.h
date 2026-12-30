@@ -67,6 +67,27 @@ void SDL3GPUREND_SetHideFrames(int hide);
  */
 int SDL3GPUREND_ReadFrame(unsigned char* rgb, int* width, int* height);
 
+/* Four bytes per pixel, the rows run from the bottom to the top. */
+typedef struct SDL3GPUREND_Picture {
+    const unsigned char* pixels;
+    int width;
+    int height;
+    int blue_first;
+    /* The part that shows the screen of the game */
+    int x;
+    int y;
+    int w;
+    int h;
+} SDL3GPUREND_Picture;
+
+/*
+ * Orders a copy of what the current frame shows so far, without the pixels in
+ * the memory of the game, and returns the copy that was ordered before. It is
+ * valid until the next call. Zero if there is no copy yet. Call it without a
+ * picture to free the memory.
+ */
+int SDL3GPUREND_GrabFrame(SDL3GPUREND_Picture* picture);
+
 #ifdef __cplusplus
 }
 #endif

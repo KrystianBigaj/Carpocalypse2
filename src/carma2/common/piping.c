@@ -172,7 +172,7 @@ extern int C2_HOOK_FASTCALL ARReplayForwards(void);
 extern void C2_HOOK_CDECL BrMatrix34ApplyV();
 extern void C2_HOOK_FASTCALL DisposeReplayPixelmaps(void);
 extern void C2_HOOK_FASTCALL InitializeActionReplayPix(void);
-extern int C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void);
+extern void C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void);
 extern int C2_HOOK_FASTCALL S3SetSampleFilterCallbacks(tS3_sample_filter pEnable, tS3_sample_filter pDisable);
 extern void C2_HOOK_CDECL dr_dprintf();
 extern tU32 gFrame_period;

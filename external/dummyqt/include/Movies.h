@@ -2,6 +2,7 @@
 #define __MOVIES__
 
 #include "c2_hooks.h"
+#include "ConditionalMacros.h"
 #include "Files.h"
 #include "MacTypes.h"
 
@@ -11,6 +12,12 @@ typedef struct MediaType**              Media;
 typedef struct MovieType**              Movie;
 typedef struct TrackType**              Track;
 
+enum {
+    VideoMediaType = FOUR_CHAR_CODE('v', 'i', 'd', 'e'),
+};
+enum {
+    kFullVolume = 0x100,
+};
 enum {
     flattenAddMovieToDataFork = 1L << 0,
 };
@@ -26,7 +33,27 @@ extern OSErr C2_HOOK_CDECL CloseMovieFile(short resRefNum);
 
 extern void C2_HOOK_CDECL DisposeMovie(Movie theMovie);
 
+extern Track C2_HOOK_CDECL NewMovieTrack(Movie theMovie, Fixed width, Fixed height, short trackVolume);
+
+extern Media C2_HOOK_CDECL NewTrackMedia(
+    Track       theTrack,
+    OSType      mediaType,
+    long        timeScale,
+    Handle      dataRef,
+    OSType      dataRefType);
+
 extern OSErr C2_HOOK_CDECL BeginMediaEdits(Media theMedia);
+
+extern OSErr C2_HOOK_CDECL AddMediaSample(
+    Media       theMedia,
+    Handle      dataIn,
+    long        inOffset,
+    unsigned long size,
+    TimeValue   durationPerSample,
+    ImageDescriptionHandle sampleDescriptionH,
+    long        numberOfSamples,
+    short       sampleFlags,
+    TimeValue * sampleTime);
 
 extern OSErr C2_HOOK_CDECL EndMediaEdits(Media theMedia);
 

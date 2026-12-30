@@ -31,11 +31,9 @@ extern ImageSequence gQuicktime_image_sequence;
 extern Media gQuicktime_media;
 extern Track gQuicktime_track;
 extern int gQuicktime_movie_counter;
-extern Handle gQuicktime_frame_pixmap_handle;
-extern Handle gQuicktime_image_description_handle;
+extern PixMapHandle gQuicktime_frame_pixmap_handle;
+extern ImageDescriptionHandle gQuicktime_image_description_handle;
 extern Handle gQuicktime_compressed_frame_handle;
-extern void (C2_HOOK_CDECL *gQuickTime_trap_callback)();
-extern void (C2_HOOK_CDECL *gQuickTime_trap_dispatcher)();
 
 // GLOBAL: CARMA2_HW 0x006a0c24
 int gQuickTime_initialized;
@@ -105,9 +103,36 @@ char gDefault_quick_time_compressor[] = "animation";
 
 // FreeOffQTshite
 
-int C2_HOOK_FASTCALL MovieStopRecordingAndSave(void) {
-    // Implementation should be in video.c
-    return 1;
+static void C2_HOOK_FASTCALL MovieStopRecordingAndSave(void) {
+    struct FSSpec spec;
+    tPath_name path;
+    TimeValue duration;
+
+    CDSequenceEnd(gQuicktime_image_sequence);
+    EndMediaEdits(gQuicktime_media);
+    duration = GetMediaDuration(gQuicktime_media);
+    if (duration != 0) {
+        InsertMediaIntoTrack(gQuicktime_track, 0, 0, duration, 0x10000);
+    }
+    if (gQuicktime_movie_file != 0) {
+        CloseMovieFile(gQuicktime_movie_file);
+    }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    /* Keep the movies of the last time */
+    do {
+        sprintf(path, "%s%3.3d.MOV", gQuick_time_movie_path_stub, gQuicktime_movie_counter);
+        gQuicktime_movie_counter++;
+    } while (PDCheckDriveExists(path));
+#else
+    sprintf(path, "%s%3.3d.MOV", gQuick_time_movie_path_stub, gQuicktime_movie_counter);
+    gQuicktime_movie_counter++;
+#endif
+    spec.vRefNum = 0;
+    spec.parID = 0;
+    strcpy(spec.name, path);
+    c2pstr(spec.name);
+    FlattenMovieData(gQuicktime_movie, flattenAddMovieToDataFork, &spec, sigMoviePlayer, smSystemScript, createMovieFileDeleteCurFile);
+    FreeOffQTshite();
 }
 
 
@@ -129,9 +154,6 @@ extern int gRecording_paused;
 extern int gShow_status_message;
 extern int gStatus_message_1;
 extern int gStatus_message_2;
-#endif
-#ifdef CARPOCALYPSE2_MATCHING
-extern unsigned int C2_HOOK_CDECL FUN_00575340();
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
 extern void C2_HOOK_FASTCALL PDFileDelete(const char* pPath, int pIgnore_read_only);
@@ -433,313 +455,23 @@ quality_found:
 #endif
 }
 
-// FUNCTION: CARMA2_HW 0x0056a940
-void C2_NAKED C2_HOOK_STDCALL FUN_0056a940(Movie pMovie) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    DisposeMovie(pMovie);
-#else
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056a94f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056a94f:
-            mov eax, 0x20004
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-OSErr C2_HOOK_CDECL FUN_0056abe0(short pResource_file) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return CloseMovieFile(pResource_file);
-#else
-    return 1; /* QuickTime recording is unsupported. */
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-TimeValue C2_HOOK_STDCALL FUN_0056b240(Media pMedia) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return GetMediaDuration(pMedia);
-#else
-    return 0;
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056b260
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056b260(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x2006b);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056b26f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056b26f:
-            mov eax, 0x2006b
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-OSErr C2_HOOK_CDECL FUN_0056b360(Media pMedia) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return EndMediaEdits(pMedia);
-#else
-    return 1; /* QuickTime recording is unsupported. */
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056b380
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056b380(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x20074);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056b38f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056b38f:
-            mov eax, 0x20074
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056b460
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056b460(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x2007d);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056b46f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056b46f:
-            mov eax, 0x2007d
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-OSErr C2_HOOK_CDECL FUN_0056baa0(short pResource_file) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return CloseMovieFile(pResource_file);
-#else
-    return 1; /* QuickTime recording is unsupported. */
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056bac0
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056bac0(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x200d7);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056bacf
-            call dword ptr [gQuickTime_trap_callback]
-    L0056bacf:
-            mov eax, 0x200d7
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-OSErr C2_HOOK_CDECL FUN_0056c600(Track pTrack, TimeValue pTrack_start, TimeValue pMedia_time, TimeValue pMedia_duration, Fixed pMedia_rate) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return InsertMediaIntoTrack(pTrack, pTrack_start, pMedia_time, pMedia_duration, pMedia_rate);
-#else
-    return 1; /* QuickTime recording is unsupported. */
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056c620
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056c620(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x20187);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056c62f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056c62f:
-            mov eax, 0x20187
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-Movie C2_HOOK_CDECL FUN_0056c800(Movie pMovie, long pFlatten_flags, const FSSpec* pFile, OSType pCreator, ScriptCode pScript, long pCreate_flags) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((Movie (C2_HOOK_CDECL *)(unsigned int, Movie, long, const FSSpec*, OSType, ScriptCode, long))gQuickTime_trap_dispatcher)(
-        0x2019c, pMovie, pFlatten_flags, pFile, pCreator, pScript, pCreate_flags);
-#else
-    return NULL;
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x0056d800
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_0056d800(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x30005);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0056d80f
-            call dword ptr [gQuickTime_trap_callback]
-    L0056d80f:
-            mov eax, 0x30005
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-OSErr C2_HOOK_CDECL FUN_0056dac0(ImageSequence pSequence) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((OSErr (C2_HOOK_CDECL *)(unsigned int, ImageSequence))gQuickTime_trap_dispatcher)(0x3001b, pSequence);
-#else
-    return 1; /* QuickTime recording is unsupported. */
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-void C2_HOOK_CDECL FUN_00570ac0(Handle pHandle) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    ((void (C2_HOOK_CDECL *)(unsigned int, Handle))gQuickTime_trap_dispatcher)(0x150032, pHandle);
-#else
-#endif
-}
-
-/* QuickTime trap wrapper; the matching annotation lives in external/dummyqt/src/dummy.c. */
-unsigned int C2_HOOK_CDECL FUN_00575340(void) {
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x280017);
-#else
-    return 0;
-#endif
-}
-
-// FUNCTION: CARMA2_HW 0x00575360
-unsigned int C2_NAKED C2_HOOK_CDECL FUN_00575360(void) {
-#ifndef CARPOCALYPSE2_MATCHING
-#ifdef _WIN32
-    if (gQuickTime_trap_callback != NULL) {
-        gQuickTime_trap_callback();
-    }
-    return ((unsigned int (C2_HOOK_CDECL *)(unsigned int))gQuickTime_trap_dispatcher)(0x280018);
-#else
-    return 0;
-#endif
-#else
-    __asm {
-            mov eax, dword ptr [gQuickTime_trap_callback]
-            or eax, eax
-            je L0057536f
-            call dword ptr [gQuickTime_trap_callback]
-    L0057536f:
-            mov eax, 0x280018
-            jmp dword ptr [gQuickTime_trap_dispatcher]
-    }
-#endif
-}
-
 // MovieRecordButtonPressed
 
 // FUNCTION: CARMA2_HW 0x004e1a20
-int C2_NAKED C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void) {
+void C2_NAKED C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void) {
 #ifndef CARPOCALYPSE2_MATCHING
-    MovieStopRecordingAndSave();
+
+    if (gNext_replay_record_state == 4) {
+        ShowStatusMessage(eMiscString_post_processing, eMiscString_please_wait);
+        gNext_replay_record_state = 20;
+        RenderAFrame(1);
+        RenderAFrame(1);
+        gNext_replay_record_state = 5;
+        WriteBannerFrame();
+        gNext_replay_record_state = 0;
+        MovieStopRecordingAndSave();
+    }
     KillStatusMessage();
-    return 1;
 #else
     __asm {
             mov eax, dword ptr [gNext_replay_record_state]
@@ -759,11 +491,7 @@ int C2_NAKED C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void) {
             mov ecx, 1
             call RenderAFrame
             mov dword ptr [gNext_replay_record_state], 5
-            _emit 0xe8
-        _emit 0xcc
-        _emit 0xf7
-        _emit 0xff
-        _emit 0xff
+            call WriteBannerFrame
             mov eax, dword ptr [gQuicktime_image_sequence]
             mov dword ptr [gNext_replay_record_state], ebx
             push eax
@@ -846,7 +574,7 @@ int C2_NAKED C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void) {
     L004e1b85:
             mov ecx, dword ptr [gQuicktime_movie]
             push ecx
-            call CloseMovieFile
+            call DisposeMovie
             add esp, 4
             mov edx, 1
             mov ecx, offset gQuick_time_temp_path

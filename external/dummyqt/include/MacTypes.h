@@ -7,6 +7,7 @@ typedef long                      Fixed;
 typedef int16_t                   OSErr;
 typedef char                      Str255[256];
 typedef Str255                    StrFileName;
+typedef unsigned char             UInt8;
 typedef char *                    Ptr;
 typedef Ptr *                     Handle;
 typedef long                      TimeValue;
@@ -20,11 +21,11 @@ enum {
     noErr                         = 0
 };
 
-struct Rect {
+typedef struct Rect {
     short               top;
     short               left;
     short               bottom;
     short               right;
-};
+} Rect;
 
 #endif /* __MACTYPES__ */

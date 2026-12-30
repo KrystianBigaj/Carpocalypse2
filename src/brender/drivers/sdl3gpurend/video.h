@@ -103,6 +103,17 @@ typedef struct {
     const void* model; /* shader_data_model */
 } sdl3_draw;
 
+/* A copy of a frame in the memory of the CPU */
+typedef struct {
+    SDL_GPUTransferBuffer* buffer;
+    void* mapped;
+    int width;
+    int height;
+    int slot;       /* The frame slot that makes the copy */
+    uint32_t epoch; /* and its frameEpoch */
+    int ordered;
+} sdl3_grab;
+
 /* The place of a blended group in the order of the scene */
 typedef struct {
     int bucket;
@@ -299,6 +310,10 @@ typedef struct _VIDEO {
     sdl3_late_release* lateReleases;
     int lateReleaseCount;
     int lateReleaseCapacity;
+
+    /* Copies of frames, see SDL3GPUREND_GrabFrame. The last order is in grabs[grabIndex]. */
+    sdl3_grab grabs[2];
+    int grabIndex;
 
     /* Draw-state caching to avoid redundant binds. */
     SDL_GPUBuffer* lastVbo;

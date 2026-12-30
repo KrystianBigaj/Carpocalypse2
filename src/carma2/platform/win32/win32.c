@@ -206,6 +206,10 @@ int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int* pHeigh
     return 0;
 }
 
+br_pixelmap* C2_HOOK_FASTCALL carpocalypse2_GrabScreen(br_pixelmap* pScreen, br_pixelmap* pCopy) {
+    return pScreen;
+}
+
 void C2_HOOK_FASTCALL carpocalypse2_RequestQuit(void) {
     menu_quit_requested = 1;
 }

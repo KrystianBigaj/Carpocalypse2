@@ -786,6 +786,7 @@ void SDL3GPUREND_VideoClose(HVIDEO hVideo) {
     }
     if (hVideo->pendingUploads) { BrMemFree(hVideo->pendingUploads); hVideo->pendingUploads = NULL; hVideo->pendingUploadCapacity = 0; }
     SDL3GPUREND_FreeTransparent(hVideo);
+    SDL3GPUREND_GrabFrame(NULL);
 
     SDL3_WaitForGPUIdle(hVideo->device);
 
@@ -970,13 +971,8 @@ void SDL3GPUREND_EndRenderPass(HVIDEO hVideo) {
     hVideo->renderPassActive = 0;
 }
 
-void SDL3GPUREND_ClearDepthAttachment(HVIDEO hVideo) {
-    if (!hVideo->renderPassActive || !hVideo->currentPass || !hVideo->commandBuffer)
-        return;
-
-    SDL3GPUREND_FlushTransparent(hVideo);
-    SDL3GPUREND_EndRenderPass(hVideo);
-
+/* Goes on with the frame in a new render pass. The picture stays, the depth is cleared. */
+static void ResumeRenderPass(HVIDEO hVideo) {
     SDL_GPUColorTargetInfo color = {0};
     color.texture = hVideo->transferTexture;
     color.load_op = SDL_GPU_LOADOP_LOAD; /* preserve the frame so far */
@@ -992,7 +988,7 @@ void SDL3GPUREND_ClearDepthAttachment(HVIDEO hVideo) {
 
     hVideo->currentPass = SDL3_BeginGPURenderPass(hVideo->commandBuffer, &color, 1, &depth);
     if (!hVideo->currentPass) {
-        BR_FATAL("SDL3GPU: Failed to begin render pass after depth clear.");
+        BR_FATAL("SDL3GPU: Failed to resume the render pass.");
         return;
     }
     hVideo->renderPassActive = 1;
@@ -1005,6 +1001,15 @@ void SDL3GPUREND_ClearDepthAttachment(HVIDEO hVideo) {
     hVideo->lastIboOffset = 0;
     hVideo->lastTexture = NULL;
     hVideo->lastSampler = NULL;
+}
+
+void SDL3GPUREND_ClearDepthAttachment(HVIDEO hVideo) {
+    if (!hVideo->renderPassActive || !hVideo->currentPass || !hVideo->commandBuffer)
+        return;
+
+    SDL3GPUREND_FlushTransparent(hVideo);
+    SDL3GPUREND_EndRenderPass(hVideo);
+    ResumeRenderPass(hVideo);
 }
 
 int SDL3GPUREND_Present(HVIDEO hVideo) {
@@ -1387,6 +1392,91 @@ void SDL3GPUREND_GetDeviceInfo(SDL3GPUREND_DeviceInfo* info) {
 void SDL3GPUREND_SetExternalRenderCallback(void (*cb)(void* cmd, void* ud), void* ud) {
     g_sdl3gpurend_external_cb = cb;
     g_sdl3gpurend_external_ud = ud;
+}
+
+static void ReleaseGrab(HVIDEO hVideo, sdl3_grab* grab) {
+    if (grab->mapped)
+        SDL3_UnmapGPUTransferBuffer(hVideo->device, grab->buffer);
+    if (grab->buffer)
+        SDL3_ReleaseGPUTransferBuffer(hVideo->device, grab->buffer);
+    memset(grab, 0, sizeof(*grab));
+}
+
+int SDL3GPUREND_GrabFrame(SDL3GPUREND_Picture* picture) {
+    HVIDEO hVideo = g_sdl3gpurend_video;
+    sdl3_grab* grab;
+    int blue_first;
+    int done = 0;
+
+    if (!hVideo)
+        return 0;
+    if (!picture) {
+        ReleaseGrab(hVideo, &hVideo->grabs[0]);
+        ReleaseGrab(hVideo, &hVideo->grabs[1]);
+        return 0;
+    }
+    blue_first = hVideo->swapchainTextureFormat == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
+    if (!blue_first && hVideo->swapchainTextureFormat != SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)
+        return 0;
+
+    grab = &hVideo->grabs[hVideo->grabIndex];
+    if (grab->ordered && grab->epoch != hVideo->frameEpoch) {
+        if (hVideo->frameFence[grab->slot]) {
+            WaitFence(hVideo->device, hVideo->frameFence[grab->slot]);
+            hVideo->frameFence[grab->slot] = NULL;
+        }
+        grab->ordered = 0;
+        grab->mapped = SDL3_MapGPUTransferBuffer(hVideo->device, grab->buffer, false);
+        if (grab->mapped) {
+            picture->pixels = grab->mapped;
+            picture->width = grab->width;
+            picture->height = grab->height;
+            picture->blue_first = blue_first;
+            SDL3GPUREND_LetterboxViewport(grab->width, grab->height, hVideo->pm_width, hVideo->pm_height,
+                &picture->x, &picture->y, &picture->w, &picture->h, NULL, NULL);
+            done = 1;
+        }
+    }
+
+    if (hVideo->renderPassActive && hVideo->currentPass) {
+        SDL_GPUCopyPass* copy;
+        SDL_GPUTextureRegion src = {0};
+        SDL_GPUTextureTransferInfo dst = {0};
+
+        hVideo->grabIndex ^= 1;
+        grab = &hVideo->grabs[hVideo->grabIndex];
+        if (grab->mapped) {
+            SDL3_UnmapGPUTransferBuffer(hVideo->device, grab->buffer);
+            grab->mapped = NULL;
+        }
+        if (grab->width != (int)hVideo->windowWidth || grab->height != (int)hVideo->windowHeight) {
+            SDL_GPUTransferBufferCreateInfo tci = {0};
+
+            ReleaseGrab(hVideo, grab);
+            tci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+            tci.size = (Uint32)(hVideo->windowWidth * hVideo->windowHeight * 4);
+            grab->buffer = SDL3_CreateGPUTransferBuffer(hVideo->device, &tci);
+            if (!grab->buffer)
+                return done;
+            grab->width = (int)hVideo->windowWidth;
+            grab->height = (int)hVideo->windowHeight;
+        }
+        SDL3GPUREND_FlushTransparent(hVideo);
+        SDL3GPUREND_EndRenderPass(hVideo);
+        copy = SDL3_BeginGPUCopyPass(hVideo->commandBuffer);
+        src.texture = hVideo->transferTexture;
+        src.w = (Uint32)grab->width;
+        src.h = (Uint32)grab->height;
+        src.d = 1;
+        dst.transfer_buffer = grab->buffer;
+        SDL3_DownloadFromGPUTexture(copy, &src, &dst);
+        SDL3_EndGPUCopyPass(copy);
+        ResumeRenderPass(hVideo);
+        grab->slot = (int)hVideo->currentFrame;
+        grab->epoch = hVideo->frameEpoch;
+        grab->ordered = 1;
+    }
+    return done;
 }
 
 void SDL3GPUREND_SetHideFrames(int hide) {

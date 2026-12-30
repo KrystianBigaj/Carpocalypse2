@@ -61,7 +61,7 @@ extern void C2_HOOK_FASTCALL CloseDiagnostics(void);
 extern br_error C2_HOOK_FASTCALL DRBrEnd(void);
 extern void C2_HOOK_FASTCALL DRS3ShutDown(void);
 extern void C2_HOOK_FASTCALL DoSaveGame(void);
-extern int C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void);
+extern void C2_HOOK_FASTCALL MovieStopRecordingIfNecessary(void);
 extern void C2_HOOK_FASTCALL NetLeaveGame(tNet_game_details* pNet_game);
 extern void C2_HOOK_FASTCALL NetService(int pIn_race);
 extern int C2_HOOK_FASTCALL PDGetMicroseconds(void);

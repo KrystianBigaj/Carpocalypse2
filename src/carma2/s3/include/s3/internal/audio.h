@@ -195,10 +195,4 @@ extern int C2_HOOK_FASTCALL S3IsCDAPlaying(void);
 
 extern int C2_HOOK_FASTCALL S3UpdateCDAVolume(tS3_channel* pChannel, int pVolume);
 
-extern void* C2_HOOK_CDECL LoadQuickTimeModule(void);
-
-extern short C2_HOOK_CDECL FUN_0056d8c0(int pSequence, void* pFrame_pixmap, void* pFrame_rect, int pFlags, void* pCompressed_frame, int* pFrame_size, void* pCodec_info, void* pUnused8);
-
-extern short C2_HOOK_CDECL FUN_0056b440(void* pMedia, void* pCompressed_frame, int pOffset, int pSize, int pDuration, void* pImage_description, int pSample_count, int pSample_flags, int pSample_time);
-
 #endif // S3_AUDIO_H

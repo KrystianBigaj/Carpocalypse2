@@ -53,6 +53,9 @@ void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_s
 /* Reads the last frame that was shown, see carpocalypse2_ReadFrame. Only sdl3gpurend can do it. */
 int carpocalypse2_ReadHardwareFrame(tU8* pRgb, int* pWidth, int* pHeight);
 
+/* See carpocalypse2_GrabScreen. */
+br_pixelmap* carpocalypse2_GrabHardwareScreen(br_pixelmap* pScreen, br_pixelmap* pCopy);
+
 /* Converts a position in the window to one on the 640x480 screen of the game. */
 void carpocalypse2_MapMousePosition(float pX, float pY, float* pGame_x, float* pGame_y);
 

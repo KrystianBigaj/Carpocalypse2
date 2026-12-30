@@ -321,6 +321,89 @@ int carpocalypse2_ReadHardwareFrame(tU8* pRgb, int* pWidth, int* pHeight) {
     return carpocalypse2_UseSDL3GPU() && SDL3GPUREND_ReadFrame(pRgb, pWidth, pHeight);
 }
 
+br_pixelmap* carpocalypse2_GrabHardwareScreen(br_pixelmap* pScreen, br_pixelmap* pCopy) {
+    SDL3GPUREND_Picture picture;
+    int step_x;
+    int step_y;
+    int x;
+    int y;
+    int i;
+
+    if (pScreen == NULL) {
+        SDL3GPUREND_GrabFrame(NULL);
+        GLREND_GrabFrame(NULL, NULL);
+        return NULL;
+    }
+    if (carpocalypse2_UseGL()) {
+        GLREND_Picture gl_picture;
+
+        if (!GLREND_GrabFrame(pScreen, &gl_picture)) {
+            return NULL;
+        }
+        picture.pixels = gl_picture.pixels;
+        picture.width = gl_picture.width;
+        picture.height = gl_picture.height;
+        picture.blue_first = 0;
+        picture.x = gl_picture.x;
+        picture.y = gl_picture.y;
+        picture.w = gl_picture.w;
+        picture.h = gl_picture.h;
+    } else if (!SDL3GPUREND_GrabFrame(&picture)) {
+        return NULL;
+    }
+
+    /* One pixel of the copy is the mean of all pixels that lie in it. */
+    step_x = pScreen->width / pCopy->width;
+    step_y = pScreen->height / pCopy->height;
+    for (y = 0; y < pCopy->height; y++) {
+        tU16* copy = (tU16*)((tU8*)pCopy->pixels + y * pCopy->row_bytes);
+
+        for (x = 0; x < pCopy->width; x++) {
+            unsigned int sum[3] = { 0, 0, 0 };
+
+            for (i = 0; i < step_x * step_y; i++) {
+                int screen_x = x * step_x + i % step_x;
+                int screen_y = y * step_y + i / step_x;
+                tU16 pixel = ((const tU16*)((const tU8*)pScreen->pixels + screen_y * pScreen->row_bytes))[screen_x];
+
+                if (pixel != BR_COLOUR_565(31, 0, 31)) {
+                    /* The game drew here itself. */
+                    sum[0] += (pixel >> 11) * 255 / 31;
+                    sum[1] += (pixel >> 5 & 63) * 255 / 63;
+                    sum[2] += (pixel & 31) * 255 / 31;
+                } else {
+                    int x0 = picture.x + screen_x * picture.w / pScreen->width;
+                    int x1 = picture.x + (screen_x + 1) * picture.w / pScreen->width;
+                    int y0 = picture.y + screen_y * picture.h / pScreen->height;
+                    int y1 = picture.y + (screen_y + 1) * picture.h / pScreen->height;
+                    unsigned int part[3] = { 0, 0, 0 };
+                    int count;
+                    int px;
+                    int py;
+
+                    x1 = SDL_max(x1, x0 + 1);
+                    y1 = SDL_max(y1, y0 + 1);
+                    for (py = y0; py < y1; py++) {
+                        const tU8* p = picture.pixels + 4 * ((size_t)(picture.height - 1 - py) * picture.width + x0);
+
+                        for (px = x0; px < x1; px++, p += 4) {
+                            part[0] += p[picture.blue_first ? 2 : 0];
+                            part[1] += p[1];
+                            part[2] += p[picture.blue_first ? 0 : 2];
+                        }
+                    }
+                    count = (x1 - x0) * (y1 - y0);
+                    sum[0] += part[0] / count;
+                    sum[1] += part[1] / count;
+                    sum[2] += part[2] / count;
+                }
+            }
+            copy[x] = (tU16)((sum[0] / i >> 3) << 11 | (sum[1] / i >> 2) << 5 | sum[2] / i >> 3);
+        }
+    }
+    return pCopy;
+}
+
 void PDDisplayFlush(br_pixelmap* pm) {
     if (carpocalypse2_UseHardwareRenderer() && pm != NULL) {
         BrPixelmapFlush(pm);

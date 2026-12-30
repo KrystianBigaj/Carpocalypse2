@@ -12,6 +12,7 @@
  * with the magenta pixels discarded and reset, which keeps the order the game drew in.
  */
 #include "drv.h"
+#include "brglrend.h"
 #include <brassert.h>
 #include <string.h>
 #include "brgl_display.h"
@@ -286,6 +287,42 @@ void GLBackFlushOverlay(br_device_pixelmap* self) {
         px[i] = OVERLAY_KEY;
 #endif
     root->asBack.possiblyDirty = 0;
+}
+
+int GLREND_GrabFrame(br_pixelmap* back, GLREND_Picture* picture) {
+    static unsigned char* pixels;
+    static size_t capacity;
+    br_device_pixelmap* root;
+    size_t size;
+
+    if (picture == NULL) {
+        if (pixels != NULL)
+            BrMemFree(pixels);
+        pixels = NULL;
+        capacity = 0;
+        return 0;
+    }
+    root = root_of((br_device_pixelmap*)back);
+    if (root->use_type != BRT_OFFSCREEN || root->asBack.lockedPixels == NULL)
+        return 0;
+    GLBackFlushOverlay(root);
+    picture->width = root->pm_width * GLBackScale(root);
+    picture->height = root->pm_height * GLBackScale(root);
+    size = (size_t)picture->width * picture->height * 4;
+    if (size > capacity) {
+        if (pixels != NULL)
+            BrMemFree(pixels);
+        pixels = BrMemAllocate(size, BR_MEMORY_PIXELS);
+        capacity = size;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, root->asBack.glFbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, picture->width, picture->height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    GL_CHECK_ERROR();
+    picture->pixels = pixels;
+    GLBackViewport(root, &picture->x, &picture->y, &picture->w, &picture->h);
+    return 1;
 }
 
 /* Pixelmap rectangle (top-left origin, pixelmap units) -> FBO pixels (bottom-left origin). */

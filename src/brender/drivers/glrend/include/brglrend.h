@@ -25,6 +25,24 @@ typedef struct br_device_gl_callback_procs {
     br_device_gl_swapbuffers_cbfn* swap_buffers;
 } br_device_gl_callback_procs;
 
+/* Four bytes per pixel, the rows run from the bottom to the top. */
+typedef struct GLREND_Picture {
+    const unsigned char* pixels;
+    int width;
+    int height;
+    /* The part that shows the screen of the game */
+    int x;
+    int y;
+    int w;
+    int h;
+} GLREND_Picture;
+
+/*
+ * Reads what the back buffer shows so far. The picture is valid until the next
+ * call. Zero if there is none. Call it without a picture to free the memory.
+ */
+int GLREND_GrabFrame(br_pixelmap* back, GLREND_Picture* picture);
+
 #ifdef __cplusplus
 }
 #endif

@@ -53,6 +53,11 @@ extern void C2_HOOK_FASTCALL carpocalypse2_DiscardFrame(void);
  * size. Zero if the picture is in the memory of gBack_screen. */
 extern int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int* pHeight);
 
+/* Returns pScreen if its memory holds the picture of the current frame. Otherwise the picture goes into pCopy, which
+ * is smaller and has 16 bits per pixel, and pCopy is returned, or NULL if there is no picture yet. The graphics card
+ * needs some time: the picture may be the one of the frame before. Without a screen it frees the memory. */
+extern br_pixelmap* C2_HOOK_FASTCALL carpocalypse2_GrabScreen(br_pixelmap* pScreen, br_pixelmap* pCopy);
+
 extern void C2_HOOK_FASTCALL PDSetPaletteEntries(br_pixelmap* pPalette, int pFirst_colour, int pCount);
 
 extern void C2_HOOK_FASTCALL PDSetPalette(br_pixelmap *pixelmap);

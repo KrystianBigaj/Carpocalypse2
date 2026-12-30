@@ -17,10 +17,12 @@
 
 #include <FileTypesAndCreators.h>
 #include <GXMath.h>
+#include <MacMemory.h>
 #include <Movies.h>
 #include <QTML.h>
 #include <Script.h>
 #include <TextUtils.h>
+#include <ToolUtils.h>
 
 #include <string.h>
 
@@ -43,16 +45,16 @@ undefined4 gNext_replay_record_state;
 short gQuicktime_movie_file;
 
 // GLOBAL: CARMA2_HW 0x006a0af8
-int gQuicktime_max_compression_size;
+long gQuicktime_max_compression_size;
 
 // GLOBAL: CARMA2_HW 0x006a0c30
 Movie gQuicktime_movie;
 
 // GLOBAL: CARMA2_HW 0x006a0c34
-Handle gQuicktime_frame_pixmap_handle;
+PixMapHandle gQuicktime_frame_pixmap_handle;
 
 // GLOBAL: CARMA2_HW 0x006a0c40
-Handle gQuicktime_image_description_handle;
+ImageDescriptionHandle gQuicktime_image_description_handle;
 
 // GLOBAL: CARMA2_HW 0x006a0c3c
 Handle gQuicktime_compressed_frame_handle;
@@ -88,7 +90,7 @@ struct Rect gQuicktime_rect;
 int gQuicktime_frame_flags = 1;
 
 // GLOBAL: CARMA2_HW 0x0065ef34
-undefined2 DAT_0065ef34 = 16;
+short gQuicktime_pixel_depth = 16;
 
 // GLOBAL: CARMA2_HW 0x006a0c28
 int gRecording_paused;
@@ -101,28 +103,17 @@ tU32 gRecording_time;
 // GLOBAL: CARMA2_HW 0x006baa28
 int gRecording_mouse_disabled;
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+/* A small copy of the screen, see GetMoviePicture */
+static br_pixelmap* gMovie_picture;
+#endif
+
 
 #ifdef CARPOCALYPSE2_MATCHING
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
 extern C2_NORETURN void C2_HOOK_CDECL BrFailure();
 extern void* C2_HOOK_CDECL BrMemAllocate();
-extern int C2_HOOK_CDECL FUN_0056a920();
-extern OSErr C2_HOOK_CDECL FUN_0056abe0();
-extern int C2_HOOK_CDECL FUN_0056b340();
-extern short C2_HOOK_CDECL FUN_0056b440();
-extern OSErr C2_HOOK_CDECL FUN_0056baa0();
-extern Track C2_HOOK_CDECL FUN_0056c640();
-extern Media C2_HOOK_CDECL FUN_0056c6e0();
-extern int C2_HOOK_CDECL FUN_0056d7e0();
-extern int C2_HOOK_CDECL FUN_0056d8a0();
-extern short C2_HOOK_CDECL FUN_0056d8c0();
-extern void* C2_HOOK_CDECL FUN_0056fde0();
-extern int C2_HOOK_CDECL FUN_005705c0();
-extern Handle C2_HOOK_CDECL FUN_00570600();
-extern void C2_HOOK_CDECL FUN_005707e0();
-extern void C2_HOOK_CDECL FUN_00570a40();
-extern void C2_HOOK_CDECL FUN_00570ac0();
 extern br_pixelmap* C2_HOOK_FASTCALL LoadPixelmap(const char* pPath_name);
 extern void C2_HOOK_FASTCALL PDFileDelete(const char* pPath, int pIgnore_read_only);
 extern void C2_HOOK_FASTCALL PossibleLock(int pValue);
@@ -142,7 +133,6 @@ extern tPath_name gApplication_path;
 extern char gQuick_time_movie_path_stub[256];
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
-extern int C2_HOOK_FASTCALL CreateMovie(void);
 extern void C2_HOOK_FASTCALL WaitFor(tU32 pDelay);
 #endif
 #ifdef CARPOCALYPSE2_MATCHING
@@ -166,7 +156,7 @@ void C2_HOOK_FASTCALL KillStatusMessage(void) {
 }
 
 // FUNCTION: CARMA2_HW 0x004e1400
-void C2_NAKED C2_HOOK_FASTCALL FUN_004e1400(void* pFrame_pixmap_handle, br_pixelmap* pScreen) {
+void C2_NAKED C2_HOOK_FASTCALL Convert565BrPixelmapTo555BigEndianPixmap(PixMapHandle pPixmap, br_pixelmap* pScreen) {
 #ifndef CARPOCALYPSE2_MATCHING
     int i;
     int width;
@@ -176,7 +166,7 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004e1400(void* pFrame_pixmap_handle, br_pixel
     int row;
     int col;
 
-    (void)pFrame_pixmap_handle;
+    (void)pPixmap;
     if (gQuicktime_frame_pixel_conversion_table == NULL) {
         gQuicktime_frame_pixel_conversion_table = BrMemAllocate(0x20000, 0xfd);
         if (gNbPixelBits == 0x10) {
@@ -226,6 +216,12 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004e1400(void* pFrame_pixmap_handle, br_pixel
             top = 20;
             height = 200;
             pixel_step = 1;
+#ifdef CARPOCALYPSE2_FIX_BUGS
+        } else if (pScreen->width == width) {
+            /* A copy that has the size of the movie, see GetMoviePicture */
+            top = 0;
+            pixel_step = 1;
+#endif
         } else {
             top = 0;
         }
@@ -491,65 +487,6 @@ void C2_NAKED C2_HOOK_FASTCALL FUN_004e1400(void* pFrame_pixmap_handle, br_pixel
             nop
             nop
             nop
-            mov ax, word ptr [gQuicktime_movie_file]
-            sub esp, 0x104
-            test ax, ax
-            je L004e165a
-            push eax
-            call CloseMovieFile
-            add esp, 4
-    L004e165a:
-            mov eax, dword ptr [gQuicktime_movie]
-            push eax
-            call CloseMovieFile
-            add esp, 4
-            mov edx, 1
-            mov ecx, offset gQuick_time_temp_path
-            call PDFileDelete
-            lea ecx, [esp]
-            push offset gQuick_time_temp_path
-            push offset gMatchString_0065ef90
-            push ecx
-            call sprintf
-            add esp, 0xc
-            mov edx, 1
-            lea ecx, [esp]
-            call PDFileDelete
-            mov eax, dword ptr [gQuicktime_frame_pixmap_handle]
-            test eax, eax
-            je L004e16b8
-            push eax
-            call DisposeHandle
-            add esp, 4
-            mov dword ptr [gQuicktime_frame_pixmap_handle], 0
-    L004e16b8:
-            mov eax, dword ptr [gQuicktime_image_description_handle]
-            test eax, eax
-            je L004e16d4
-            push eax
-            call DisposeHandle
-            add esp, 4
-            mov dword ptr [gQuicktime_image_description_handle], 0
-    L004e16d4:
-            mov eax, dword ptr [gQuicktime_compressed_frame_handle]
-            test eax, eax
-            je L004e16f0
-            push eax
-            call DisposeHandle
-            add esp, 4
-            mov dword ptr [gQuicktime_compressed_frame_handle], 0
-    L004e16f0:
-            add esp, 0x104
-            ret
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
-            nop
     }
 #endif
 }
@@ -572,8 +509,9 @@ void C2_HOOK_FASTCALL TidyMovieARDisplay(void) {
     gNext_replay_record_state = state;
 }
 
+// FUNCTION: CARMA2_HW 0x004e1640
 void C2_HOOK_FASTCALL FreeOffQTshite(void) {
-    tPath_name path;
+    char path[260];
 
     if (gQuicktime_movie_file != 0) {
         CloseMovieFile(gQuicktime_movie_file);
@@ -583,20 +521,25 @@ void C2_HOOK_FASTCALL FreeOffQTshite(void) {
     sprintf(path, "%s.#Res", gQuick_time_temp_path);
     PDFileDelete(path, 1);
     if (gQuicktime_frame_pixmap_handle != NULL) {
-        DisposeHandle(gQuicktime_frame_pixmap_handle);
+        DisposeHandle((Handle)gQuicktime_frame_pixmap_handle);
         gQuicktime_frame_pixmap_handle = NULL;
     }
     if (gQuicktime_image_description_handle != NULL) {
-        DisposeHandle(gQuicktime_image_description_handle);
+        DisposeHandle((Handle)gQuicktime_image_description_handle);
         gQuicktime_image_description_handle = NULL;
     }
     if (gQuicktime_compressed_frame_handle != NULL) {
         DisposeHandle(gQuicktime_compressed_frame_handle);
         gQuicktime_compressed_frame_handle = NULL;
     }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    if (gMovie_picture != NULL) {
+        carpocalypse2_GrabScreen(NULL, NULL);
+        BrPixelmapFree(gMovie_picture);
+        gMovie_picture = NULL;
+    }
+#endif
 }
-
-
 
 // FUNCTION: CARMA2_HW 0x004e2140
 int C2_HOOK_FASTCALL GetMovieWidth(void) {
@@ -626,16 +569,81 @@ OSErr C2_HOOK_FASTCALL InitMovie(void) {
     if (CreateMovieFile(&gQt_file_spec, sigMoviePlayer, smCurrentScript, createMovieFileDeleteCurFile, &gQuicktime_movie_file, &gQuicktime_movie) != noErr) {
         PathCat(gQuick_time_temp_path, gApplication_path, "QTTMP");
         PathCat(gQuick_time_movie_path_stub, gApplication_path, "MOVIE");
+#ifdef CARPOCALYPSE2_FIX_BUGS
+        /* The second try used the old path again */
+        strcpy(gQt_file_spec.name, gQuick_time_temp_path);
+        c2pstr(gQt_file_spec.name);
+#endif
         return CreateMovieFile(&gQt_file_spec, sigMoviePlayer, smCurrentScript, createMovieFileDeleteCurFile, &gQuicktime_movie_file, &gQuicktime_movie);
     }
+#ifndef CARPOCALYPSE2_MATCHING
+    return noErr;
+#endif
 }
 
 // FUNCTION: CARMA2_HW 0x004e0fe0
-int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
+OSErr C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
 #ifndef CARPOCALYPSE2_MATCHING
+    OSErr err;
 
-    NOT_IMPLEMENTED();
-    return 0;
+    gQuicktime_track = NewMovieTrack(gQuicktime_movie, FixRatio(2 * GetMovieWidth(), 1), FixRatio(2 * GetMovieHeight(), 1), kFullVolume);
+    err = GetMoviesError();
+    if (err != noErr) {
+        return err;
+    }
+    gQuicktime_media = NewTrackMedia(gQuicktime_track, VideoMediaType, 1000, NULL, 0);
+    err = GetMoviesError();
+    if (err != noErr) {
+        return err;
+    }
+    err = BeginMediaEdits(gQuicktime_media);
+    if (err != noErr) {
+        return err;
+    }
+
+    gQuicktime_frame_pixmap_handle = (PixMapHandle)NewHandle(sizeof(PixMap));
+    err = MemError();
+    if (err != noErr) {
+        return err;
+    }
+    memset(*gQuicktime_frame_pixmap_handle, 0, sizeof(PixMap));
+    (*gQuicktime_frame_pixmap_handle)->pixelType = RGBDirect;
+    (*gQuicktime_frame_pixmap_handle)->pixelSize = 16;
+    (*gQuicktime_frame_pixmap_handle)->cmpCount = 3;
+    (*gQuicktime_frame_pixmap_handle)->cmpSize = 5;
+
+    err = GetMaxCompressionSize(gQuicktime_frame_pixmap_handle, &gQuicktime_rect, 0, codecNormalQuality,
+        gQuickTime_compressor_code, bestFidelityCodec, &gQuicktime_max_compression_size);
+    if (err != noErr) {
+        return err;
+    }
+    gQuicktime_compressed_frame_handle = NewHandle(gQuicktime_max_compression_size);
+    err = MemError();
+    if (err != noErr) {
+        return err;
+    }
+    MoveHHi(gQuicktime_compressed_frame_handle);
+    HLock(gQuicktime_compressed_frame_handle);
+    gQuicktime_compressed_frame_pixels = *gQuicktime_compressed_frame_handle;
+    gQuicktime_image_description_handle = (ImageDescriptionHandle)NewHandle(4);
+    err = MemError();
+    if (err != noErr) {
+        return err;
+    }
+
+    if (gQuicktime_frame_pixels == NULL) {
+        gQuicktime_frame_pixels = BrMemAllocate(2 * GetMovieWidth() * GetMovieHeight(), 0xfd);
+        if (gQuicktime_frame_pixels == NULL) {
+            return 1;
+        }
+    }
+    err = CompressSequenceBegin(&gQuicktime_image_sequence, gQuicktime_frame_pixmap_handle, NULL, &gQuicktime_rect, &gQuicktime_rect,
+        gQuicktime_pixel_depth, gQuickTime_compressor_code, bestFidelityCodec, codecNormalQuality, codecNormalQuality, 15, NULL,
+        codecFlagUpdatePreviousComp | codecFlagForceKeyFrame, gQuicktime_image_description_handle);
+    if (err != noErr) {
+        return err;
+    }
+    return WriteBannerFrame();
 #else
     __asm {
             push esi
@@ -668,21 +676,21 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             lea eax, [ecx + ecx]
             push 1
             push eax
-            call FUN_0056fde0
+            call FixRatio
             add esp, 8
             lea ecx, [esi + esi]
             push eax
             push 1
             push ecx
-            call FUN_0056fde0
+            call FixRatio
             mov edx, dword ptr [gQuicktime_movie]
             add esp, 8
             push eax
             push edx
-            call FUN_0056c640
+            call NewMovieTrack
             add esp, 0x10
             mov dword ptr [gQuicktime_track], eax
-            call FUN_0056a920
+            call GetMoviesError
             test ax, ax
             jne L004e124b
             mov eax, dword ptr [gQuicktime_track]
@@ -691,10 +699,10 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             push 0x3e8
             push 0x76696465
             push eax
-            call FUN_0056c6e0
+            call NewTrackMedia
             add esp, 0x14
             mov dword ptr [gQuicktime_media], eax
-            call FUN_0056a920
+            call GetMoviesError
             test ax, ax
             jne L004e124b
             mov ecx, dword ptr [gQuicktime_media]
@@ -704,10 +712,10 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             test ax, ax
             jne L004e124b
             push 0x32
-            call FUN_00570600
+            call NewHandle
             add esp, 4
             mov dword ptr [gQuicktime_frame_pixmap_handle], eax
-            call FUN_005705c0
+            call MemError
             test ax, ax
             jne L004e124b
             mov edx, dword ptr [gQuicktime_frame_pixmap_handle]
@@ -737,34 +745,34 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             push 0
             push offset gQuicktime_rect
             push eax
-            call FUN_0056d7e0
+            call GetMaxCompressionSize
             add esp, 0x1c
             test ax, ax
             jne L004e124b
             mov ecx, dword ptr [gQuicktime_max_compression_size]
             push ecx
-            call FUN_00570600
+            call NewHandle
             add esp, 4
             mov dword ptr [gQuicktime_compressed_frame_handle], eax
-            call FUN_005705c0
+            call MemError
             test ax, ax
             jne L004e124b
             mov edx, dword ptr [gQuicktime_compressed_frame_handle]
             push edx
-            call FUN_00570a40
+            call MoveHHi
             mov eax, dword ptr [gQuicktime_compressed_frame_handle]
             add esp, 4
             push eax
-            call FUN_005707e0
+            call HLock
             mov ecx, dword ptr [gQuicktime_compressed_frame_handle]
             add esp, 4
             mov edx, dword ptr [ecx]
             push 4
             mov dword ptr [gQuicktime_compressed_frame_pixels], edx
-            call FUN_00570600
+            call NewHandle
             add esp, 4
             mov dword ptr [gQuicktime_image_description_handle], eax
-            call FUN_005705c0
+            call MemError
             test ax, ax
             jne L004e124b
             mov eax, dword ptr [gQuicktime_frame_pixels]
@@ -806,7 +814,7 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
     L004e11f8:
             mov eax, dword ptr [gQuicktime_image_description_handle]
             mov ecx, dword ptr [gQuickTime_compressor_code]
-            mov dx, word ptr [DAT_0065ef34]
+            mov dx, word ptr [gQuicktime_pixel_depth]
             push eax
             push 0xc0
             push 0
@@ -822,18 +830,61 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             push 0
             push eax
             push offset gQuicktime_image_sequence
-            call FUN_0056d8a0
+            call CompressSequenceBegin
             add esp, 0x38
             test ax, ax
             jne L004e124b
-            call L004e1250
+            call WriteBannerFrame
     L004e124b:
             pop edi
             pop esi
             ret
             nop
             nop
-    L004e1250:
+    }
+#endif
+}
+
+// FUNCTION: CARMA2_HW 0x004e1250
+OSErr C2_NAKED C2_HOOK_FASTCALL WriteBannerFrame(void) {
+#ifndef CARPOCALYPSE2_MATCHING
+    br_pixelmap* banner;
+    OSErr err;
+    long frame_size;
+    UInt8 similarity;
+    int i;
+
+    if (gQuick_time_banner_number != 0) {
+        banner = LoadPixelmap(gQuick_time_banner_texture_name);
+        if (banner != NULL) {
+            if (banner->width != 320 || banner->height != 200) {
+                BrFailure("Banner picture must be 320x200");
+            }
+            (*gQuicktime_frame_pixmap_handle)->baseAddr = (Ptr)gQuicktime_frame_pixels;
+            (*gQuicktime_frame_pixmap_handle)->rowBytes = 2 * GetMovieWidth();
+            memset(gQuicktime_frame_pixels, 0, 2 * GetMovieWidth() * GetMovieHeight());
+            dr_dprintf("Converting banner. w=%d, h=%d, type=%d", banner->width, banner->height, banner->type);
+            Convert565BrPixelmapTo555BigEndianPixmap(gQuicktime_frame_pixmap_handle, banner);
+            /* One second */
+            for (i = 0; i < 18; i++) {
+                err = CompressSequenceFrame(gQuicktime_image_sequence, gQuicktime_frame_pixmap_handle, &gQuicktime_rect,
+                    codecFlagUpdatePreviousComp | codecFlagForceKeyFrame, *gQuicktime_compressed_frame_handle, &frame_size, &similarity, NULL);
+                if (err != noErr) {
+                    return err;
+                }
+                (*gQuicktime_image_description_handle)->dataSize = frame_size;
+                err = AddMediaSample(gQuicktime_media, gQuicktime_compressed_frame_handle, 0,
+                    (*gQuicktime_image_description_handle)->dataSize, 55, gQuicktime_image_description_handle, 1, 0, NULL);
+                if (err != noErr) {
+                    return err;
+                }
+            }
+        }
+    }
+    gQuicktime_frame_flags = 1;
+    return noErr;
+#else
+    __asm {
             mov eax, dword ptr [gQuick_time_banner_number]
             sub esp, 8
             test eax, eax
@@ -921,7 +972,7 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             mov ecx, dword ptr [gQuicktime_frame_pixmap_handle]
             add esp, 0x10
             mov edx, esi
-            call FUN_004e1400
+            call Convert565BrPixelmapTo555BigEndianPixmap
             xor esi, esi
     L004e1349:
             mov edx, dword ptr [gQuicktime_compressed_frame_handle]
@@ -938,7 +989,7 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             push offset gQuicktime_rect
             push ecx
             push edx
-            call FUN_0056d8c0
+            call CompressSequenceFrame
             add esp, 0x20
             test ax, ax
             jne L004e13da
@@ -960,7 +1011,7 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
             push 0
             push edx
             push eax
-            call FUN_0056b440
+            call AddMediaSample
             add esp, 0x24
             test ax, ax
             jne L004e13da
@@ -1003,39 +1054,39 @@ int C2_NAKED C2_HOOK_FASTCALL CreateMovie(void) {
 }
 
 // FUNCTION: CARMA2_HW 0x004e1c70
-short C2_HOOK_FASTCALL GenerateOneMovieFrame(br_pixelmap* pScreen) {
-    int frame_flags;
+OSErr C2_HOOK_FASTCALL GenerateOneMovieFrame(br_pixelmap* pScreen) {
+    CodecFlags frame_flags;
     int pixmap_width;
-    int frame_size;
-    char codec_info;
-    short result;
+    long frame_size;
+    UInt8 similarity;
+    OSErr result;
 
     if (gQuicktime_frame_flags != 0) {
-        frame_flags = 0xc0;
+        frame_flags = codecFlagUpdatePreviousComp | codecFlagForceKeyFrame;
         gQuicktime_frame_flags = 0;
     } else {
-        frame_flags = 0x40;
+        frame_flags = codecFlagUpdatePreviousComp;
     }
     PossibleLock(1);
-    *(void**)(*gQuicktime_frame_pixmap_handle) = gQuicktime_frame_pixels;
+    (*gQuicktime_frame_pixmap_handle)->baseAddr = (Ptr)gQuicktime_frame_pixels;
     if (gNbPixelBits == 16) {
         pixmap_width = gCurrent_graf_data->width / 2;
     } else {
         pixmap_width = gCurrent_graf_data->width;
     }
-    *(short*)(*gQuicktime_frame_pixmap_handle + 4) = pixmap_width * 2;
-    FUN_004e1400(gQuicktime_frame_pixmap_handle, pScreen);
-    result = FUN_0056d8c0(gQuicktime_image_sequence, gQuicktime_frame_pixmap_handle,
+    (*gQuicktime_frame_pixmap_handle)->rowBytes = pixmap_width * 2;
+    Convert565BrPixelmapTo555BigEndianPixmap(gQuicktime_frame_pixmap_handle, pScreen);
+    result = CompressSequenceFrame(gQuicktime_image_sequence, gQuicktime_frame_pixmap_handle,
             &gQuicktime_rect, frame_flags, *gQuicktime_compressed_frame_handle,
-            &frame_size, &codec_info, 0);
+            &frame_size, &similarity, NULL);
     if (result != 0) {
         PossibleUnlock(1);
         return result;
     }
-    *(int*)(*gQuicktime_image_description_handle + 0x2c) = frame_size;
-    result = FUN_0056b440(gQuicktime_media, gQuicktime_compressed_frame_handle, 0,
-            *(int*)(*gQuicktime_image_description_handle + 0x2c),
-            0x37, gQuicktime_image_description_handle, 1, 0, 0);
+    (*gQuicktime_image_description_handle)->dataSize = frame_size;
+    result = AddMediaSample(gQuicktime_media, gQuicktime_compressed_frame_handle, 0,
+            (*gQuicktime_image_description_handle)->dataSize,
+            55, gQuicktime_image_description_handle, 1, 0, NULL);
     if (result != 0) {
         PossibleUnlock(1);
         return result;
@@ -1050,10 +1101,15 @@ void C2_HOOK_FASTCALL TrapS3SoundOutput(void) {
 void C2_HOOK_FASTCALL FreeS3SoundOutput(void) {
 }
 
-void C2_HOOK_FASTCALL WriteBannerFrame(void) {
-    // Placeholder implementation - actual implementation should be in movie.c or another file
-    // This is needed to resolve the undefined reference error
+#ifdef CARPOCALYPSE2_FIX_BUGS
+/* Returns the picture for the movie: the screen itself, or a small copy if the graphics card draws it. NULL if the card has not finished it yet. */
+static br_pixelmap* GetMoviePicture(br_pixelmap* pScreen) {
+    if (gMovie_picture == NULL) {
+        gMovie_picture = BrPixelmapAllocate(BR_PMT_RGB_565, GetMovieWidth(), GetMovieHeight(), NULL, 0);
+    }
+    return carpocalypse2_GrabScreen(pScreen, gMovie_picture);
 }
+#endif
 
 // FUNCTION: CARMA2_HW 0x004e1da0
 int C2_NAKED C2_HOOK_FASTCALL MovieRecordFrame(br_pixelmap *pScreen, int pFrame_period) {
@@ -1086,9 +1142,14 @@ int C2_NAKED C2_HOOK_FASTCALL MovieRecordFrame(br_pixelmap *pScreen, int pFrame_
         return 0;
     case 4:
         if (!gRecording_paused) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
+            pScreen = GetMoviePicture(pScreen);
+            if (pScreen == NULL) {
+                return 0;
+            }
+#endif
             remaining = gRecording_time + pFrame_period;
-            gRecording_paused = 0;
-            for (; remaining > 1000 / 18; remaining -= 1000 / 18) {
+            for (; remaining >= 55; remaining -= 55) {
                 if (GenerateOneMovieFrame(pScreen) != 0) {
                     gNext_replay_record_state = 10;
                     ShowStatusMessage(eMiscString_movie_error, eMiscString_aborting);
@@ -1104,6 +1165,7 @@ int C2_NAKED C2_HOOK_FASTCALL MovieRecordFrame(br_pixelmap *pScreen, int pFrame_
         return 0;
     case 10:
         WaitFor(2000);
+        gNext_replay_record_state = 0;
         FreeOffQTshite();
         FreeS3SoundOutput();
         return 0;
@@ -1275,7 +1337,7 @@ int C2_NAKED C2_HOOK_FASTCALL MovieRecordFrame(br_pixelmap *pScreen, int pFrame_
     L004e201a:
             mov edx, dword ptr [gQuicktime_movie]
             push edx
-            call CloseMovieFile
+            call DisposeMovie
             add esp, 4
             mov edx, 1
             mov ecx, offset gQuick_time_temp_path

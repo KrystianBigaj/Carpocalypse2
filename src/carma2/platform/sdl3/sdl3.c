@@ -418,6 +418,10 @@ int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int* pHeigh
     return carpocalypse2_ReadHardwareFrame(pRgb, pWidth, pHeight);
 }
 
+br_pixelmap* C2_HOOK_FASTCALL carpocalypse2_GrabScreen(br_pixelmap* pScreen, br_pixelmap* pCopy) {
+    return carpocalypse2_UseHardwareRenderer() ? carpocalypse2_GrabHardwareScreen(pScreen, pCopy) : pScreen;
+}
+
 void carpocalypse2_LoadingScreenHold(int pMilliseconds) {
     extern void SDL3ServiceMessages(void);
     extern void carpocalypse2_PresentFrame(void);
