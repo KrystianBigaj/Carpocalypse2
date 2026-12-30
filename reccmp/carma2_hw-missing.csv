@@ -1,0 +1,106 @@
+# Functions of the original that our build has no counterpart for, or none that reccmp can see.
+# They are listed so that the report counts them: its total is the number of all functions listed in the source
+# code and in these files (the number in .github/workflows/reccmp-report.yaml is only a lower limit).
+# A name in the last column is only a note, because a name without a counterpart would spoil the match of the callers.
+# Not listed: some 360 functions of the game that nothing in the original refers to.
+address,type,note
+
+# The game: old menus in the style of the first Carmageddon. Only tables that belong to code that nothing calls refer to them.
+0x47c090,function,
+0x47c220,function,
+0x47c360,function,
+0x47c4f0,function,
+0x4942b0,function,
+0x494340,function,
+0x4e21e0,function,
+0x4e21f0,function,
+0x4e2200,function,
+0x4e2260,function,
+0x4e2270,function,
+0x4e2280,function,
+0x4e2340,function,
+0x4e24d0,function,
+0x4e25c0,function,
+0x4e26b0,function,
+0x4e27a0,function,
+0x4e2890,function,
+0x4e2c30,function,
+0x4e2ec0,function,
+0x4e2ef0,function,
+0x4e2f70,function,
+
+# The game: functions that only jump to another function (0x51a0d0, 0x45acf0, 0x45a670). Our code calls that function directly.
+0x49ee30,function,
+0x511200,function,
+0x511210,function,
+
+# QuickTime: parts of InitializeQTML, which is only a stub in external/dummyqt.
+0x5756c0,function,
+0x575a50,function,
+
+# zlib: the original has version 1.0.4, external/zlib is 1.3.1 and does not have these functions any more.
+0x55ddb0,function,check_header
+0x55dee0,function,get_byte
+0x55df50,function,destroy
+0x55e350,function,getLong
+0x55e3e0,function,putLong
+0x560060,function,inflate_blocks_reset
+0x5600f0,function,inflate_blocks_new
+0x560160,function,inflate_blocks
+0x560d90,function,inflate_blocks_free
+0x562b90,function,set_data_type
+0x562d10,function,copy_block
+0x562db0,function,inflate_trees_bits
+0x562e00,function,huft_build
+0x5632b0,function,inflate_trees_dynamic
+0x5633b0,function,inflate_trees_fixed
+0x5634f0,function,falloc
+0x563510,function,inflate_trees_free
+0x563550,function,inflate_codes_new
+0x563590,function,inflate_codes
+0x563d30,function,inflate_codes_free
+0x563d40,function,inflate_flush
+
+# C library: gz_open of zlib 1.0.4 is the only caller.
+0x587b80,function,__fdopen
+
+# C library: static functions. Our build has the same ones, but its PDB does not have their names.
+0x576640,function,_shortsort
+0x5766a0,function,_swap
+0x5777d0,function,_flsall
+0x578380,function,_IsRootUNCName
+0x578540,function,_doexit
+0x5785f0,function,__initterm
+0x578a70,function,_fast_error_exit
+0x578c30,function,_strtoxl
+0x57a7b0,function,__cftoe_g
+0x57a7e0,function,__cftof_g
+0x57a880,function,__shift
+0x57b5f0,function,__hextodec
+0x57b630,function,__inc
+0x57b660,function,__un_inc
+0x57b680,function,__whiteout
+0x57c190,function,_write_char
+0x57c1e0,function,_write_multi_char
+0x57c220,function,_write_string
+0x57c260,function,_get_int_arg
+0x57c280,function,_get_int64_arg
+0x57c2a0,function,_get_short_arg
+0x57ccb0,function,__get_fname
+0x57d860,function,_strncnt
+0x581610,function,_xcptlookup
+0x5817d0,function,_x_ismbbtype
+0x5819a0,function,_parse_cmdline
+0x582120,function,_getSystemCP
+0x582170,function,_CPtoLCID
+0x5821d0,function,_setSBCS
+0x582210,function,_setSBUpLow
+0x582b80,function,_siglookup
+0x582e90,function,_xtoa
+0x583770,function,__abstract_cw
+0x583810,function,__hw_cw
+0x585bf0,function,_cvtdate
+0x5865c0,function,_strncnt
+0x586800,function,_findenv
+0x586880,function,_copy_environ
+0x587540,function,_wcsncnt
