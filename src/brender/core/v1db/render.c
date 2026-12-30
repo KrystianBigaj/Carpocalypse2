@@ -662,7 +662,7 @@ void C2_NAKED C2_HOOK_STDCALL sceneRenderAdd(br_actor* tree) {
         v1db.renderer->dispatch->_statePush(v1db.renderer, 0x2);
         v1db.renderer->dispatch->_modelMulF(v1db.renderer, (br_matrix34_f*)&m);
         t = _CombineTransforms[(br_uint_16)v1db.ttype][(br_uint_16)t];
-        v1db.renderer->dispatch->_partSet(v1db.renderer, BRT_MATRIX, 0, BRT_MODEL_TO_VIEW_HINT_T, (t == BR_TRANSFORM_MATRIX34_LP) ? BRT_LENGTH_PRESERVING : BRT_NONE);
+        v1db.renderer->dispatch->_partSet(v1db.renderer, BRT_MATRIX, 0, BRT_MODEL_TO_VIEW_HINT_T, (t != BR_TRANSFORM_MATRIX34) ? BRT_LENGTH_PRESERVING : BRT_NONE);
         actorRender(tree, model, material, render_data, style, t);
         v1db.renderer->dispatch->_statePop(v1db.renderer, 0x2);
     }

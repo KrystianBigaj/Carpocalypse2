@@ -3695,7 +3695,7 @@ br_uint_32 C2_NAKED C2_HOOK_STDCALL StructReadTextSub(br_datafile* df, br_file_s
             StructReadTextSub(df, sm->extra, mp);
             break;
         case DF_TYPE_ASCIZ:
-            if (BrStrCmp(data, "NULL") == 0) {
+            if (BrStrCmp(data, "NULL") == 0 || *data != '\"') {
                 *(char**)mp = NULL;
             } else {
                 *(char**)mp = BrResStrDup(df->res == NULL ? fw.res : df->res, data + 1);
@@ -3739,7 +3739,7 @@ br_uint_32 C2_NAKED C2_HOOK_STDCALL StructReadTextSub(br_datafile* df, br_file_s
                     BrFailure("Incorrect vector");
                 }
                 *(br_fixed_ls*)mp = BrFloatToFixed(BrStrToF(data, NULL));
-                while ((*data != ' ' && *data != ',' && *data != ' ' && *data != '\t')) {
+                while ((*data != '\0' && *data != ',' && *data != ' ' && *data != '\t')) {
                     data++;
                 }
                 mp = (char*)mp + sizeof(br_fixed_ls);
@@ -3765,7 +3765,7 @@ br_uint_32 C2_NAKED C2_HOOK_STDCALL StructReadTextSub(br_datafile* df, br_file_s
                     BrFailure("Incorrect vector");
                 }
                 *(float*)mp = BrStrToF(data, NULL);
-                while ((*data != ' ' && *data != ',' && *data != ' ' && *data != '\t')) {
+                while ((*data != '\0' && *data != ',' && *data != ' ' && *data != '\t')) {
                     data++;
                 }
                 mp = (char*)mp + sizeof(float);
@@ -5966,10 +5966,10 @@ int C2_NAKED C2_HOOK_CDECL DfFileIdentify(const br_uint_8* magics, br_size_t n_m
     static char text_magics[8] = { '*', 'F', 'I', 'L', 'E', '_', 'I', 'N' };
     static char binary_magics[8] = { '\0', '\0', '\0', '\x12', '\0', '\0', '\0', '\b' };
 
-    if (BrMemCmp(magics, text_magics, sizeof(magics)) == 0) {
+    if (BrMemCmp(magics, text_magics, sizeof(text_magics)) == 0) {
         return BR_FS_MODE_TEXT;
     }
-    if (BrMemCmp(magics, binary_magics, sizeof(magics)) == 0) {
+    if (BrMemCmp(magics, binary_magics, sizeof(binary_magics)) == 0) {
         return BR_FS_MODE_BINARY;
     }
     // file does not match magics

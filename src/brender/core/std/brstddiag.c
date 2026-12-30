@@ -60,15 +60,12 @@ void C2_NAKED C2_HOOK_CDECL BrStdioWarning(char* message) {
 void C2_NAKED C2_HOOK_CDECL BrStdioFailure(char* message) {
 #ifndef CARPOCALYPSE2_MATCHING
 
+    BrEnd();
     fflush(stdout);
     fputs(message, stderr);
     fputc('\n', stderr);
     fflush(stderr);
-#ifdef CARPOCALYPSE2_MATCHING
     exit(10);
-#else
-    abort();
-#endif
 #else
     __asm {
             call BrEnd

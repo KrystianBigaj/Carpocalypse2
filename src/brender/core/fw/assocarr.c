@@ -65,6 +65,7 @@ br_error C2_NAKED C2_HOOK_STDCALL BrAssociativeArraySetEntry(br_associative_arra
     }
     if (pArray->num_elements < pArray->max_elements) {
         pArray->tv[pArray->num_elements].t = t;
+        pArray->tv[pArray->num_elements].v.p = NULL;
         Set_Associative_Array_Value(pArray, pArray->num_elements, v);
         pArray->num_elements += 1;
         return 0;
@@ -77,6 +78,8 @@ br_error C2_NAKED C2_HOOK_STDCALL BrAssociativeArraySetEntry(br_associative_arra
         return 0x1002;
     }
     pArray->max_elements += 10;
+    pArray->tv[pArray->num_elements].t = t;
+    pArray->tv[pArray->num_elements].v.p = NULL;
     Set_Associative_Array_Value(pArray, pArray->num_elements, v);
     pArray->num_elements += 1;
     return 0;
