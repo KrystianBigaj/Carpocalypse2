@@ -6678,6 +6678,30 @@ done:
     return powerup - gPowerup_array;
 }
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+/* The tail falls off with the half of the car that it hangs on, as if the powerup 95 had cut it off. */
+void C2_HOOK_FASTCALL carpocalypse2_DropTail(tCar_spec* pCar) {
+    int i;
+
+    /* This powerup is of no use any more. Select another one instead, as KeyboardPowerupFinished does. */
+    for (i = 0; i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
+        if (gInventory[i] == 95) {
+            gInventory[i] = -1;
+            if (gInventory_selected == i) {
+                gInventory_selected = -1;
+                gINT_006a0a5c = 1;
+            }
+        }
+    }
+    for (i = 0; gInventory_selected < 0 && i < (int)CARPOCALYPSE2_ASIZE(gInventory); i++) {
+        if (gInventory[i] >= 0) {
+            gInventory_selected = i;
+        }
+    }
+    CutOffTail(&gPowerup_array[95], pCar);
+}
+#endif
+
 // FUNCTION: CARMA2_HW 0x004dc9c0
 void C2_HOOK_FASTCALL ResetPedSpeed(tPowerup* powerup, tCar_spec* car) {
     gPedestrian_speed_factor = 1.0f;

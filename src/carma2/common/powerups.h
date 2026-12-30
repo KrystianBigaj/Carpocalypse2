@@ -239,6 +239,10 @@ int C2_HOOK_FASTCALL GrowATail(tPowerup* powerup, tCar_spec* car);
 
 int C2_HOOK_FASTCALL CutOffTail(tPowerup* powerup, tCar_spec* car);
 
+#ifdef CARPOCALYPSE2_FIX_BUGS
+void C2_HOOK_FASTCALL carpocalypse2_DropTail(tCar_spec* pCar);
+#endif
+
 int C2_HOOK_FASTCALL TurnOnCloaking(tPowerup* pPowerup, tCar_spec* pCar);
 
 void C2_HOOK_FASTCALL RemoveFromCloakingList(tCar_spec* pCar);

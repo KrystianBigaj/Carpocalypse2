@@ -3758,6 +3758,13 @@ LAB_0042f10b:
                     pPlane[3]) {
                 iVar22 = *(int *)(iVar22 + 0x220);
             }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+            else if ((tPhysics_object*)iVar22 == gMutant_tail_first_collision_info) {
+                /* The tail hangs on the half that comes off. It is no part of the car, so the original crashed. */
+                iVar22 = *(int *)(iVar22 + 0x220);
+                carpocalypse2_DropTail(pCar);
+            }
+#endif
             else {
                 iVar1 = iVar22;
                 PHILSendDetachBit(*(tU16*)(*(int*)(*(int*)iVar1 + 0x5c) + 0x80), (void*)*(int*)iVar1);
