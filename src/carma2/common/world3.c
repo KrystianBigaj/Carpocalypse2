@@ -808,8 +808,8 @@ void C2_NAKED C2_HOOK_FASTCALL LoadTrack(const char* pFile_name, tTrack_spec* pT
             0.f,
             (float)gGraf_specs[gGraf_spec_index].total_height / (float)480);
         BrMatrix34PostRotateX(&pRace_info->map_transformation, BR_ANGLE_DEG(-90));
-        pRace_info->map_transformation.m[3][0] += (float)gGraf_specs[gGraf_spec_index].total_width / 2;
-        pRace_info->map_transformation.m[3][1] += (float)gGraf_specs[gGraf_spec_index].total_height / 2;
+        pRace_info->map_transformation.m[3][0] += (float)(gGraf_specs[gGraf_spec_index].total_width / 2);
+        pRace_info->map_transformation.m[3][1] += (float)(gGraf_specs[gGraf_spec_index].total_height / 2);
     }
 
     /* ****** START OF FUNK AND GROOVE STUFF ****** */

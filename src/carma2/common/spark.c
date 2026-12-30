@@ -2437,7 +2437,8 @@ void C2_HOOK_FASTCALL ReplayShrapnel(tU32 pTime) {
     for (i = 0; i < CARPOCALYPSE2_ASIZE(gShrapnel); i++) {
         mat = &gShrapnel[i].actor->t.t.mat;
         if (gShrapnel_flags & (1 << i)) {
-            gShrapnel[i].age += (tU32)(ARGetReplayRate() * (float)pTime);
+            /* The rate is negative while rewinding */
+            gShrapnel[i].age = (tU32)(br_int_64)((double)ARGetReplayRate() * pTime + gShrapnel[i].age);
             DrMatrix34Rotate(mat, gShrapnel[i].age * BR_ANGLE_DEG(1), &gShrapnel[i].axis);
             BrMatrix34PreShearX(mat, gShrapnel[i].shear1, gShrapnel[i].shear2);
         }
