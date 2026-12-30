@@ -15,7 +15,7 @@ typedef struct transparent_vertex {
 
 typedef struct transparent_gl_state {
     GLint texture, min_filter, mag_filter, wrap_s, wrap_t;
-    GLint src_rgb, dst_rgb, src_alpha, dst_alpha, depth_func, cull_mode;
+    GLint src_rgb, dst_rgb, src_alpha, dst_alpha, depth_func, cull_mode, front_face;
     GLint viewport[4], framebuffer;
     GLfloat anisotropy, offset_factor, offset_units;
     GLboolean blend, depth, depth_write, cull, offset, colour_write[4];
@@ -53,6 +53,7 @@ static void capture_gl(transparent_gl_state* s) {
     glGetIntegerv(GL_BLEND_DST_ALPHA, &s->dst_alpha);
     glGetIntegerv(GL_DEPTH_FUNC, &s->depth_func);
     glGetIntegerv(GL_CULL_FACE_MODE, &s->cull_mode);
+    glGetIntegerv(GL_FRONT_FACE, &s->front_face);
     glGetIntegerv(GL_VIEWPORT, s->viewport);
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &s->framebuffer);
     glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &s->offset_factor);
@@ -89,6 +90,7 @@ static void apply_gl(const transparent_gl_state* s) {
     glDepthFunc(s->depth_func);
     glDepthMask(s->depth_write);
     glCullFace(s->cull_mode);
+    glFrontFace(s->front_face);
     glPolygonOffset(s->offset_factor, s->offset_units);
     glColorMask(s->colour_write[0], s->colour_write[1], s->colour_write[2], s->colour_write[3]);
 }

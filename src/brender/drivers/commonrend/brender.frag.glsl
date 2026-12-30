@@ -26,11 +26,10 @@ precision lowp usampler2D;
 struct br_light
 {
     vec4 position;    /* (X, Y, Z, 1) */
-    vec4 direction;   /* (X, Y, Z, 0), normalised */
-    vec4 half_;       /* (X, Y, Z, 0), normalised */
+    vec4 direction;   /* (X, Y, Z, V), normalised. V is 1 for a light that belongs to the view */
     vec4 colour;      /* (R, G, B, 0), normalised */
     vec4 iclq;        /* (intensity, constant, linear, attenutation) */
-    vec2 spot_angles; /* (inner, outer), if (0.0, 0.0), then this is a point light. */
+    vec2 spot_angles; /* cosines of (inner, outer), if (0.0, 0.0), then this is a point light. */
 };
 
 ##ifdef SDL3GPU
@@ -41,9 +40,7 @@ layout(std140) uniform br_scene_state
 {
     vec4 eye_view; /* Eye position in view-space */
 
-    /* Field order matters: SDL3 GPU clips each uniform slot at 4096 bytes, so
-     * everything read below lives at the front. The 4608-byte lights array
-     * sits at the tail (this shader never references it). */
+    /* SDL3 GPU clips each uniform slot at 4096 bytes. The block just fits. */
     vec4 clip_planes[MAX_CLIP_PLANES];
     uint num_clip_planes;
 
@@ -84,6 +81,7 @@ layout(std140) uniform br_model_state
     float fog_max;
     float alpha;
     uint prelit;
+    uint two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
 };
 
 ##ifdef SDL3GPU
@@ -109,9 +107,11 @@ in vec3 rawNormal;
 ##ifdef SDL3GPU
 layout(location = 6) in vec3 v_frag_pos;
 layout(location = 7) in float v_view_z;
+layout(location = 8) in vec3 back_colour;
 ##else
 in vec3 v_frag_pos;
 in float v_view_z;
+in vec3 back_colour;
 ##endif
 
 ##ifdef SDL3GPU
@@ -235,6 +235,13 @@ void doDistanceFog() {
     }
 }
 
+/* The colour between the corners of the face, seen from the side that is visible */
+vec3 shadeColour() {
+    bool behind = two_sided != 0u && gl_FrontFacing == (two_sided == 2u);
+
+    return behind ? back_colour : colour.rgb;
+}
+
 void main() {
     vec4 textureColour;
 
@@ -243,7 +250,8 @@ void main() {
     vec2 mappedUV = SurfaceMap(rawPosition, rawNormal, uv);
 
     if (disable_texture) {
-        textureColour = surface_colour;
+        /* The colour of the surface is already part of the light. */
+        textureColour = vec4(1.0);
     } else {
         textureColour = texture(main_texture, mappedUV);
         // full black pixel is transparent
@@ -256,8 +264,8 @@ void main() {
         }
     }
 
-    if (lighting == 1u || prelit == 1u) {
-        fragColour.rgb = colour.rgb * textureColour.rgb;
+    if (disable_texture || lighting == 1u || prelit == 1u) {
+        fragColour.rgb = shadeColour() * textureColour.rgb;
     } else {
         fragColour.rgb = textureColour.rgb;
     }
@@ -281,9 +289,6 @@ void main() {
 
     // Apply alpha transparency
     fragColour.a = alpha * (disable_texture ? 1.0 : textureColour.a); /* port: texture alpha */
-
-    // Apply lighting
-    /* port: ka is applied as the ambient term in the vertex shader */
 
     doDistanceFog();
 }

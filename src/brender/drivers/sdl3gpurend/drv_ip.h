@@ -78,6 +78,7 @@ void StateSDL3GPURENDCopy(state_stack* dst, state_stack* src, uint32_t mask);
  * The draw tail (modelrender.c) uploads the UBO payload and issues the draw.
  */
 void StoredSDL3GPURENDApplyProperties(HVIDEO hVideo, state_stack* state, uint32_t states, shader_data_model* model, br_buffer_stored* default_texture, struct SDL_GPUTexture** texture, struct SDL_GPUSampler** sampler);
+br_boolean SDL3GPUREND_IsMirrored(const state_stack* state);
 SDL_GPUCullMode SDL3GPUREND_GetCullMode(const state_stack* state);
 br_boolean SDL3GPUREND_ComputeScreenAABB(const br_matrix4* mvp, struct v11group* gp, HVIDEO hVideo, br_device_pixelmap* colour_target, br_rectangle* out);
 

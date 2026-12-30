@@ -44,7 +44,7 @@ static int mvp_reverses_winding(const br_matrix4* m) {
  *   2. copy the matrices into the shader_data_model
  *   3. resolve the group's material state (stored, else default) into
  *      renderer->state.current
- *   4. clear_colour (the vertex shader adds it to every lit model)
+ *   4. clear_colour (only the Vita shader reads it)
  *   5. apply material state and record the draw (backend-specific)
  *   6. tally scene stats
  *
@@ -97,9 +97,17 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
     }
     VPE(C2VP_G_STATECOPY);
 
-    /* 4. The vertex shader adds clear_colour to every lit model when no direct
-     * light exists; the game driver leaves it black. */
+    /* 4. Only the Vita shader reads clear_colour; the game driver leaves it black. */
     BrVector4Set(&model.clear_colour, 0.0f, 0.0f, 0.0f, 0.0f);
+
+    /* glFrontFace already follows a mirrored view. */
+    if (renderer->state.current->cull.type == BRT_TWO_SIDED) {
+#if defined(BREND_DRIVER_GL)
+        model.two_sided = 1;
+#else
+        model.two_sided = SDL3GPUREND_IsMirrored(renderer->state.current) ? 2 : 1;
+#endif
+    }
 
 #if defined(BREND_DRIVER_GL)
     {

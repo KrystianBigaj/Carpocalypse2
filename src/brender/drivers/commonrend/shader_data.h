@@ -22,15 +22,13 @@ extern "C" {
 typedef struct shader_data_light {
     /* (X, Y, Z, T), if T == 0, direct, otherwise point/spot */
     alignas(16) br_vector4 position;
-    /* (X, Y, Z, 0), normalised */
+    /* (X, Y, Z, V), normalised. V is 1 for a light that belongs to the view */
     alignas(16) br_vector4 direction;
-    /* (X, Y, Z, 0), normalised */
-    alignas(16) br_vector4 half;
     /* (R, G, B, 0) */
     alignas(16) br_vector4 colour;
     /* (intensity, constant, linear, attenutation) */
     alignas(16) br_vector4 iclq;
-    /* (inner, outer), if (0.0, 0.0), then this is a point light. */
+    /* cosines of (inner, outer), if (0.0, 0.0), then this is a point light. */
     alignas(16) br_vector2 spot_angles;
 
     /* Pad out the structure to maintain alignment. */
@@ -41,10 +39,7 @@ BR_STATIC_ASSERT(sizeof(shader_data_light) % 16 == 0, "shader_data_light is not 
 /* NOTE on field order: matches the shared GLSL block (drivers/commonrend).
  * SDL3 GPU's per-slot uniform data window is capped at 4096 bytes
  * (MAX_UBO_SECTION_SIZE in its backends), so every field the shaders actually
- * read must sit within the first 4096 bytes of the block. The lights array
- * (96 * 48 = 4608 bytes) therefore goes LAST: it is dead weight today (vertex
- * lighting is compiled out by DEBUG_DISABLE_LIGHTS and the fragment shader
- * never references it), and its tail is clipped by SDL3. */
+ * read must sit within the first 4096 bytes of the block. */
 typedef struct shader_data_scene {
     alignas(16) br_vector4 eye_view;
     alignas(16) br_vector4 clip_planes[BR_MAX_CLIP_PLANES];
@@ -63,6 +58,7 @@ typedef struct shader_data_scene {
 #endif
 BR_STATIC_ASSERT(sizeof(((shader_data_scene*)NULL)->lights) == sizeof(shader_data_light) * BR_MAX_LIGHTS,
     "std::array<shader_data_light> fucked up");
+BR_STATIC_ASSERT(sizeof(shader_data_scene) <= 4096, "shader_data_scene is cut by SDL3 GPU");
 
 typedef struct shader_data_model {
     alignas(16) br_matrix4 model_view;
@@ -90,6 +86,7 @@ typedef struct shader_data_model {
     alignas(4) float fog_max;
     alignas(4) float alpha;
     alignas(4) uint32_t prelit;
+    alignas(4) uint32_t two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
 
 } shader_data_model;
 

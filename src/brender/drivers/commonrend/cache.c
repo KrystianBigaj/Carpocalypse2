@@ -25,19 +25,12 @@ static void ProcessSceneLights(state_cache* cache, const state_light* lights) {
         BrVector4Set(&alp->position, light->position.v[0], light->position.v[1], light->position.v[2],
             light->type == BRT_DIRECT ? 0.0f : 1.0f);
 
-        BrVector4Set(&alp->direction, light->direction.v[0], light->direction.v[1], light->direction.v[2], 0.0f);
+        BrVector4Set(&alp->direction, light->direction.v[0], light->direction.v[1], light->direction.v[2],
+            light->lighting_space == BRT_VIEW ? 1.0f : 0.0f);
 
         float intensity = 16384.0f; /* Effectively infinite */
         if (light->attenuation_c != 0)
             intensity = BR_RCP(light->attenuation_c);
-
-        if (light->type == BRT_DIRECT) {
-            BrVector4Copy(&alp->half, &alp->direction);
-            alp->half.v[2] += 1.0f;
-            BrVector4Normalise(&alp->half, &alp->half);
-
-            BrVector4Scale(&alp->direction, &alp->direction, intensity);
-        }
 
         BrVector4Set(&alp->iclq, intensity, light->attenuation_c, light->attenuation_l, light->attenuation_q);
 
@@ -45,7 +38,7 @@ static void ProcessSceneLights(state_cache* cache, const state_light* lights) {
             BR_BLU(light->colour) / 255.0f, light->type == BRT_AMBIENT ? 1.0f : 0.0f);
 
         if (light->type == BRT_SPOT) {
-            BrVector2Set(&alp->spot_angles, BrAngleToRadian(light->spot_inner), BrAngleToRadian(light->spot_outer));
+            BrVector2Set(&alp->spot_angles, light->spot_inner, light->spot_outer);
         } else {
             BrVector2Set(&alp->spot_angles, 0, 0);
         }
@@ -236,7 +229,6 @@ void BREND_FN(State, UpdateScene)(state_cache* cache, state_stack* state) {
 static void ResetCacheLight(shader_data_light* alp) {
     BrVector4Set(&alp->position, 0, 0, 0, 0);
     BrVector4Set(&alp->direction, 0, 0, 0, 0);
-    BrVector4Set(&alp->half, 0, 0, 0, 0);
     BrVector4Set(&alp->colour, 0, 0, 0, 0);
     BrVector4Set(&alp->iclq, 0, 0, 0, 0);
     BrVector2Set(&alp->spot_angles, 0, 0);

@@ -17,23 +17,15 @@ precision lowp usampler2D;
 #define SPECULARPOW_CUTOFF              0.6172
 #define BR_SCALAR_EPSILON               1.192092896e-7f
 
-#define DEBUG_DISABLE_LIGHTS            1
-#define DEBUG_DISABLE_LIGHT_AMBIENT     0
-#define DEBUG_DISABLE_LIGHT_DIRECTIONAL 0
-#define DEBUG_DISABLE_LIGHT_POINT       0
-#define DEBUG_DISABLE_LIGHT_POINTATTEN  0
-#define DEBUG_DISABLE_LIGHT_SPOT        1
-#define DEBUG_DISABLE_LIGHT_SPECULAR    0
 #define ENABLE_PSX_SIMULATION           0
 
 struct br_light
 {
     vec4 position;    /* (X, Y, Z, 1) */
-    vec4 direction;   /* (X, Y, Z, 0), normalised */
-    vec4 half_;       /* (X, Y, Z, 0), normalised */
+    vec4 direction;   /* (X, Y, Z, V), normalised. V is 1 for a light that belongs to the view */
     vec4 colour;      /* (R, G, B, 0), normalised */
     vec4 iclq;        /* (intensity, constant, linear, attenutation) */
-    vec2 spot_angles; /* (inner, outer), if (0.0, 0.0), then this is a point light. */
+    vec2 spot_angles; /* cosines of (inner, outer), if (0.0, 0.0), then this is a point light. */
 };
 
 ##ifdef SDL3GPU
@@ -44,9 +36,7 @@ layout(std140) uniform br_scene_state
 {
     vec4 eye_view; /* Eye position in view-space */
 
-    /* Field order matters: SDL3 GPU clips each uniform slot at 4096 bytes, so
-     * everything read below lives at the front. The 4608-byte lights array
-     * sits at the tail (vertex lighting is disabled by DEBUG_DISABLE_LIGHTS). */
+    /* SDL3 GPU clips each uniform slot at 4096 bytes. The block just fits. */
     vec4 clip_planes[MAX_CLIP_PLANES];
     uint num_clip_planes;
 
@@ -88,6 +78,7 @@ layout(std140) uniform br_model_state
     float fog_max;
     float alpha;
     uint prelit;
+    uint two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
 };
 
 ##ifdef SDL3GPU
@@ -125,216 +116,100 @@ out vec3 rawNormal;
 ##ifdef SDL3GPU
 layout(location = 6) out vec3 v_frag_pos;
 layout(location = 7) out float v_view_z;
+layout(location = 8) out vec3 back_colour;
 ##else
 out vec3 v_frag_pos;
 out float v_view_z;
+out vec3 back_colour;
 ##endif
 
-bool directLightExists;
-
-#define SPECULAR_DOT()                    \
-    {                                     \
-        float rd = dot(dirn_norm, n) * 2.0; \
-        vec4 r = n - rd;                  \
-        r = r - dirn_norm;                \
-                                          \
-        _dot = dot(eye_view, r);          \
-    }
-
-#define SPECULAR_POWER(l) (_dot * (l)) / (power - (power * _dot) + _dot)
-
-float calculateAttenuation(in br_light alp, in float dist)
+/* Like BrVector3Normalise */
+vec3 normaliseVector(in vec3 v)
 {
-    if (dist > alp.iclq.w)
-        return 0.0;
+    float len2 = dot(v, v);
 
-    float attn;
+    return len2 > 0.0 ? v * inversesqrt(len2) : vec3(1.0, 0.0, 0.0);
+}
 
-    if (dist > alp.iclq.y)
-        attn = (dist - alp.iclq.y) * alp.iclq.z;
+float specularPower(in float _dot)
+{
+    return _dot * ks / (power - power * _dot + _dot);
+}
+
+/*
+ * What one light adds to the colour of a vertex. This is the light of the
+ * original (softrend/light24.c): it is worked out in the space of the model,
+ * and a direct light sees the eye from the origin of the model.
+ */
+vec3 lightingColour(in br_light alp, in vec3 n, in vec3 base)
+{
+    bool view_light = alp.direction.w != 0.0;
+    vec3 eye = view_light ? vec3(0.0, 0.0, 1.0) : normaliseVector(eye_m.xyz);
+    vec3 direction = alp.direction.xyz;
+    vec3 colour;
+    float _dot;
+
+    if (view_light)
+        n = normaliseVector(mat3(normal_matrix) * n);
     else
-        attn = 0.0;
+        direction = normaliseVector(direction * mat3(model_view));
 
-    return 1.0 - attn;
-}
+    if (alp.position.w == 0.0) {
+        float intensity = alp.iclq.x;
 
-float shadingFilter(in float i)
-{
-/* Software shading emulation */
-#if ENABLE_PSX_SIMULATION
-    i = floor(i * 255.0) / 255.0;
-#endif
-    return i;
-}
-
-vec3 lightingColourAmbient(in vec4 p, in vec4 n, in br_light alp)
-{
-    return ka * alp.iclq.x * alp.colour.xyz;
-}
-
-vec3 lightingColourDirect(in vec4 p, in vec4 n, in br_light alp)
-{
-    /* Notes: '_dot' is 'intensity' */
-    float _dot = max(dot(n, alp.direction), 0.0) * kd;
-
-    /* Shading filters like 'toon' */
-    _dot = shadingFilter(_dot);
-
-    /*
-     * -- Kludge to emulate the broken D3D lighting from v1.0 and v1.1
-     * vec3 outColour = vec3((alp.colour.x + alp.colour.y + alp.colour.z) / 3.0) * _dot;
-     */
-    vec3 outColour = alp.colour.xyz * _dot;
-
-#if !DEBUG_DISABLE_LIGHT_SPECULAR
-    if (ks <= 0.0) {
-        _dot = dot(n, alp.half_);
-
-        if (_dot > SPECULARPOW_CUTOFF)
-            outColour += SPECULAR_POWER(ks * alp.iclq.x);
+        _dot = dot(direction, n) * intensity;
+        if (_dot <= 0.0)
+            return vec3(0.0);
+        colour = base * (_dot * kd);
+        if (ks != 0.0) {
+            _dot = dot(normaliseVector(direction + eye), n);
+            if (_dot > SPECULARPOW_CUTOFF)
+                colour += intensity * specularPower(_dot);
+        }
+        return colour * alp.colour.rgb;
     }
-#endif
-    return outColour;
-}
 
-vec3 lightingColourPoint(in vec4 p, in vec4 n, in br_light alp)
-{
-    float _dot;
-    vec4 dirn, dirn_norm;
-
-    /* Work out vector between point and light source */
-    dirn = alp.position - p;
-    dirn_norm = normalize(dirn);
+    /* Vector between the point and the light source */
+    vec3 dirn = alp.position.xyz - position.xyz;
+    if (!view_light)
+        dirn = dirn * mat3(normal_matrix);
 
     float dist = length(dirn);
+    if (dist <= BR_SCALAR_EPSILON)
+        return vec3(0.0);
+    dirn /= dist;
 
-    _dot = max(dot(n, dirn_norm), 0.0) * kd;
+    float attn = 1.0 / (alp.iclq.y + alp.iclq.z * dist + alp.iclq.w * dist * dist);
+    if (alp.spot_angles != vec2(0.0)) {
+        float dot_spot = dot(dirn, direction);
 
-    /* Shading filters like 'toon' */
-    _dot = shadingFilter(_dot);
+        if (dot_spot < alp.spot_angles.y)
+            return vec3(0.0);
+        if (dot_spot < alp.spot_angles.x)
+            attn *= (alp.spot_angles.y - dot_spot) / (alp.spot_angles.y - alp.spot_angles.x);
+    }
 
-    vec3 outColour = _dot * (alp.iclq.x * alp.colour.xyz);
-
-#if !DEBUG_DISABLE_LIGHT_SPECULAR
+    _dot = dot(dirn, n);
+    if (_dot <= 0.0)
+        return vec3(0.0);
+    colour = base * (_dot * kd);
     if (ks != 0.0) {
-        /* Specular */
-        SPECULAR_DOT();
-
-        /* Phong lighting approximation from Gems IV pg. 385 */
+        _dot = dot(2.0 * _dot * n - dirn, eye);
         if (_dot > SPECULARPOW_CUTOFF)
-            outColour += SPECULAR_POWER(ks);
+            colour += specularPower(_dot);
     }
-#endif
-    return (outColour);
+    return colour * attn * alp.colour.rgb;
 }
 
-vec3 lightingColourPointAtten(in vec4 p, in vec4 n, in br_light alp)
+vec3 surfaceColourLit(in vec3 n)
 {
-    float _dot;
-    vec4 dirn, dirn_norm;
+    vec3 base = surface_colour.rgb;
+    vec3 lit = base * ka;
 
-    /* Work out vector between point and light source */
-    dirn = alp.position - p;
-    dirn_norm = normalize(dirn);
-    _dot = ((max(dot(n, dirn_norm), 0.0) * kd));
-
-    /* Shading filters like 'toon' */
-    _dot = shadingFilter(_dot);
-
-    float dist = length(dirn);
-    float atten = calculateAttenuation(alp, dist);
-
-    vec3 outColour = _dot * alp.colour.xyz;
-
-#if !DEBUG_DISABLE_LIGHT_SPECULAR
-    if (ks != 0.0) {
-        /* Specular */
-        SPECULAR_DOT();
-
-        /* Phong lighting approximation from Gems IV pg. 385 */
-        if (_dot > SPECULARPOW_CUTOFF)
-            outColour += SPECULAR_POWER(ks);
-    }
-#endif
-    return outColour * atten;
-}
-
-vec3 lightingColourSpot(in vec4 p, in vec4 n, in br_light alp)
-{
-    /* Croc doesn't use spot lights */
-    return vec3(0);
-}
-
-vec3 lightingColourSpotAtten(in vec4 p, in vec4 n, in br_light alp)
-{
-    /* Croc doesn't use spot lights */
-    return vec3(0);
-}
-
-vec4 fragmain()
-{
-    /* port: as in BRender 1.x, lighting a textured face modulates the texture's intensity;
-     * the material colour only applies to untextured faces */
-    vec4 base_colour = disable_texture ? surface_colour : vec4(1.0, 1.0, 1.0, surface_colour.a);
-
-    if (lighting == 0u) {
-        return base_colour;
-    }
-    if (num_lights == 0u) {
-        /* C2 shadows disable direct lights and darken the ground with ka. */
-        return vec4(clamp(base_colour.rgb * ka, 0.0, 1.0), base_colour.a);
-    }
-
-#if DEBUG_DISABLE_LIGHTS
-    return surface_colour;
-#else
-
-    vec3 _colour = base_colour.xyz;
-
-    vec3 lightColour = vec3(ka); /* port: BRender 1.x ambient term (material ka) */
-    vec3 directLightColour = vec3(0.0);
-    directLightExists = false;
-
-    for (uint i = 0u; i < num_lights; ++i) {
-#if !DEBUG_DISABLE_LIGHT_AMBIENT
-        if(lights[i].colour.w != 0.0) {
-            lightColour += lightingColourAmbient(position, normal, lights[i]);
-            continue;
-        }
-#endif
-        if (lights[i].position.w == 0.0) {
-#if !DEBUG_DISABLE_LIGHT_DIRECTIONAL
-            directLightExists = true;
-            directLightColour += lightingColourDirect(position, normal, lights[i]);
-#endif
-        } else {
-            if (lights[i].spot_angles == vec2(0.0, 0.0)) {
-                if (lights[i].iclq.zw == vec2(0)) {
-#if !DEBUG_DISABLE_LIGHT_POINT
-                    lightColour += lightingColourPoint(position, normal, lights[i]);
-#endif
-                } else {
-#if !DEBUG_DISABLE_LIGHT_POINTATTEN
-                    lightColour += lightingColourPointAtten(position, normal, lights[i]);
-#endif
-                }
-            } else {
-#if !DEBUG_DISABLE_LIGHT_SPOT
-                if (lights[i].iclq.zw == vec2(0))
-                    lightColour += lightingColourSpot(position, normal, lights[i]);
-                else
-                    lightColour += lightingColourSpotAtten(position, normal, lights[i]);
-#endif
-            }
-        }
-    }
-
-    lightColour += directLightColour;
-    lightColour *= _colour;
-
-    lightColour = clamp(lightColour, 0.0, 1.0);
-    return vec4(lightColour, surface_colour.a);
-#endif
+    /* C2 shadows disable the lights and darken the ground with ka. */
+    for (uint i = 0u; i < num_lights; ++i)
+        lit += lightingColour(lights[i], n, base);
+    return clamp(lit, 0.0, 1.0);
 }
 
 #if ENABLE_PSX_SIMULATION
@@ -360,20 +235,20 @@ void main()
     normal = vec4(dot(nrm, nrm) > 1e-12 ? normalize(nrm) : vec3(0.0), 0);
     uv = aUV;
 
+    /* The back of a two-sided surface is lit with the reversed normal. */
     if (prelit == 1u) {
         colour = vec4(aColour.rgb, 1);
+        back_colour = colour.rgb;
     } else if (lighting == 1u) {
-        colour = fragmain();
+        colour = vec4(surfaceColourLit(aNormal), 1.0);
+        back_colour = two_sided != 0u ? surfaceColourLit(-aNormal) : colour.rgb;
     } else {
-        colour = vec4(1.0);
+        colour = vec4(surface_colour.rgb, 1.0);
+        back_colour = colour.rgb;
     }
 
     rawPosition = aPosition;
     rawNormal   = aNormal;
-
-    if (!directLightExists && num_lights > 0u && lighting == 1u && prelit == 0u) {
-        colour += vec4(clear_colour.rgb, 0.0);
-    }
 
 #if ENABLE_PSX_SIMULATION
     pos = PSXify_pos(mvp * pos, vec2(200.0, 150.0));
