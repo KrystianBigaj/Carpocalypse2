@@ -85,7 +85,7 @@ br_boolean SDL3GPUREND_ComputeScreenAABB(const br_matrix4* mvp, struct v11group*
 /*
  * gstored.c
  */
-br_geometry_stored* GeometryStoredSDL3GPURENDAllocate(struct br_geometry_v1_model* gv1model, const char* id, struct br_renderer* r, struct v11model* model);
+br_geometry_stored* GeometryStoredSDL3GPURENDAllocate(struct br_geometry_v1_model* gv1model, const char* id, struct br_renderer* r, struct v11model* model, br_boolean immediate);
 void StoredSDL3GPURENDRenderGroup(struct br_geometry_stored* self, struct br_renderer* renderer, struct sdl3_groupinfo* groupinfo);
 
 /*

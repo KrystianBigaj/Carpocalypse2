@@ -19,8 +19,8 @@
 #include "transparency.h"
 #include "video.h"
 
-#define SDL3GPUREND_DEFAULT_RING_VBO_CAPACITY (512 * 1024)
-#define SDL3GPUREND_DEFAULT_RING_IBO_CAPACITY (256 * 1024)
+#define SDL3GPUREND_DEFAULT_RING_VBO_CAPACITY (4 * 1024 * 1024)
+#define SDL3GPUREND_DEFAULT_RING_IBO_CAPACITY (1024 * 1024)
 #define SDL3GPUREND_DEFAULT_STAGING_CAPACITY  (16 * 1024 * 1024)
 /* D3D12 can copy straight out of the staging buffer only from such offsets. */
 #define SDL3GPUREND_STAGING_ALIGNMENT         512
@@ -178,6 +178,18 @@ static int UploadsDone(HVIDEO hVideo, uint32_t f) {
     return 1;
 }
 
+static void ReleaseNow(HVIDEO hVideo, SDL_GPUBuffer* buffer, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
+    /* The next object can get the same address, and it has to be bound anyway. */
+    if (buffer == hVideo->lastVbo) hVideo->lastVbo = NULL;
+    if (buffer == hVideo->lastIbo) hVideo->lastIbo = NULL;
+    if (texture == hVideo->lastTexture) hVideo->lastTexture = NULL;
+    if (sampler == hVideo->lastSampler) hVideo->lastSampler = NULL;
+
+    if (buffer) SDL3_ReleaseGPUBuffer(hVideo->device, buffer);
+    if (texture) SDL3_ReleaseGPUTexture(hVideo->device, texture);
+    if (sampler) SDL3_ReleaseGPUSampler(hVideo->device, sampler);
+}
+
 /* Submits the queued uploads of the current frame slot in one command buffer. */
 int SDL3GPUREND_FlushUploads(HVIDEO hVideo) {
     uint32_t f = hVideo->currentFrame;
@@ -220,6 +232,13 @@ int SDL3GPUREND_FlushUploads(HVIDEO hVideo) {
         return -1;
     }
     hVideo->uploadFences[f][hVideo->uploadFenceCount[f]++] = fence;
+
+    for (int i = 0; i < hVideo->uploadReleaseCount; i++) {
+        const sdl3_late_release* release = &hVideo->uploadReleases[i];
+
+        ReleaseNow(hVideo, release->buffer, release->texture, release->sampler);
+    }
+    hVideo->uploadReleaseCount = 0;
     return 0;
 }
 
@@ -790,6 +809,7 @@ void SDL3GPUREND_VideoClose(HVIDEO hVideo) {
         WaitUploads(hVideo, f);
     }
     if (hVideo->pendingUploads) { BrMemFree(hVideo->pendingUploads); hVideo->pendingUploads = NULL; hVideo->pendingUploadCapacity = 0; }
+    if (hVideo->uploadReleases) { BrMemFree(hVideo->uploadReleases); hVideo->uploadReleases = NULL; hVideo->uploadReleaseCapacity = 0; }
     SDL3GPUREND_FreeTransparent(hVideo);
     SDL3GPUREND_GrabFrame(NULL);
 
@@ -1359,30 +1379,45 @@ int SDL3GPUREND_UploadBufferToImage(HVIDEO hVideo, SDL_GPUTexture* texture,
     return 0;
 }
 
-void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
-    if (SDL3GPUREND_ReleaseLater(hVideo, NULL, texture, sampler))
+static void DeferFree(HVIDEO hVideo, SDL_GPUBuffer* buffer, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
+    int i;
+
+    if (SDL3GPUREND_ReleaseLater(hVideo, buffer, texture, sampler))
         return;
     /* SDL keeps what a command buffer uses, but it does not know about the uploads in our queue. */
-    for (int i = 0; i < hVideo->pendingUploadCount; i++) {
-        if (texture && hVideo->pendingUploads[i].texture == texture) {
-            SDL3GPUREND_FlushUploads(hVideo);
+    for (i = 0; i < hVideo->pendingUploadCount; i++) {
+        const sdl3_pending_upload* upload = &hVideo->pendingUploads[i];
+
+        if ((buffer && upload->buffer == buffer) || (texture && upload->texture == texture))
             break;
-        }
     }
-    if (texture) SDL3_ReleaseGPUTexture(hVideo->device, texture);
-    if (sampler) SDL3_ReleaseGPUSampler(hVideo->device, sampler);
+    if (i == hVideo->pendingUploadCount) {
+        ReleaseNow(hVideo, buffer, texture, sampler);
+        return;
+    }
+    if (hVideo->uploadReleaseCount == hVideo->uploadReleaseCapacity) {
+        int capacity = hVideo->uploadReleaseCapacity ? 2 * hVideo->uploadReleaseCapacity : 64;
+        sdl3_late_release* releases = BrMemAllocate(capacity * sizeof(sdl3_late_release), BR_MEMORY_DRIVER);
+        if (hVideo->uploadReleases) {
+            memcpy(releases, hVideo->uploadReleases, hVideo->uploadReleaseCount * sizeof(sdl3_late_release));
+            BrMemFree(hVideo->uploadReleases);
+        }
+        hVideo->uploadReleases = releases;
+        hVideo->uploadReleaseCapacity = capacity;
+    }
+    hVideo->uploadReleases[hVideo->uploadReleaseCount].buffer = buffer;
+    hVideo->uploadReleases[hVideo->uploadReleaseCount].texture = texture;
+    hVideo->uploadReleases[hVideo->uploadReleaseCount].sampler = sampler;
+    hVideo->uploadReleaseCount++;
+}
+
+void SDL3GPUREND_DeferFreeImage(HVIDEO hVideo, SDL_GPUTexture* texture, SDL_GPUSampler* sampler) {
+    DeferFree(hVideo, NULL, texture, sampler);
 }
 
 void SDL3GPUREND_DeferFreeBuffer(HVIDEO hVideo, SDL_GPUBuffer* buffer) {
-    if (buffer && SDL3GPUREND_ReleaseLater(hVideo, buffer, NULL, NULL))
-        return;
-    for (int i = 0; i < hVideo->pendingUploadCount; i++) {
-        if (buffer && hVideo->pendingUploads[i].buffer == buffer) {
-            SDL3GPUREND_FlushUploads(hVideo);
-            break;
-        }
-    }
-    if (buffer) SDL3_ReleaseGPUBuffer(hVideo->device, buffer);
+    if (buffer)
+        DeferFree(hVideo, buffer, NULL, NULL);
 }
 
 void SDL3GPUREND_GetDeviceInfo(SDL3GPUREND_DeviceInfo* info) {

@@ -379,6 +379,7 @@ static br_boolean want_defer(const state_hidden* hidden) {
 #else
 /* ------------------------------------------------------------ SDL3GPUREND --- */
 
+/* A model that stays is copied into the ring again in every frame, so only small ones go there. */
 #define SDL3GPUREND_DYN_SMALL_MAX_VERTEX_BYTES (16u * 1024u)
 #define SDL3GPUREND_DYN_SMALL_MAX_INDEX_BYTES (16u * 1024u)
 
@@ -442,7 +443,7 @@ static br_uint_16* GenerateIBOData(const struct v11model* model, size_t total_fa
 }
 
 static void UploadVBOToDedicated(HVIDEO hVideo, br_geometry_stored* self, const sdl3_vertex_f* vtx, size_t size) {
-    self->inDynamicRing = 0;
+    self->vboInRing = 0;
     self->vboOffset = 0;
 
     SDL_GPUBufferCreateInfo bi = {0};
@@ -457,6 +458,7 @@ static void UploadVBOToDedicated(HVIDEO hVideo, br_geometry_stored* self, const 
 }
 
 static void UploadIBOToDedicated(HVIDEO hVideo, br_geometry_stored* self, const br_uint_16* idx, size_t size) {
+    self->iboInRing = 0;
     self->iboOffset = 0;
 
     SDL_GPUBufferCreateInfo bi = {0};
@@ -470,13 +472,14 @@ static void UploadIBOToDedicated(HVIDEO hVideo, br_geometry_stored* self, const 
     SDL3GPUREND_UploadBufferToBuffer(hVideo, self->ibo, idx, size);
 }
 
-static void build_vbo(HVIDEO hVideo, br_geometry_stored* self, const struct v11model* model, size_t total_vertices) {
+static void build_vbo(HVIDEO hVideo, br_geometry_stored* self, const struct v11model* model, size_t total_vertices, br_boolean immediate) {
     sdl3_vertex_f* vtx = GenerateVBOData(model, total_vertices);
 
     size_t size = total_vertices * sizeof(sdl3_vertex_f);
     int f = hVideo->currentFrame;
 
-    /* Small models rebuilt during frame recording (electro-ray segments, sparks,
+    /* Models that are drawn once (crushed cars, pedestrians) and small models
+     * rebuilt during frame recording (electro-ray segments, sparks,
      * dim quads, pratcam quad) are sub-allocated from the persistent ring: a plain
      * memcpy, no SDL_CreateGPUBuffer/upload per rebuild. The ring cursor only
      * advances within a frame (no wrap), so every build gets its own slot; it
@@ -485,11 +488,11 @@ static void build_vbo(HVIDEO hVideo, br_geometry_stored* self, const struct v11m
      * valid until the next frame's reset, so ringEpoch stamps the frame and a
      * stale model is re-uploaded at render time. */
     if (hVideo->isRecording && hVideo->dynVboMapped[f] != NULL &&
-        size <= SDL3GPUREND_DYN_SMALL_MAX_VERTEX_BYTES &&
+        (immediate || size <= SDL3GPUREND_DYN_SMALL_MAX_VERTEX_BYTES) &&
         hVideo->dynVboOffset[f] + size <= hVideo->dynVboCapacity) {
         memcpy((char*)hVideo->dynVboMapped[f] + hVideo->dynVboOffset[f], vtx, size);
         self->vbo = hVideo->dynVbo[f];
-        self->inDynamicRing = 1;
+        self->vboInRing = 1;
         self->vboOffset = hVideo->dynVboOffset[f];
         self->ringEpoch = hVideo->frameEpoch;
         hVideo->dynVboOffset[f] += size;
@@ -501,17 +504,17 @@ static void build_vbo(HVIDEO hVideo, br_geometry_stored* self, const struct v11m
     BrScratchFree(vtx);
 }
 
-static void build_ibo(HVIDEO hVideo, br_geometry_stored* self, const struct v11model* model, size_t total_faces) {
+static void build_ibo(HVIDEO hVideo, br_geometry_stored* self, const struct v11model* model, size_t total_faces, br_boolean immediate) {
     br_size_t size = 0;
     br_uint_16* idx = GenerateIBOData(model, total_faces, &size, self->sdl3_groups);
     int f = hVideo->currentFrame;
 
     if (hVideo->isRecording && hVideo->dynIboMapped[f] != NULL &&
-        size <= SDL3GPUREND_DYN_SMALL_MAX_INDEX_BYTES &&
+        (immediate || size <= SDL3GPUREND_DYN_SMALL_MAX_INDEX_BYTES) &&
         hVideo->dynIboOffset[f] + size <= hVideo->dynIboCapacity) {
         memcpy((char*)hVideo->dynIboMapped[f] + hVideo->dynIboOffset[f], idx, size);
         self->ibo = hVideo->dynIbo[f];
-        self->inDynamicRing = 1;
+        self->iboInRing = 1;
         self->iboOffset = hVideo->dynIboOffset[f];
         self->ringEpoch = hVideo->frameEpoch;
         hVideo->dynIboOffset[f] += size;
@@ -530,11 +533,10 @@ static void build_ibo(HVIDEO hVideo, br_geometry_stored* self, const struct v11m
  * vertex/index data from the v11model and copies it into the current slot,
  * updating the bind offsets. Falls back to a dedicated buffer if the ring is
  * full, permanently graduating the model out of the ring. Only the components
- * actually in the ring (inDynamicRing) are refreshed; a mixed
+ * actually in the ring (vboInRing, iboInRing) are refreshed; a mixed
  * vbo-in-ring/ibo-dedicated model keeps its dedicated component. */
 void SDL3GPUREND_RefreshRingStored(HVIDEO hVideo, br_geometry_stored* self) {
     int f = hVideo->currentFrame;
-    int wasInRing = self->inDynamicRing;
 
     size_t total_vertices = 0, total_faces = 0;
     for (br_uint_16 i = 0; i < self->model->ngroups; ++i) {
@@ -542,7 +544,7 @@ void SDL3GPUREND_RefreshRingStored(HVIDEO hVideo, br_geometry_stored* self) {
         total_faces += self->model->groups[i].nfaces;
     }
 
-    if (wasInRing) {
+    if (self->vboInRing) {
         sdl3_vertex_f* vtx = GenerateVBOData(self->model, total_vertices);
         size_t size = total_vertices * sizeof(sdl3_vertex_f);
         if (hVideo->dynVboMapped[f] != NULL &&
@@ -558,7 +560,7 @@ void SDL3GPUREND_RefreshRingStored(HVIDEO hVideo, br_geometry_stored* self) {
         BrScratchFree(vtx);
     }
 
-    if (wasInRing) {
+    if (self->iboInRing) {
         br_size_t size = 0;
         br_uint_16* idx = GenerateIBOData(self->model, total_faces, &size, NULL);
         if (hVideo->dynIboMapped[f] != NULL &&
@@ -581,7 +583,9 @@ void SDL3GPUREND_RefreshRingStored(HVIDEO hVideo, br_geometry_stored* self) {
 
 /* --------------------------------------------------------- Allocate --- */
 
-br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1model, const char* id, br_renderer* r, struct v11model* model) {
+/* immediate: the caller draws the model once and frees it */
+br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1model, const char* id, br_renderer* r, struct v11model* model,
+    br_boolean immediate) {
     size_t total_vertices = 0, total_faces = 0;
     br_geometry_stored* self;
 
@@ -602,6 +606,8 @@ br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1
     }
 
 #if defined(BREND_DRIVER_GL)
+    (void)immediate;
+
     /* Immediate models free this object after each draw; its groups must share
      * that lifetime rather than accumulating under the geometry factory. */
     self->groups = BrResAllocate(self, sizeof(gl_groupinfo) * model->ngroups, BR_MEMORY_OBJECT_DATA);
@@ -629,8 +635,8 @@ br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1
         /* Freed together with this object, which lives for one draw when the model can change. */
         self->sdl3_groups = BrResAllocate(self, sizeof(sdl3_groupinfo) * model->ngroups, BR_MEMORY_OBJECT_DATA);
 
-        build_vbo(hVideo, self, model, total_vertices);
-        build_ibo(hVideo, self, model, total_faces);
+        build_vbo(hVideo, self, model, total_vertices, immediate);
+        build_ibo(hVideo, self, model, total_faces, immediate);
     }
 #endif
 
@@ -688,12 +694,12 @@ static void BREND_CMETHOD_DECL(BREND_CLASS(br_geometry_stored), free)(br_object*
     /* SDL3 GPU resources are reference-counted: SDL_ReleaseGPUBuffer schedules
      * the safe destruction, so freeing a buffer that may still be referenced by
      * in-flight command buffers is handled by the backend. Ring sub-allocations
-     * (inDynamicRing) share the video context's ring buffers (owned by the video
-     * context, released in ReleaseRings) and must not be released here. */
+     * (vboInRing, iboInRing) share the video context's ring buffers (owned by the
+     * video context, released in ReleaseRings) and must not be released here. */
     HVIDEO hVideo = self->hVideo;
-    if (hVideo != NULL && !self->inDynamicRing) {
-        if (self->vbo) SDL3GPUREND_DeferFreeBuffer(hVideo, self->vbo);
-        if (self->ibo) SDL3GPUREND_DeferFreeBuffer(hVideo, self->ibo);
+    if (hVideo != NULL) {
+        if (self->vbo && !self->vboInRing) SDL3GPUREND_DeferFreeBuffer(hVideo, self->vbo);
+        if (self->ibo && !self->iboInRing) SDL3GPUREND_DeferFreeBuffer(hVideo, self->ibo);
         self->vbo = NULL;
         self->ibo = NULL;
     }

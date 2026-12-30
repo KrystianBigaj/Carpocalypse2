@@ -198,7 +198,7 @@ static br_geometry_stored* GLVitaGeometryCacheGet(br_geometry_v1_model* owner,
     unsigned char* snapshot=malloc(model->size);
     if(!snapshot) return NULL; /* optional: ordinary immediate rendering remains */
     memcpy(snapshot,model,model->size);
-    br_geometry_stored* geometry=BREND_FN(GeometryStored, Allocate)(owner,"VITA-CACHED",renderer,model);
+    br_geometry_stored* geometry=BREND_FN(GeometryStored, Allocate)(owner,"VITA-CACHED",renderer,model,BR_FALSE);
     if(!geometry) {free(snapshot);return NULL;}
     if(type==BRT_LINE) StoredGLUseEdges(geometry);
     *slot=(vita_geo_entry){owner,renderer,model,type,model->size,snapshot,geometry,vita_geo_clock,

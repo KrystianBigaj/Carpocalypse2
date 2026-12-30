@@ -38,8 +38,10 @@ typedef struct br_geometry_stored {
     /* Non-zero when vbo/ibo are sub-allocations of the shared dynamic rings
      * (see VIDEO.dynVbo/dynIbo). The ring is owned by the video context, so
      * the free path must NOT destroy them, and the render path must bind with
-     * vboOffset/iboOffset instead of offset 0. */
-    int inDynamicRing;
+     * vboOffset/iboOffset instead of offset 0. Many models have a big vbo of
+     * their own and a small ibo in the ring. */
+    int vboInRing;
+    int iboInRing;
     size_t vboOffset;
     size_t iboOffset;
     /* Frame epoch when this stored's ring sub-allocations were last written.

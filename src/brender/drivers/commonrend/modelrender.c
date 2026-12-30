@@ -259,7 +259,7 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
          * persists across frames references clobbered data. Re-upload the geometry
          * from the v11model into the current frame's ring slot when stale. Models
          * rebuilt this frame already stamped ringEpoch == frameEpoch and skip. */
-        if (self->inDynamicRing && self->ringEpoch != hVideo->frameEpoch) {
+        if ((self->vboInRing || self->iboInRing) && self->ringEpoch != hVideo->frameEpoch) {
             SDL3GPUREND_RefreshRingStored(hVideo, self);
         }
 

@@ -92,7 +92,7 @@ br_geometry_v1_model* BREND_FN(GeometryV1Model, Allocate)(br_renderer_facility* 
  * gstored.c
  */
 br_geometry_stored* BREND_FN(GeometryStored, Allocate)(br_geometry_v1_model* gv1model, const char* id, br_renderer* r,
-    struct v11model* model);
+    struct v11model* model, br_boolean immediate);
 
 /*
  * onscreen.c

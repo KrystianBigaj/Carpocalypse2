@@ -206,9 +206,14 @@ typedef struct _VIDEO {
     sdl3_pending_upload* pendingUploads;
     int pendingUploadCount;
     int pendingUploadCapacity;
+    /* What can be released as soon as the uploads in the queue are submitted */
+    sdl3_late_release* uploadReleases;
+    int uploadReleaseCount;
+    int uploadReleaseCapacity;
 
-    /* Shared persistent dynamic VBO/IBO rings for small models (electro-ray
-     * segments, sparks, dim quads, pratcam quad), mirroring the sdl3gpurend
+    /* Shared persistent dynamic VBO/IBO rings for models that are drawn once
+     * and small models (electro-ray segments, sparks, dim quads, pratcam quad),
+     * mirroring the sdl3gpurend
      * driver. SDL3 GPU cannot bind host-visible memory as vertex/index buffers,
      * so the ring is split in two halves:
      *

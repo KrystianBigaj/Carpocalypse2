@@ -115,7 +115,7 @@ static br_error BREND_CMETHOD_DECL(BREND_CLASS(br_geometry_v1_model_),
     (void)tv;
     ASSERT(type == BRT_TRIANGLE);
 
-    if ((*psg = BREND_FN(GeometryStored, Allocate)(self, "MODEL", renderer, (struct v11model*)model)) == NULL)
+    if ((*psg = BREND_FN(GeometryStored, Allocate)(self, "MODEL", renderer, (struct v11model*)model, BR_FALSE)) == NULL)
         return BRE_FAIL;
 
     return BRE_OK;
@@ -152,7 +152,7 @@ br_error BREND_CMETHOD_DECL(BREND_CLASS(br_geometry_v1_model_), render)(struct b
     if (!cached) C2VitaPerfCount(C2VPC_CACHE_MISSES);
     if (!cached)
 #endif
-    if ((sg = BREND_FN(GeometryStored, Allocate)(self, "IMMEDIATE", renderer, (struct v11model*)model)) == NULL)
+    if ((sg = BREND_FN(GeometryStored, Allocate)(self, "IMMEDIATE", renderer, (struct v11model*)model, BR_TRUE)) == NULL)
         return BRE_FAIL;
 
 #if defined(BREND_DRIVER_GL)
