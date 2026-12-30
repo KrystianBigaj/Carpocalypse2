@@ -38,32 +38,6 @@ address,type,note
 0x5756c0,function,
 0x575a50,function,
 
-# zlib: the original has version 1.0.4, external/zlib is 1.3.1 and does not have these functions any more.
-0x55ddb0,function,check_header
-0x55dee0,function,get_byte
-0x55df50,function,destroy
-0x55e350,function,getLong
-0x55e3e0,function,putLong
-0x560060,function,inflate_blocks_reset
-0x5600f0,function,inflate_blocks_new
-0x560160,function,inflate_blocks
-0x560d90,function,inflate_blocks_free
-0x562b90,function,set_data_type
-0x562d10,function,copy_block
-0x562db0,function,inflate_trees_bits
-0x562e00,function,huft_build
-0x5632b0,function,inflate_trees_dynamic
-0x5633b0,function,inflate_trees_fixed
-0x5634f0,function,falloc
-0x563510,function,inflate_trees_free
-0x563550,function,inflate_codes_new
-0x563590,function,inflate_codes
-0x563d30,function,inflate_codes_free
-0x563d40,function,inflate_flush
-
-# C library: gz_open of zlib 1.0.4 is the only caller.
-0x587b80,function,__fdopen
-
 # C library: static functions. Our build has the same ones, but its PDB does not have their names.
 0x576640,function,_shortsort
 0x5766a0,function,_swap
