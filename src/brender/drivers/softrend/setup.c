@@ -550,6 +550,8 @@ void C2_NAKED C2_HOOK_STDCALL ActiveLightsFind(br_soft_renderer* self) {
         alp++;
         scache.nlights_view += 1;
     }
+
+    scache.light_1md = scache.nlights_view == 0 && scache.nlights_model == 1 && scache.lights[0].type == BRT_DIRECT;
 #else
     __asm {
             xor eax, eax

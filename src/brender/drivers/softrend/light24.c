@@ -418,6 +418,7 @@ void C2_NAKED C2_HOOK_STDCALL lightingColourDirectSpecular(br_soft_renderer* sel
     if (dot <= 0.f) {
         return;
     }
+    dot *= self->state.surface.kd;
 
     red = BrFixedToFloat(BR_RED(colour) << 8) * dot;
     grn = BrFixedToFloat(BR_GRN(colour) << 8) * dot;

@@ -1353,15 +1353,9 @@ br_error C2_NAKED C2_HOOK_STDCALL V1Model_Render(br_geometry_v1_model_soft* self
         rend.nvertices = model->groups[g].nvertices;
         rend.nedges = model->groups[g].nedges;
 
-        /* First restore material's stored state FULLY (including cull from material flags) */
-        if (default_state != NULL) {
-            renderer->dispatch->_stateRestore((br_renderer*)renderer, (br_renderer_state_stored*)default_state, BR_STATE_ALL);
-        }
-
-        /* Then restore model group's stored state WITHOUT cull (don't override material's cull) */
-        state = model->groups[g].stored;
+        state = model->groups[g].stored != NULL ? model->groups[g].stored : (br_renderer_state_stored_soft*)default_state;
         if (state != NULL) {
-            renderer->dispatch->_stateRestore((br_renderer*)renderer, (br_renderer_state_stored*)state, BR_STATE_ALL & ~BR_STATE_CULL);
+            renderer->dispatch->_stateRestore((br_renderer*)renderer, (br_renderer_state_stored*)state, BR_STATE_ALL);
         }
 
         z_sort = renderer->state.hidden.type == BRT_BUCKET_SORT &&
