@@ -148,21 +148,21 @@ void C2_NAKED C2_HOOK_FASTCALL MungeExplosions(void) {
     for (i = 0; i < CARPOCALYPSE2_ASIZE(gExplosions); i++) {
         tExplosion* explosion = &gExplosions[i];
         int frame;
-        undefined prev_frame;
+        int prev_frame;
         br_vector3 tv;
 
         if (explosion->start == 0) {
             continue;
         }
-        frame = (now - explosion->start) / explosion->period;
-        prev_frame = explosion->field_0x8;
-        if (now < explosion->start) {
+        frame = (int)(now - explosion->start) / (int)explosion->period;
+        prev_frame = (tS8)explosion->field_0x8;
+        if ((int)now < (int)explosion->start) {
             if (explosion->actor->parent != NULL) {
                 BrActorRemove(explosion->actor);
             }
             continue;
         }
-        if (frame >= explosion->count_frames) {
+        if (frame >= (tS8)explosion->count_frames) {
             if (explosion->actor->parent != NULL) {
                 BrActorRemove(explosion->actor);
             }
