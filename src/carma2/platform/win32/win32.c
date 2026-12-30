@@ -210,6 +210,12 @@ br_pixelmap* C2_HOOK_FASTCALL carpocalypse2_GrabScreen(br_pixelmap* pScreen, br_
     return pScreen;
 }
 
+void C2_HOOK_FASTCALL carpocalypse2_BeginWorldView(br_actor* pCamera, const br_pixelmap* pScreen) {
+}
+
+void C2_HOOK_FASTCALL carpocalypse2_EndWorldView(br_actor* pCamera) {
+}
+
 void C2_HOOK_FASTCALL carpocalypse2_RequestQuit(void) {
     menu_quit_requested = 1;
 }

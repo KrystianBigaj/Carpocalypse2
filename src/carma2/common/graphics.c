@@ -1031,7 +1031,9 @@ void C2_NAKED C2_HOOK_FASTCALL RenderAFrame(int pDepth_mask_on) {
         DoACompleteRenderPass(1, &gRearview_camera_to_world, gRearview_camera, gRearview_screen, gRearview_depth_buffer);
         gRearview_camera->t.t.mat = old_mirror_cam_matrix;
     }
+    carpocalypse2_BeginWorldView(NULL, gRender_screen);
     RenderTintedPolys();
+    carpocalypse2_EndWorldView(NULL);
     if (gMap_view != 2) {
         DimAFewBits();
         DoDamageScreen(the_time);
@@ -5454,7 +5456,13 @@ void C2_HOOK_FASTCALL DoACompleteRenderPass(int pMirror, br_matrix34* pCamera_to
             BrMaterialUpdate(extra_render->material, BR_MATU_COLOURMAP);
         }
     }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    carpocalypse2_BeginWorldView(pCamera, pScreen);
+#endif
     DoARenderPass(pCamera_to_world, pCamera, pScreen, pDepth, 1.f, !pMirror, !pMirror, !pMirror);
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    carpocalypse2_EndWorldView(pCamera);
+#endif
     gRendering_mirror = 0;
 }
 

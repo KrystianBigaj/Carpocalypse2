@@ -306,6 +306,95 @@ struct br_tv_template* BR_CMETHOD_DECL(br_device_pixelmap_glf, templateQuery)(br
     return self->device->templates.devicePixelmapFrontTemplate;
 }
 
+/* The last frame covers the whole display */
+static int gFrame_is_wide;
+
+/* port: draw the back buffer's FBO texture to the window or to another framebuffer (FBO rows are bottom-up) */
+static void DrawFrame(br_device_pixelmap* self, br_device_pixelmap* src, GLuint framebuffer) {
+    int x, y, vw, vh;
+    float wm, hm;
+    br_device_pixelmap* root = src->root != NULL ? src->root : src;
+
+    DevicePixelmapGLGetViewport(self, &x, &y, &wm, &hm);
+    vw = (int)(self->pm_width * wm + .5f);
+    vh = (int)(self->pm_height * hm + .5f);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0.f, 0.f, 0.f, 1.f);
+    glClear(GL_COLOR_BUFFER_BIT);
+#ifdef __vita__
+    /* VitaGL's blit owns its FBO/display row conversion. Present directly
+     * through that path instead of relying on the generic Cg flip uniform. */
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, root->asBack.glFbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+    glBlitFramebuffer(0, 0, root->pm_width * GLBackScale(root), root->pm_height * GLBackScale(root),
+        x, y, x + vw, y + vh, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+#else
+    GLBackDrawTexture(self, root->asBack.glTex, x, y, vw, vh, 1, 0);
+#endif
+    if (!gFrame_is_wide) {
+        int uiw = vh * 4 / 3;
+        if (uiw < vw) {
+            int border = (vw - uiw) / 2;
+            /* Clear stale world pixels outside a menu's proportional area. */
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(x, y, border, vh); glClear(GL_COLOR_BUFFER_BIT);
+            glScissor(x + border + uiw, y, vw - border - uiw, vh); glClear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_SCISSOR_TEST);
+        }
+    }
+}
+
+int GLREND_ReadFrame(br_pixelmap* screen, br_pixelmap* back, unsigned char* rgb, int* width, int* height) {
+#ifdef __vita__
+    return 0;
+#else
+    br_device_pixelmap* self = (br_device_pixelmap*)screen;
+    unsigned char* pixels;
+    GLuint framebuffer;
+    GLuint buffer;
+    int done;
+    int i;
+    int x, y;
+    float wm, hm;
+
+    DevicePixelmapGLGetViewport(self, &x, &y, &wm, &hm);
+    *width = 2 * x + (int)(self->pm_width * wm + .5f);
+    *height = 2 * y + (int)(self->pm_height * hm + .5f);
+    if (rgb == NULL)
+        return 1;
+
+    glGenFramebuffers(1, &framebuffer);
+    glGenRenderbuffers(1, &buffer);
+    glBindRenderbuffer(GL_RENDERBUFFER, buffer);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, *width, *height);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, buffer);
+    done = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    if (done) {
+        DrawFrame(self, (br_device_pixelmap*)back, framebuffer);
+        pixels = BrMemAllocate((size_t)*width * *height * 4, BR_MEMORY_PIXELS);
+        glPixelStorei(GL_PACK_ALIGNMENT, 4);
+        glReadPixels(0, 0, *width, *height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        for (i = 0; i < *width * *height; i++) {
+            const unsigned char* p = pixels + 4 * ((size_t)(*height - 1 - i / *width) * *width + i % *width);
+
+            *rgb++ = p[0];
+            *rgb++ = p[1];
+            *rgb++ = p[2];
+        }
+        BrMemFree(pixels);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    glDeleteFramebuffers(1, &framebuffer);
+    glDeleteRenderbuffers(1, &buffer);
+    GL_CHECK_ERROR();
+    return done;
+#endif
+}
+
 br_error BR_CMETHOD_DECL(br_device_pixelmap_glf, doubleBuffer)(br_device_pixelmap* self, br_device_pixelmap* src) {
 
     /*
@@ -324,41 +413,8 @@ br_error BR_CMETHOD_DECL(br_device_pixelmap_glf, doubleBuffer)(br_device_pixelma
     // ensure all dirty pixel writes have been flushed
     BrPixelmapFlush((br_pixelmap*)src);
 
-    /* port: draw the back buffer's FBO texture to the window (FBO rows are bottom-up) */
-    {
-        int x, y;
-        float wm, hm;
-        br_device_pixelmap* root = src->root != NULL ? src->root : src;
-
-        DevicePixelmapGLGetViewport(self, &x, &y, &wm, &hm);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glDisable(GL_SCISSOR_TEST);
-        glClearColor(0.f, 0.f, 0.f, 1.f);
-        glClear(GL_COLOR_BUFFER_BIT);
-#ifdef __vita__
-        /* VitaGL's blit owns its FBO/display row conversion. Present directly
-         * through that path instead of relying on the generic Cg flip uniform. */
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, root->asBack.glFbo);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        glBlitFramebuffer(0, 0, root->pm_width * GLBackScale(root), root->pm_height * GLBackScale(root),
-            x, y, x + (int)(self->pm_width * wm), y + (int)(self->pm_height * hm), GL_COLOR_BUFFER_BIT, GL_NEAREST);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-#else
-        GLBackDrawTexture(self, root->asBack.glTex, x, y, (int)(self->pm_width * wm), (int)(self->pm_height * hm), 1, 0);
-#endif
-        if (!gGLFrameHasWorld && !gGLFrameHasWide) {
-            int vw = (int)(self->pm_width * wm), vh = (int)(self->pm_height * hm);
-            int uiw = vh * 4 / 3;
-            if (uiw < vw) {
-                int border = (vw - uiw) / 2;
-                /* Clear stale world pixels outside a menu's proportional area. */
-                glEnable(GL_SCISSOR_TEST);
-                glScissor(x,y,border,vh); glClear(GL_COLOR_BUFFER_BIT);
-                glScissor(x+border+uiw,y,vw-border-uiw,vh); glClear(GL_COLOR_BUFFER_BIT);
-                glDisable(GL_SCISSOR_TEST);
-            }
-        }
-    }
+    gFrame_is_wide = gGLFrameHasWorld || gGLFrameHasWide;
+    DrawFrame(self, src, 0);
 
     DevicePixelmapGLSwapBuffers(self);
 

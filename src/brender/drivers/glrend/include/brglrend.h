@@ -43,6 +43,12 @@ typedef struct GLREND_Picture {
  */
 int GLREND_GrabFrame(br_pixelmap* back, GLREND_Picture* picture);
 
+/*
+ * Copies the last frame like the window shows it, three bytes per pixel, the
+ * top row first. Without a buffer it only gives the size. Zero on failure.
+ */
+int GLREND_ReadFrame(br_pixelmap* screen, br_pixelmap* back, unsigned char* rgb, int* width, int* height);
+
 #ifdef __cplusplus
 }
 #endif

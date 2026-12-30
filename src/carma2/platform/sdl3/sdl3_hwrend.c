@@ -19,6 +19,8 @@
 
 #include "sdl3.h"
 
+#include "globvars.h"
+
 #include <SDL3/SDL.h>
 
 #include <brender/brender.h>
@@ -51,6 +53,8 @@ static carpocalypse2_renderer g_renderer = (carpocalypse2_renderer)-1;
  * paths if the hardware driver fails to start. */
 static int g_hardware_active = 0;
 static SDL_GLContext g_gl_context;
+/* The aspect of the camera before carpocalypse2_BeginWorldView changed it, or 0 */
+static float g_world_camera_aspect;
 
 static const char* renderer_name(carpocalypse2_renderer r) {
     switch (r) {
@@ -140,7 +144,7 @@ static void renderer_frame_limit(void) {
     }
 }
 
-/* Present the expanded world; UI is proportionally mapped inside this area. */
+/* The area of the window for the world. The UI is proportionally mapped inside this area. */
 static void C2_HOOK_CDECL renderer_get_viewport(int* x, int* y, float* width_multiplier, float* height_multiplier) {
     int w = 640, h = 480;
 
@@ -154,6 +158,25 @@ static void C2_HOOK_CDECL renderer_get_viewport(int* x, int* y, float* width_mul
         *width_multiplier = (float)vw / 640.f;
         *height_multiplier = (float)vh / 480.f;
     }
+}
+
+/* sdl3gpurend draws directly in the size of the window. Here the area depends on what the game draws now. */
+static void C2_HOOK_CDECL renderer_gpu_get_viewport(int* x, int* y, float* width_multiplier, float* height_multiplier) {
+    SDL_Rect rect;
+    int w = 640, h = 480;
+
+    if (gGLWorldRendering) {
+        renderer_get_viewport(x, y, width_multiplier, height_multiplier);
+        return;
+    }
+    if (g_SDL_Window != NULL) {
+        SDL_GetWindowSizeInPixels(g_SDL_Window, &w, &h);
+    }
+    carpocalypse2_GetScreenRect(w, h, &rect);
+    *x = rect.x;
+    *y = rect.y;
+    *width_multiplier = (float)rect.w / 640.f;
+    *height_multiplier = (float)rect.h / 480.f;
 }
 
 static void renderer_swap_done(void) {
@@ -243,7 +266,7 @@ static void* C2_HOOK_CDECL renderer_gpu_get_window(void) {
 
 static br_device_sdl3gpu_callback_procs g_gpu_callbacks = {
     NULL, /* get_proc_address: linked build binds SDL3 directly */
-    renderer_get_viewport,
+    renderer_gpu_get_viewport,
     renderer_gpu_swap_buffers,
     NULL, /* free */
     renderer_gpu_get_window_size,
@@ -268,18 +291,43 @@ static br_error open_sdl3gpu_screen(br_pixelmap** screen) {
 
 /* ------------------------------------------------------------------ API --- */
 
+void carpocalypse2_GetScreenRect(int pWidth, int pHeight, SDL_Rect* pRect) {
+    C2GLUIRect(pWidth, pHeight, &pRect->x, &pRect->y, &pRect->w, &pRect->h);
+}
+
+void C2_HOOK_FASTCALL carpocalypse2_BeginWorldView(br_actor* pCamera, const br_pixelmap* pScreen) {
+    int x;
+    int y;
+    float width_multiplier;
+    float height_multiplier;
+
+    if (!carpocalypse2_UseHardwareRenderer() || pScreen->width != 640 || pScreen->height != 480) {
+        return;
+    }
+    renderer_get_viewport(&x, &y, &width_multiplier, &height_multiplier);
+    gGLWorldRendering = 1;
+    gGLFrameHasWorld = 1;
+    if (pCamera != NULL && ((br_camera*)pCamera->type_data)->type == BR_CAMERA_PERSPECTIVE_FOV) {
+        g_world_camera_aspect = ((br_camera*)pCamera->type_data)->aspect;
+        ((br_camera*)pCamera->type_data)->aspect *= width_multiplier / height_multiplier;
+    }
+}
+
+void C2_HOOK_FASTCALL carpocalypse2_EndWorldView(br_actor* pCamera) {
+    if (pCamera != NULL && g_world_camera_aspect != 0.f) {
+        ((br_camera*)pCamera->type_data)->aspect = g_world_camera_aspect;
+    }
+    g_world_camera_aspect = 0.f;
+    gGLWorldRendering = 0;
+}
+
 void carpocalypse2_MapMousePosition(float pX, float pY, float* pGame_x, float* pGame_y) {
     int w = 640, h = 480;
 
     if (g_SDL_Window != NULL) {
         SDL_GetWindowSize(g_SDL_Window, &w, &h);
     }
-    if (carpocalypse2_UseHardwareRenderer()) {
-        C2GLMapMouse(w, h, pX, pY, pGame_x, pGame_y);
-    } else {
-        *pGame_x = pX * 640.f / SDL_max(w, 1);
-        *pGame_y = pY * 480.f / SDL_max(h, 1);
-    }
+    C2GLMapMouse(w, h, pX, pY, pGame_x, pGame_y);
 }
 
 br_error carpocalypse2_OpenHardwareScreen(br_pixelmap** screen) {
@@ -318,6 +366,9 @@ void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_s
 }
 
 int carpocalypse2_ReadHardwareFrame(tU8* pRgb, int* pWidth, int* pHeight) {
+    if (carpocalypse2_UseGL()) {
+        return GLREND_ReadFrame(gScreen, gBack_screen, pRgb, pWidth, pHeight);
+    }
     return carpocalypse2_UseSDL3GPU() && SDL3GPUREND_ReadFrame(pRgb, pWidth, pHeight);
 }
 

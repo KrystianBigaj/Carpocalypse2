@@ -987,6 +987,8 @@ void carpocalypse2_RequestQuit(void) {
 
 void carpocalypse2_PresentFrame(void) {
     SDL_Surface* surface;
+    SDL_Surface* source;
+    SDL_Rect rect;
 
     /* The Win95 message pump ran continuously; on SDL3 the event pump must be
      * driven every frame or the window stops responding and mouse position
@@ -1015,29 +1017,13 @@ void carpocalypse2_PresentFrame(void) {
         return;
     }
 
-    {
-        int x, y;
-        int src_w = gBack_screen->width;
-        int src_h = gBack_screen->height;
-        int dst_w = surface->w;
-        int dst_h = surface->h;
-        br_uint_16* src_base = (br_uint_16*)gBack_screen->pixels;
-
-        for (y = 0; y < dst_h; y++) {
-            Uint32* drow = (Uint32*)((char*)surface->pixels + y * surface->pitch);
-            int sy = y * src_h / dst_h;
-            if (sy >= src_h) sy = src_h - 1;
-            br_uint_16* srow = (br_uint_16*)((char*)src_base + sy * gBack_screen->row_bytes);
-            for (x = 0; x < dst_w; x++) {
-                int sx = x * src_w / dst_w;
-                if (sx >= src_w) sx = src_w - 1;
-                unsigned short px = srow[sx];
-                unsigned r = ((px >> 11) & 0x1F) << 3;
-                unsigned g = ((px >> 5) & 0x3F) << 2;
-                unsigned b = ((px) & 0x1F) << 3;
-                drow[x] = SDL_MapSurfaceRGB(surface, (Uint8)r, (Uint8)g, (Uint8)b);
-            }
-        }
+    source = SDL_CreateSurfaceFrom(gBack_screen->width, gBack_screen->height, SDL_PIXELFORMAT_RGB565,
+        gBack_screen->pixels, gBack_screen->row_bytes);
+    if (source != NULL) {
+        carpocalypse2_GetScreenRect(surface->w, surface->h, &rect);
+        SDL_ClearSurface(surface, 0.f, 0.f, 0.f, 1.f);
+        SDL_BlitSurfaceScaled(source, NULL, surface, &rect, SDL_SCALEMODE_NEAREST);
+        SDL_DestroySurface(source);
         SDL_UpdateWindowSurface(g_SDL_Window);
     }
 }

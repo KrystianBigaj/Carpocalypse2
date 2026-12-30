@@ -50,8 +50,11 @@ br_error carpocalypse2_OpenHardwareScreen(br_pixelmap** screen);
 /* Ends a frame without showing it: the GPU gets the work, the window keeps the last picture. */
 void carpocalypse2_DiscardHardwareFrame(br_pixelmap* screen, br_pixelmap* back_screen);
 
-/* Reads the last frame that was shown, see carpocalypse2_ReadFrame. Only sdl3gpurend can do it. */
+/* Reads the last frame that was shown, see carpocalypse2_ReadFrame. */
 int carpocalypse2_ReadHardwareFrame(tU8* pRgb, int* pWidth, int* pHeight);
+
+/* Where the screen of the game lies in a window of that size. */
+void carpocalypse2_GetScreenRect(int pWidth, int pHeight, SDL_Rect* pRect);
 
 /* See carpocalypse2_GrabScreen. */
 br_pixelmap* carpocalypse2_GrabHardwareScreen(br_pixelmap* pScreen, br_pixelmap* pCopy);

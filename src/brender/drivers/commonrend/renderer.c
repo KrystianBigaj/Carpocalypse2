@@ -204,9 +204,8 @@ static void BREND_CMETHOD_DECL(BREND_CLASS(br_renderer), sceneBegin)(br_renderer
 
             if (colour_target != NULL) {
                 /* Map the game screen into the window: plain 4:3 letterbox, or
-                 * the glrend-style full-window stretch when the harness reports
-                 * a widescreen viewport override (see
-                 * SDL3GPUREND_ViewportTransform). */
+                 * what the platform reports. In a wide window it gives the whole
+                 * window to the world (see SDL3GPUREND_ViewportTransform). */
                 SDL3GPUREND_ViewportTransform(hVideo, win_w, win_h,
                     screen->pm_width, screen->pm_height,
                     &x, &y, &rx, &ry);
