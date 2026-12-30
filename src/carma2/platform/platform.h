@@ -58,11 +58,13 @@ extern int C2_HOOK_FASTCALL carpocalypse2_ReadFrame(tU8* pRgb, int* pWidth, int*
  * needs some time: the picture may be the one of the frame before. Without a screen it frees the memory. */
 extern br_pixelmap* C2_HOOK_FASTCALL carpocalypse2_GrabScreen(br_pixelmap* pScreen, br_pixelmap* pCopy);
 
+#ifndef CARPOCALYPSE2_MATCHING
 /* A window that is wider than the screen of the game shows more of the world at the sides. What is drawn to pScreen
  * between these calls covers the whole window, if pScreen is the whole screen of the game. Everything else stays in
  * the middle. The camera sees more in the meantime. It may be NULL. */
 extern void C2_HOOK_FASTCALL carpocalypse2_BeginWorldView(br_actor* pCamera, const br_pixelmap* pScreen);
 extern void C2_HOOK_FASTCALL carpocalypse2_EndWorldView(br_actor* pCamera);
+#endif
 
 extern void C2_HOOK_FASTCALL PDSetPaletteEntries(br_pixelmap* pPalette, int pFirst_colour, int pCount);
 
