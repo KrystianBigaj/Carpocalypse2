@@ -46,6 +46,9 @@ LPDIRECTDRAW2 gDirectDraw2;
 // GLOBAL: D3D 0x100381a0
 HMODULE gModule_ddraw;
 
+// GLOBAL: D3D 0x1001b270
+static D3DTLVERTEX gScreen_square_vertices[4];
+
 // GLOBAL: D3D 0x1001dcc0
 tStruct_1001dcc0 gBuffered_textures[128]; /* FIXME: unknown size */
 
@@ -242,7 +245,7 @@ int gINT_1001bbe4;
 int gINT_1001bbf0;
 
 // GLOBAL: D3D 0x1001d258
-WORD gQueued_vertices_indices[100];
+WORD gQueued_vertices_indices[658];
 
 // GLOBAL: D3D 0x1001d77c
 int gCount_queued_vertices;
@@ -250,8 +253,14 @@ int gCount_queued_vertices;
 // GLOBAL: D3D 0x1001d780
 int gCount_queued_vertices_indices;
 
+// GLOBAL: D3D 0x1001dc24
+DWORD gDWORD_1001dc24;
+
 // GLOBAL: D3D 0x1001dc28
 D3DPRIMITIVETYPE gPrimitive_type;
+
+// GLOBAL: D3D 0x1001dc2c
+int gINT_1001dc2c;
 
 // GLOBAL: D3D 0x1001bbc4
 int gINT_1001bbc4;
@@ -260,7 +269,7 @@ int gINT_1001bbc4;
 int gINT_1001bba4;
 
 // GLOBAL: D3D 0x1001bcd8
-D3DTLVERTEX gQueued_vertices[100];
+D3DTLVERTEX gQueued_vertices[172];
 
 // GLOBAL: D3D 0x1001dc50
 void* gDAT_1001dc50;
@@ -1265,7 +1274,6 @@ int C2_HOOK_CDECL FUN_10004280(int count, int width, int height) {
         surface_desc.ddsCaps.dwCaps = DDSCAPS_SYSTEMMEMORY | DDSCAPS_TEXTURE;
         surface_desc.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT;
         if (IDirectDraw_CreateSurface(gDirectDraw, &surface_desc, &temp_surface, NULL) != DD_OK) {
-            NOT_IMPLEMENTED(); /* This should succeed */
             return -1;
         }
         if (IDirectDraw_QueryInterface(temp_surface, &IID_IDirect3DTexture2, (LPVOID)&temp_texture) != DD_OK) {
@@ -1794,9 +1802,50 @@ void C2_HOOK_CDECL DoD3DOperation(int operation) {
     }
 }
 
-// STUB: D3D 0x10008570
+/* Scales a picture with 16 bits per pixel. The strides are in bytes. */
+// FUNCTION: D3D 0x10008570
 void C2_HOOK_CDECL FUN_10008570(void* dst, br_uint_32 dst_width, br_uint_32 dst_height, br_uint_32 dst_stride, void* src, br_uint_32 src_width, br_uint_32 src_height, br_uint_32 src_stride) {
-    NOT_IMPLEMENTED();
+    br_uint_16* dst_row = dst;
+    const br_uint_16* src_row = src;
+    br_uint_32 step_x = (src_width << 16) / dst_width;
+    br_uint_32 step_y = (src_height << 16) / dst_height;
+    br_uint_32 fraction_x;
+    br_uint_32 fraction_y;
+    br_uint_32 x;
+    br_uint_32 y;
+
+    dst_stride /= 2;
+    src_stride /= 2;
+    if (step_x == 0x8000 && step_y == 0x8000) {
+        /* Twice as large in both directions */
+        for (y = 0; y < dst_height / 2; y++) {
+            for (x = 0; x < dst_width / 2; x++) {
+                dst_row[2 * x] = src_row[x];
+                dst_row[2 * x + 1] = src_row[x];
+                dst_row[dst_stride + 2 * x] = src_row[x];
+                dst_row[dst_stride + 2 * x + 1] = src_row[x];
+            }
+            dst_row += 2 * dst_stride;
+            src_row += src_stride;
+        }
+        return;
+    }
+    fraction_y = 0;
+    for (y = 0; y < dst_height; y++) {
+        const br_uint_16* src_pixel = src_row;
+
+        fraction_x = 0;
+        for (x = 0; x < dst_width; x++) {
+            dst_row[x] = *src_pixel;
+            fraction_x += step_x;
+            src_pixel += fraction_x >> 16;
+            fraction_x &= 0xffff;
+        }
+        dst_row += dst_stride;
+        fraction_y += step_y;
+        src_row += (fraction_y >> 16) * src_stride;
+        fraction_y &= 0xffff;
+    }
 }
 
 // FUNCTION: D3D 0x10002ba0
@@ -2567,7 +2616,116 @@ void C2_HOOK_CDECL FUN_10007140(void) {
     gCount_queued_vertices = 0;
 }
 
-// STUB: D3D 0x10004780
+/* The place of a square of the screen in the texture cache */
+#define SCREEN_TEXTURE_UID (-42)
+
+/* Draws a square of a picture with a texture of its own. Returns zero if no texture of that size is free. */
+static int DrawScreenSquare(const br_uint_8* pixels, int stride, int size, int column, int row, int format, int* slot) {
+    tStruct_1001dcc0* buffered;
+    DDSURFACEDESC surface_desc;
+    /* The original identifies the picture with an address, which is wrong for the small squares, but unique. */
+    void* id = (void*)(pixels + (stride * row * size + 2 * column * size) * (64 / size));
+    const br_uint_8* src = pixels + stride * row * size + 2 * column * size;
+    int i;
+    int x;
+    int y;
+
+    while (*slot < gSize_texture_cache && (gBuffered_textures[*slot].width != size || gBuffered_textures[*slot].height != size
+            || gBuffered_textures[*slot].field_0x24 >= gFlip_count || gBuffered_textures[*slot].field_0x1c != 0)) {
+        *slot += 1;
+    }
+    if (*slot >= gSize_texture_cache) {
+        return 0;
+    }
+    buffered = &gBuffered_textures[*slot];
+    if (buffered->field_0x24 == gFlip_count - 1 && buffered->field_0x20 == SCREEN_TEXTURE_UID && (void*)buffered->field_0x30 == id) {
+        /* The square is still there from the last frame. */
+        buffered->field_0x24 = gFlip_count;
+        QUEUE_RENDER_STATE(1, buffered->texture_handle);
+        ApplyD3DRenderStateQueue();
+    } else {
+        buffered->field_0x24 = gFlip_count;
+        buffered->field_0x20 = SCREEN_TEXTURE_UID;
+        buffered->field_0x30 = (undefined4)id;
+        memset(&surface_desc, 0, sizeof(surface_desc));
+        surface_desc.dwSize = sizeof(surface_desc);
+        if (IDirectDrawSurface_Lock(buffered->temp_opaque_surface, NULL, &surface_desc, 0, NULL) == DD_OK) {
+            for (y = 0; y < size; y++) {
+                const br_uint_16* src_row = (const br_uint_16*)(src + y * stride);
+                br_uint_16* dst_row = (br_uint_16*)((br_uint_8*)surface_desc.lpSurface + y * surface_desc.lPitch);
+
+                for (x = 0; x < size; x++) {
+                    if (format == gPreferred_opaque_texture_format) {
+                        dst_row[x] = src_row[x];
+                    } else if (format == 4) {
+                        dst_row[x] = (br_uint_16)((src_row[x] & 0xffc0) >> 1 | (src_row[x] & 0x1f));
+                    } else {
+                        dst_row[x] = (br_uint_16)((src_row[x] >> 1 & 0xffc0) | (src_row[x] & 0x1f));
+                    }
+                }
+            }
+            if (IDirectDrawSurface_Unlock(buffered->temp_opaque_surface, NULL) == DD_OK
+                    && IDirect3DTexture2_Load(buffered->texture, buffered->temp_opaque_texture) == D3D_OK) {
+                QUEUE_RENDER_STATE(1, buffered->texture_handle);
+                ApplyD3DRenderStateQueue();
+            }
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        gScreen_square_vertices[i].sx = (float)(size * (column + (i == 1 || i == 2)));
+        gScreen_square_vertices[i].sy = (float)(size * (row + (i >= 2)));
+    }
+    IDirect3DDevice2_DrawPrimitive(gD3DDevice2, D3DPT_TRIANGLEFAN, D3DVT_TLVERTEX, gScreen_square_vertices, 4, 0);
+    return 1;
+}
+
+/* Copies a picture of 640x480 pixels to the screen with textures. */
+// FUNCTION: D3D 0x10004780
 void C2_HOOK_CDECL FUN_10004780(void* arg1, int stride) {
-    NOT_IMPLEMENTED();
+    static const D3DCOLOR colours[4] = { 0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff };
+    int format;
+    int count;
+    int slot;
+    int column;
+    int row;
+    int i;
+
+    format = 2;
+    if (gAttached_surface_pixel_format.dwRGBAlphaBitMask == 0
+            && gAttached_surface_pixel_format.dwRBitMask == 0xf800
+            && gAttached_surface_pixel_format.dwGBitMask == 0x07e0
+            && gAttached_surface_pixel_format.dwBBitMask == 0x001f) {
+        format = 4;
+    }
+    d3d_debug_printf("CIWT: start");
+    for (i = 0; i < 4; i++) {
+        gScreen_square_vertices[i].sz = .99999f;
+        gScreen_square_vertices[i].rhw = 1.00001f;
+        gScreen_square_vertices[i].color = colours[i];
+        gScreen_square_vertices[i].specular = 0;
+        gScreen_square_vertices[i].tu = i == 1 || i == 2 ? 1.f : 0.f;
+        gScreen_square_vertices[i].tv = i >= 2 ? 1.f : 0.f;
+    }
+    gCount_queued_render_states = 0;
+    QUEUE_RENDER_STATE(1, 0);
+    QUEUE_RENDER_STATE(0x16, 1);
+    QUEUE_RENDER_STATE(0x1b, 0);
+    QUEUE_RENDER_STATE(0x15, 1);
+    ApplyD3DRenderStateQueue();
+
+    /* Squares of 64 pixels cover the first 384 lines, and squares of 32 pixels the rest. */
+    count = 0;
+    slot = 0;
+    for (row = 0; row < 6; row++) {
+        for (column = 0; column < 10; column++) {
+            count += DrawScreenSquare(arg1, stride, 64, column, row, format, &slot);
+        }
+    }
+    slot = 0;
+    for (row = 12; row < 15; row++) {
+        for (column = 0; column < 20; column++) {
+            count += DrawScreenSquare(arg1, stride, 32, column, row, format, &slot);
+        }
+    }
+    d3d_debug_printf("CIWT: dpc=%d lslot=%d/%d", count, slot, gSize_texture_cache);
 }

@@ -77,11 +77,13 @@ extern DWORD gDWORD_1001bbb4;
 extern int gNo_2d_during_3d_scene;
 extern int gINT_1001bbf0;
 extern int fINT_1001bbc4;
-extern D3DTLVERTEX gQueued_vertices[100];
-extern WORD gQueued_vertices_indices[100];
+extern D3DTLVERTEX gQueued_vertices[172];
+extern WORD gQueued_vertices_indices[658];
 extern int gCount_queued_vertices;
 extern int gCount_queued_vertices_indices;
 extern D3DPRIMITIVETYPE gPrimitive_type;
+extern DWORD gDWORD_1001dc24;
+extern int gINT_1001dc2c;
 extern int gINT_1001bbc4;
 extern int gINT_1001bba4;
 extern void* gDAT_1001dc50;
@@ -95,6 +97,14 @@ extern int gINT_1001dc54;
 extern int gINT_1001dc30;
 extern br_colour gCOLOUR_100156e8;
 extern int gLock_count;
+extern int gDirty_min_x;
+extern int gDirty_max_x;
+extern int gDirty_min_y;
+extern int gDirty_max_y;
+extern int gAttached_surface_pixelformat;
+extern LPDIRECT3DDEVICE2 gD3DDevice2;
+extern void* gDevice_pixels;
+extern int gINT_1001bb98;
 extern int gINT_1001bb94;
 
 
@@ -111,6 +121,8 @@ void C2_HOOK_CDECL DoD3DOperation(int operation);
 int C2_HOOK_CDECL d3d_load(render_buffer_d3d* buffer, int arg2);
 
 void C2_HOOK_CDECL FUN_10007140(void);
+
+void C2_HOOK_CDECL ApplyD3DRenderStateQueue(void);
 
 void C2_HOOK_CDECL FUN_10004780(void* arg1, int stride);
 

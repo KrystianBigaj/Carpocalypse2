@@ -54,6 +54,7 @@ struct {
 // FUNCTION: D3D 0x10005e30
 void C2_HOOK_CDECL FUN_10005e30(br_primitive_state_d3d* self, br_uint_32 flags_cmp, local_block_d3d* block) {
     int t;
+    int depth_write;
 
     gCount_queued_render_states = 0;
     gINT_1001bba4 = 0;
@@ -61,7 +62,7 @@ void C2_HOOK_CDECL FUN_10005e30(br_primitive_state_d3d* self, br_uint_32 flags_c
         if (!(self->prim.flags & 2) && ((self->prim.flags & 0x80) || (self->prim.colour_map != NULL && self->prim.colour_map->buffer.blended))) {
             if (self->prim.flags & 0x200) {
                 gINT_1001bba4 = 1;
-            } else if (self->prim.colour_map != NULL && self->prim.colour_map->buffer.field_0x74 != -1) {
+            } else if (self->prim.colour_map != NULL && self->prim.colour_map->buffer.field_0x74 == -1) {
                 gINT_1001bba4 = 9;
             } else {
                 gINT_1001bba4 = 2;
@@ -103,60 +104,31 @@ void C2_HOOK_CDECL FUN_10005e30(br_primitive_state_d3d* self, br_uint_32 flags_c
     }
     if (flags_cmp & 0x8) {
         t = 2;
-    } else if (flags_cmp & 0xb) {
-        t = 1;
     } else {
-        t = 0;
+        t = (flags_cmp >> 11) & 1;
     }
+    depth_write = gTexture_format_is_NOT_ARGB4444
+        || !((self->prim.colour_map != NULL && self->prim.colour_map->buffer.blended) || (self->prim.flags & (0x80 | 0x100)));
     switch (t) {
     case 0:
     case 2:
         QUEUE_RENDER_STATE(0x17, 8);
-        QUEUE_RENDER_STATE(0xe, 1);
+        QUEUE_RENDER_STATE(0xe, 0);
         break;
     case 1:
-        QUEUE_RENDER_STATE(0x17, 7);
-        if (gTexture_format_is_NOT_ARGB4444) {
-            QUEUE_RENDER_STATE(0xe, 1);
-        } else {
-            if (self->prim.colour_map == NULL) {
-                if ((self->prim.flags & 0x80) || (self->prim.flags & 0x100)) {
-                    QUEUE_RENDER_STATE(0xe, 0);
-                } else {
-                    QUEUE_RENDER_STATE(0xe, 1);
-                }
-            }
-            else {
-                if (self->prim.colour_map->buffer.blended || (self->prim.flags & 0x80)) {
-                    QUEUE_RENDER_STATE(0xe, 1);
-                } else if (self->prim.flags & 0x100) {
-                    QUEUE_RENDER_STATE(0xe, 1);
-                } else {
-                    QUEUE_RENDER_STATE(0xe, 0);
-                }
-            }
-        }
+        QUEUE_RENDER_STATE(0x17, 4);
+        QUEUE_RENDER_STATE(0xe, depth_write);
         break;
     case 3:
         QUEUE_RENDER_STATE(0x17, 8);
-        if (gTexture_format_is_NOT_ARGB4444) {
-            QUEUE_RENDER_STATE(0xe, 1);
-        } else if (self->prim.colour_map != NULL && self->prim.colour_map->buffer.blended) {
-            QUEUE_RENDER_STATE(0xe, 0);
-        } else {
-            if ((self->prim.flags & 0x80) || (self->prim.flags & 0x100)) {
-                QUEUE_RENDER_STATE(0xe, 0);
-            } else {
-                QUEUE_RENDER_STATE(0xe, 1);
-            }
-        }
+        QUEUE_RENDER_STATE(0xe, depth_write);
         break;
     }
 
     if (gTexture_format_is_NOT_ARGB4444) {
         if (self->prim.flags & 0x80) {
             gINT_1001dc30 = (int)self->prim.alpha_val;
-            gDWORD_1001bbb4 = gStruct_100381c0[gINT_1001dc30 % 16].texture_handle;
+            gDWORD_1001bbb4 = gStruct_100381c0[(gINT_1001dc30 >> 4) & 0xf].texture_handle;
         } else {
             gDWORD_1001bbb4 = 0;
         }
@@ -186,7 +158,7 @@ void C2_HOOK_CDECL FUN_10005e30(br_primitive_state_d3d* self, br_uint_32 flags_c
         } else {
             gCOLOUR_100156e8 = 0xff000000;
             QUEUE_RENDER_STATE(0x1b, 0);
-            QUEUE_RENDER_STATE(0xe, 0);
+            QUEUE_RENDER_STATE(0xe, 1);
             gINT_1001bbf0 = 2;
         }
         return;
@@ -330,9 +302,19 @@ br_error C2_HOOK_CDECL _M_br_primitive_state_d3d_rangesQueryF(br_primitive_state
     return 0;
 }
 
-// STUB: D3D 0x10006660
+// FUNCTION: D3D 0x10006660
 br_error C2_HOOK_CDECL _M_br_primitive_state_d3d_rangesQueryX(br_primitive_state_d3d* self, br_fixed_ls* offset, br_fixed_ls* scale, br_int_32 max_comp) {
-    NOT_IMPLEMENTED();
+    int i;
+
+    if (self->cache.timestamp_prim != self->prim.timestamp_major ||
+            self->cache.timestamp_out != self->out.timestamp_major) {
+        return 0xa001;
+    }
+    for (i = 0; i < max_comp; i++) {
+        offset[i] = self->cache.comp_offsets[i];
+        scale[i] = self->cache.comp_scales[i];
+    }
+    return 0;
 }
 
 

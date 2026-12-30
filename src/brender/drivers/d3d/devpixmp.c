@@ -482,10 +482,50 @@ br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_rectangleFill(br_device_pixelma
     return 0;
 }
 
-// STUB: D3D 0x10001910
+// FUNCTION: D3D 0x10001910
 br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_pixelSet(br_device_pixelmap_d3d* self, br_point* p, br_uint_32 colour) {
-    NOT_IMPLEMENTED();
-    return 0xa005;
+    D3DTLVERTEX vertex;
+    br_point ap;
+    int x;
+    int y;
+
+    if (self->buffer_type != BT_BACKSCREEN || PixelmapPointClip(&ap, p, (br_pixelmap*)self) == BR_CLIP_REJECT) {
+        return 0;
+    }
+    x = ap.x + self->pm_base_x;
+    y = ap.y + self->pm_base_y;
+    if (x < 0 || y < 0 || x > 639 || y > 479) {
+        return 0;
+    }
+    if (gLock_count > 0) {
+        if (self->pm_pixels != NULL) {
+            ((br_uint_16*)self->pm_pixels)[y * (self->pm_row_bytes >> 1) + x] = (br_uint_16)colour;
+            gDirty_min_x = D3D_MIN(gDirty_min_x, x);
+            gDirty_max_x = D3D_MAX(gDirty_max_x, x);
+            gDirty_min_y = D3D_MIN(gDirty_min_y, y);
+            gDirty_max_y = D3D_MAX(gDirty_max_y, y);
+        }
+        return 0;
+    }
+
+    gCount_queued_render_states = 0;
+    QUEUE_RENDER_STATE(1, 0);
+    QUEUE_RENDER_STATE(9, 2);
+    QUEUE_RENDER_STATE(0x1b, 0);
+    QUEUE_RENDER_STATE(0x17, 8);
+    QUEUE_RENDER_STATE(0xe, 0);
+    ApplyD3DRenderStateQueue();
+    memset(&vertex, 0, sizeof(vertex));
+    vertex.sx = (float)x;
+    vertex.sy = (float)y;
+    vertex.sz = 1e-5f;
+    if (gAttached_surface_pixelformat == 4) {
+        vertex.color = (colour & 0xf800) << 8 | (colour & 0x7e0) << 5 | (colour & 0x1f) << 3;
+    } else {
+        vertex.color = (colour & 0x7c00) << 9 | (colour & 0x3e0) << 6 | (colour & 0x1f) << 3;
+    }
+    IDirect3DDevice2_DrawPrimitive(gD3DDevice2, D3DPT_POINTLIST, D3DVT_TLVERTEX, &vertex, 1, 0);
+    return 0;
 }
 
 br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_flush(br_device_pixelmap_d3d* self) {
@@ -496,14 +536,55 @@ br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_synchronise(br_device_pixelmap_
     return 0;
 }
 
-// STUB: D3D 0x10001d70
+// FUNCTION: D3D 0x10001d70
 br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_directLock(br_device_pixelmap_d3d* self, br_boolean block) {
-    NOT_IMPLEMENTED();
-    return 0xa005;
+    DDSURFACEDESC surface_desc;
+
+    gLock_count += 1;
+    if (gLock_count != 1) {
+        return 0;
+    }
+    if (self->buffer_type != BT_FRONTSCREEN && self->buffer_type != BT_BACKSCREEN && self->buffer_type != BT_DEPTH) {
+        return 0xa001;
+    }
+    if (gNo_2d_during_3d_scene == 1) {
+        self->pm_row_bytes = 1280;
+        self->pm_pixels = gDevice_pixels;
+        gINT_1001bb98 += 1;
+        return 0;
+    }
+    DoD3DOperation(3);
+    memset(&surface_desc, 0, sizeof(surface_desc));
+    OutputDebugStringA("D3D.BDD: Actual Lock");
+    surface_desc.dwSize = sizeof(surface_desc);
+    if (IDirectDrawSurface_Lock(gAttached_surface, NULL, &surface_desc, DDLOCK_WAIT, NULL) != DD_OK) {
+        return 0xa001;
+    }
+    self->pm_pixels = surface_desc.lpSurface;
+    self->pm_row_bytes = (br_int_16)surface_desc.lPitch;
+    return 0;
 }
 
-// STUB: D3D 0x10001e40
+// FUNCTION: D3D 0x10001e40
 br_error C2_HOOK_CDECL _M_br_device_pixelmap_d3d_directUnlock(br_device_pixelmap_d3d* self) {
-    NOT_IMPLEMENTED();
-    return 0xa005;
+
+    gLock_count -= 1;
+    if (gLock_count != 0) {
+        if (gLock_count < 0) {
+            gLock_count = 0;
+        }
+        return 0;
+    }
+    if (self->buffer_type != BT_FRONTSCREEN && self->buffer_type != BT_BACKSCREEN && self->buffer_type != BT_DEPTH) {
+        return 0xa001;
+    }
+    if (gNo_2d_during_3d_scene != 1) {
+        if (IDirectDrawSurface_Unlock(gAttached_surface, NULL) != DD_OK) {
+            return 0xa001;
+        }
+        DoD3DOperation(2);
+    }
+    self->pm_pixels = NULL;
+    self->pm_row_bytes = 0;
+    return 0;
 }
