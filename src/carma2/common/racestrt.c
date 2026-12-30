@@ -69,6 +69,7 @@ int C2_HOOK_FASTCALL SortOpponents(void) {
     return 3;
 }
 
+// FUNCTION: CARMA2_HW 0x004e2c30
 void C2_HOOK_FASTCALL CheckPlayersAreResponding(void) {
     tU32 now;
     int i;
@@ -78,7 +79,7 @@ void C2_HOOK_FASTCALL CheckPlayersAreResponding(void) {
         if (i == gThis_net_player_index) {
             continue;
         }
-        if (now - gNet_players[i].last_heard_from_him > 60000) {
+        if (now - gNet_players[i].last_heard_from_him > 20000) {
             gNet_players[i].player_status = ePlayer_status_not_responding;
         }
     }

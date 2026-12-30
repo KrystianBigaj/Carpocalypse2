@@ -11,6 +11,8 @@ extern tU32 gNet_synch_start;
 
 int C2_HOOK_FASTCALL NetSynchRaceStart2(tNet_synch_mode pMode);
 
+void C2_HOOK_FASTCALL CheckPlayersAreResponding2(void);
+
 int C2_HOOK_FASTCALL NetSync_Infunc(tFrontend_spec* pFrontend);
 
 void C2_HOOK_FASTCALL MungePlayers(tFrontend_spec* pFrontend);

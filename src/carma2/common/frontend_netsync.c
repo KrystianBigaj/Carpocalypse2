@@ -96,13 +96,36 @@ int C2_HOOK_FASTCALL NetSynchRaceStart2(tNet_synch_mode pMode) {
     return 3;
 }
 
+/* The menu waits longer for the other players than CheckPlayersAreResponding. */
+void C2_HOOK_FASTCALL CheckPlayersAreResponding2(void) {
+    tU32 now;
+    int i;
+
+    now = PDGetTotalTime();
+    for (i = 0; i < gNumber_of_net_players; i++) {
+        if (i == gThis_net_player_index) {
+            continue;
+        }
+        if (now - gNet_players[i].last_heard_from_him > 60000) {
+            gNet_players[i].player_status = ePlayer_status_not_responding;
+        }
+    }
+    if (gNet_mode == eNet_mode_client && gLast_host_query == 0) {
+        tNet_message* msg;
+
+        msg = NetBuildGuaranteedMessage(eNet_message_chunk_type_netsynch, 0);
+        NetGuaranteedSendMessageToHost(gCurrent_net_game, msg, NULL);
+        gLast_host_query = now;
+    }
+}
+
 // FUNCTION: CARMA2_HW 0x00473610
 int C2_NAKED C2_HOOK_FASTCALL NetSync_Infunc(tFrontend_spec* pFrontend) {
 #ifndef CARPOCALYPSE2_MATCHING
     int i;
 
     Generic_Infunc(pFrontend);
-    CheckPlayersAreResponding();
+    CheckPlayersAreResponding2();
     if (gFrontend_net_mode == eNet_mode_host) {
         if (gNo_races_yet) {
             NetSynchRaceStart2(eNet_synch_host_first);
@@ -351,7 +374,7 @@ void C2_HOOK_FASTCALL MungePlayers(tFrontend_spec* pFrontend) {
     int count_ready = 0;
     int i;
 
-    CheckPlayersAreResponding();
+    CheckPlayersAreResponding2();
     NetPlayerStatusChanged(ePlayer_status_ready);
     for (i = 0; i < gNumber_of_net_players; i++) {
 
