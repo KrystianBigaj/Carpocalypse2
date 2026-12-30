@@ -258,6 +258,13 @@ void main()
 #endif
 
 ##ifdef SDL3GPU
+    // In some window sizes the edge of a flat element hits the centre of pixels
+    // exactly. Whether they belong to it depends on the graphics card, and they
+    // would show the first row of the texture again. Move it a hundredth of a
+    // pixel to the top left (y runs down here).
+    if (pos.w == 1.0)
+        pos.xy -= vec2(3e-5);
+
     pos.z += depth_bias * pos.w;
 
     // SDL3 GPU NDC has Z in [0, 1] (near=0) like D3D/Vulkan, but BRender's
