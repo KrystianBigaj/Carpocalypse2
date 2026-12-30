@@ -27,9 +27,10 @@ typedef void (C2_HOOK_CDECL *tQuickTime_trap_cbfn)(void);
     __asm mov eax, SELECTOR                             \
     __asm jmp dword ptr [gQuickTime_trap_dispatcher]
 
+// FUNCTION: CARMA2_HW 0x005756e0
 C2_NAKED static void C2_HOOK_CDECL QuickTime_default_dispatcher(void) {
     __asm {
-        mov eax, 1
+        mov ax, 0xf7d1
         ret
     }
 }

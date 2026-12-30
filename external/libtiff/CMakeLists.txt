@@ -38,8 +38,9 @@ if(CARPOCALYPSE2_MATCHING)
 
     set(CMAKE_C_FLAGS "/W3 /GX /DWIN32 /D_WINDOWS")
     set(CMAKE_C_FLAGS_DEBUG "/Gm /Od /D_DEBUG /MLd")
-    set(CMAKE_C_FLAGS_RELEASE "/G5 /DNDEBUG /ML")
-    set(CMAKE_C_FLAGS_RELWITHDEBINFO "/G5 /DNDEBUG /ML")
+    # The original has the checks with assert in this library, so NDEBUG stays undefined
+    set(CMAKE_C_FLAGS_RELEASE "/G5 /ML")
+    set(CMAKE_C_FLAGS_RELWITHDEBINFO "/G5 /ML")
     set(CMAKE_C_FLAGS_MINSIZEREL "/Os /DNDEBUG /ML")
 else()
     set(tiff-tools OFF CACHE BOOL "" FORCE)
