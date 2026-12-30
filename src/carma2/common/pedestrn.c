@@ -17785,6 +17785,10 @@ tPed_remap* C2_HOOK_FASTCALL ReadRemap(const char *pFile_name) {
         }
         GetALineAndDontArgue(f, s);
     }
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    /* The original leaves the file open. After some 30 races with animals no file can be opened any more. */
+    PFfclose(f);
+#endif
     strcpy(remap->name, pFile_name);
     for (i = 0; i < 10; i++) {
         if (gPed_remaps[i] == NULL) {
