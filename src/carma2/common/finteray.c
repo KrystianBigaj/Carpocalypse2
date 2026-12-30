@@ -10682,7 +10682,6 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_004269c0(tPhysics_object* pObject1, tPhysics_o
 int C2_NAKED C2_HOOK_FASTCALL FUN_00427870(tPhysics_object* pObject1, tPhysics_object* pObject2, tPhysics_shape* pShape1, tPhysics_shape* pShape2, const br_vector3* pVertices1, const br_vector3* pVertices2, int pCount1, int pCount2, void* pRecords, int pRecord_count, undefined4 pArg11) {
 #ifndef CARPOCALYPSE2_MATCHING
     int count_before;
-    int count_after;
     int i;
     int collided;
     tU8 local_80[64];
@@ -10793,18 +10792,18 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00427870(tPhysics_object* pObject1, tPhysics_o
             normal.v[2] *= scale;
         }
         collided = 0;
-        count_after = FUN_00427fd0(pObject1, pObject2, pShape1, pShape2, (int)pVertices1, (float*)pRecords, pRecord_count, pArg11, local_40, &collided, normal.v);
+        pRecord_count = FUN_00427fd0(pObject1, pObject2, pShape1, pShape2, (int)pVertices1, (float*)pRecords, pRecord_count, pArg11, local_40, &collided, normal.v);
         BrMatrix34ApplyV(&world_normal, &normal, &pObject1->transform_matrix);
         BrMatrix34TApplyV(&normal, &world_normal, &pObject2->transform_matrix);
         normal.v[0] = -normal.v[0];
         normal.v[1] = -normal.v[1];
         normal.v[2] = -normal.v[2];
-        count_after = FUN_00427fd0(pObject2, pObject1, pShape2, pShape1, (int)pVertices2, (float*)pRecords, count_after, pArg11, local_80, &collided, normal.v);
+        pRecord_count = FUN_00427fd0(pObject2, pObject1, pShape2, pShape1, (int)pVertices2, (float*)pRecords, pRecord_count, pArg11, local_80, &collided, normal.v);
         if (collided != 0) {
             pObject1->flags |= 0x200;
             pObject2->flags |= 0x200;
             if (pObject1->parent != NULL && pObject1->parent == pObject2->parent) return count_before;
-            return count_after;
+            return pRecord_count;
         }
     }
 

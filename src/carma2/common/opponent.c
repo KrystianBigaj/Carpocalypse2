@@ -9118,7 +9118,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcRaceRoute(tOpponent_spec *pOpponent_spec) {
     br_vector3 intersect;
     int i;
 
-    if (pOpponent_spec->nnext_sections >= CARPOCALYPSE2_ASIZE(pOpponent_spec->next_sections)) {
+    if (pOpponent_spec->nnext_sections >= (int)CARPOCALYPSE2_ASIZE(pOpponent_spec->next_sections)) {
         DoNotDprintf_opponent("%s: CalcRaceRoute() - Pissing off 'cos projected route full up", pOpponent_spec->car_spec->driver_name);
         return;
     }
@@ -9135,7 +9135,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcRaceRoute(tOpponent_spec *pOpponent_spec) {
             pOpponent_spec->complete_race_data.found_race_section = 1;
         }
     }
-    while (pOpponent_spec->nnext_sections < CARPOCALYPSE2_ASIZE(pOpponent_spec->next_sections) && !pOpponent_spec->complete_race_data.finished_calcing_race_route) {
+    while (pOpponent_spec->nnext_sections < (int)CARPOCALYPSE2_ASIZE(pOpponent_spec->next_sections) && !pOpponent_spec->complete_race_data.finished_calcing_race_route) {
         node_no = gProgram_state.AI_vehicles.path_sections[pOpponent_spec->next_sections[pOpponent_spec->nnext_sections - 1].section_no].node_indices[pOpponent_spec->next_sections[pOpponent_spec->nnext_sections - 1].direction];
         race_section_count = 0;
         normal_section_ok_direction_count = 0;

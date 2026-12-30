@@ -2489,7 +2489,7 @@ int C2_NAKED C2_HOOK_FASTCALL S3SoundBankReadEntry(tS3_soundbank_read_ctx *pCont
     S3SoundBankReaderAdvance(pContext, n);
     S3SoundBankReaderNextLine(pContext);
     descriptor->low_memory_alternative = -1;
-    for (i = 0; i < count; i++) {
+    for (i = 0; (unsigned int)i < (unsigned int)count; i++) {
 
         if (sscanf(pContext->data, "%d%n", &alternative, &n) != 1) {
             return 0;
@@ -3883,6 +3883,7 @@ void C2_NAKED C2_HOOK_FASTCALL S3CalculateRandomizedFields(tS3_channel* chan, tS
     vol = S3IRandomBetween(desc->min_volume, desc->max_volume, 128);
     chan->source_volume = vol;
     chan->volume_multiplier = vol;
+    chan->field_0x28 = 0.0f;
     if (desc->type == 0 && desc->buffer_description != NULL) {
         chan->rate = S3IRandomBetweenLog(desc->min_pitch, desc->max_pitch, desc->buffer_description->sample_rate);
     }
@@ -4393,7 +4394,7 @@ int C2_NAKED C2_HOOK_FASTCALL S3StartSound2(tS3_outlet* pOutlet, tS3_sound_id pS
         chan->termination_reason = 0;
         chan->type = descriptor->type;
         chan->sound_source_ptr = NULL;
-        chan->repetitions = pRepeats <= 0 ? 0 : pRepeats;
+        chan->repetitions = (int)pRepeats <= 0 ? 0 : pRepeats;
         S3CalculateRandomizedFields(chan, descriptor);
         chan->volume_multiplier = (pLeft_volume + pRight_volume) / 2;
         chan->field_0x28 = normalized_delta_volume;

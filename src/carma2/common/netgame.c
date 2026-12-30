@@ -319,6 +319,8 @@ void C2_NAKED C2_HOOK_FASTCALL InitPlayers(void) {
 
     for (i = 0; i < gNumber_of_net_players; i++) {
         InitialisePlayerScore(&gNet_players[i]);
+        gNet_players[i].field_0xd0 = 0;
+        gNet_players[i].field_0x80 = 0;
     }
     if (gNet_mode == eNet_mode_host) {
         gLast_it_change = 0;

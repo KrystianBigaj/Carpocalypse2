@@ -3184,7 +3184,6 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00423320(tPhysics_object* pCar, tPhysics_shape
     br_bounds* pTransformed_bounds;
     br_bounds* pOriginal_bounds;
     br_material* material;
-    char* material_identifier;
     tFace_ref* face;
     tU8* pActor;
     int face_start;
@@ -3235,14 +3234,13 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00423320(tPhysics_object* pCar, tPhysics_shape
                 }
             }
             material = face->material;
-            material_identifier = *(char**)((tU8*)material + 4);
             if ((gFLOAT_005899a0 < plane_max && gFLOAT_005899a0 < plane_min)
                 || (plane_max < gFLOAT_005899a4 && plane_min < gFLOAT_005899a4)
-                || *material_identifier == '!') {
+                || (material != NULL && material->identifier[0] == '!')) {
                 face->flags |= 0x80;
                 continue;
             }
-            if (*material_identifier == '>') {
+            if (material != NULL && material->identifier[0] == '>') {
                 face->flags |= 0x80;
                 continue;
             }
@@ -4551,7 +4549,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00423ed0(tPhysics_object* pObject, tPhysics_sh
                 br_vector3 relative_position;
 
                 BrMatrix34TApplyV(&world_normal, &hit_normal, object_matrix);
-                normal_dot = world_normal.v[0] * direction.v[0] + world_normal.v[1] * direction.v[1] + world_normal.v[2] * direction.v[2];
+                normal_dot = hit_normal.v[0] * direction.v[0] + hit_normal.v[1] * direction.v[1] + hit_normal.v[2] * direction.v[2];
                 t = best_t;
                 relative_position.v[0] = point->v[0] - object_matrix->m[3][0];
                 relative_position.v[1] = point->v[1] - object_matrix->m[3][1];
@@ -4872,6 +4870,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00424270(float* pStart, float* pEnd, int* vola
     int iVar7;
     tU32 uVar8;
     float* pfVar9;
+    int hit_face;
 
 
 
@@ -4976,7 +4975,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00424270(float* pStart, float* pEnd, int* vola
             local_c0 = param_7;
             local_60 = param_7;
             local_cc[0] = gFLOAT_00589968;
-            *(tU32*)&local_16c = 0xffffffff;
+            hit_face = -1;
             local_170 = 0.0f;
             local_6c = gFLOAT_00589968;
             if (*(tU16*)((tU8*)param_8 + 0x702) != 0) {
@@ -4997,7 +4996,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00424270(float* pStart, float* pEnd, int* vola
                     local_14c = (pfVar5[0xc2] - pfVar9[0xc2]) - local_134;
                     iVar7 = FUN_00424990(pStart, &local_114, pfVar9, &local_13c, &local_12c, &local_154, (float*)((tU8*)local_cc + uVar8 * 0x60), param_6, (int)param_3, 0);
                     if (iVar7 != 0) {
-                        local_16c = local_170;
+                        hit_face = (int)local_170;
                         if (local_cc[uVar8 * 0x18] < local_cc[(tU32)(uVar8 == 0) * 0x18]) {
                             uVar8 = (tU32)(uVar8 == 0);
                         }
@@ -5023,7 +5022,7 @@ int C2_NAKED C2_HOOK_FASTCALL FUN_00424270(float* pStart, float* pEnd, int* vola
                     return param_6;
                 }
             }
-            gCollision_face_mask__raycast = gCollision_face_mask__raycast | 1 << ((int)local_16c & 0x1f);
+            gCollision_face_mask__raycast = gCollision_face_mask__raycast | 1 << (hit_face & 0x1f);
             /* Temporary contact records store point at +0x14 and normal at +0x2c.
              * param_5 is the output list; param_8 is the shape-test scratch data. */
             uVar4 = FUN_00422fe0((float*)param_5, local_cc + 5, local_cc[0], local_a0, 0, param_6, (void*)param_3, 0, (void*)param_7, (float*)local_ac);

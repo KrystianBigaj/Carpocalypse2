@@ -1238,7 +1238,8 @@ void C2_HOOK_FASTCALL UpdateNetTrackScroller(tFrontend_spec* pFrontend) {
 
     for (i = scroller->indexFirstScrollableItem; i < scroller->indexFirstScrollableItem + scroller->nbDisplayedAtOnce; i++) {
 
-        strcpy(pFrontend->items[i].text, gRace_list[i - scroller->indexFirstScrollableItem].name);
+        strcpy(pFrontend->items[i].text,
+            gRace_list[(scroller->indexTopItem - scroller->indexFirstScrollableItem) + (i - scroller->indexFirstScrollableItem)].name);
     }
 }
 

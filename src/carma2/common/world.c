@@ -7318,7 +7318,7 @@ void C2_NAKED C2_HOOK_FASTCALL SaveAdditionalActors(void) {
         for (i = 0;; i++) {
             FILE* f;
 
-            sprintf(path2, "%s%04d", path1, i);
+            sprintf(path2, "%s%04d.ACT", path1, i);
             f = DRfopen(path2, "rb");
             if (f == NULL) {
                 break;
@@ -15681,7 +15681,7 @@ void C2_NAKED C2_HOOK_FASTCALL DropActor(int pIndex, int pPowerup) {
         bounds.original_bounds.max.v[0] = 0.05f;
         bounds.original_bounds.max.v[1] = 0.05f;
         bounds.original_bounds.max.v[2] = 0.05f;
-        bounds.mat = &gPlayer_car_master_actor->t.t.mat;
+        bounds.mat = &gProgram_state.current_car.car_master_actor->t.t.mat;
         do {
             face_count = FindFacesInBox(&bounds, faces, 50, NULL);
             bounds.original_bounds.min.v[0] += bounds.original_bounds.min.v[0];
@@ -15772,7 +15772,8 @@ void C2_NAKED C2_HOOK_FASTCALL DropActor(int pIndex, int pPowerup) {
             SaveSpecialVolumes();
         }
         gAdditional_actor_path[actor_path_length] = '\0';
-        gAdditional_model_path[strlen(gAdditional_model_path) - strlen(" autosave")] = '\0';
+        /* Both names have the same length */
+        gAdditional_model_path[actor_path_length] = '\0';
         FlushAllPedCaches();
         if (mode != 0) {
             sprintf(actor_name, "SHAT OUT A %s", GetPowerupMessage(current_index));

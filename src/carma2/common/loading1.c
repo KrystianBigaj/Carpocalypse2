@@ -1111,8 +1111,8 @@ C2_NAKED char * C2_HOOK_FASTCALL GetALineWithNoPossibleService(FILE* pF, char* p
              && *result != '('
              && *result != '\''
              && *result != '\"'
-#ifndef CARPOCALYPSE2_MATCHING
-             && *result != '@'
+#if !defined(CARPOCALYPSE2_MATCHING) && defined(CARPOCALYPSE2_FIX_BUGS)
+             && *result != '@' /* The original skips the lines of coded files. */
 #endif
              && (unsigned char)*result < 0x80);
 
@@ -1128,7 +1128,7 @@ C2_NAKED char * C2_HOOK_FASTCALL GetALineWithNoPossibleService(FILE* pF, char* p
             result[len - 1] = '\0';
             len--;
         }
-#ifndef CARPOCALYPSE2_MATCHING
+#if !defined(CARPOCALYPSE2_MATCHING) && defined(CARPOCALYPSE2_FIX_BUGS)
         if (gDecode_thing == '@' && result[0] == '@') {
             memmove(result, result + 1, len);
             DecodeLine2(result);

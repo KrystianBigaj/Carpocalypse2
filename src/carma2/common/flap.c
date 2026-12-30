@@ -6621,7 +6621,7 @@ int C2_HOOK_FASTCALL BendCarOneForce(tCar_spec* pCar, tCar_crush* pCar_crush) {
     angle_x = 0;
     angle_y = 0;
 
-    if (fabsf(pCar_crush->field_0x44.v[2]) > sqrtf(.5f)) {
+    if (fabsf(pCar_crush->field_0x44.v[2]) > 0.707107f) {
         float f = fabsf(pCar_crush->field_0x44.v[2]) * pCar_crush->field_0x40;
 
         srand(pCar_crush->field_0x50);
@@ -6640,7 +6640,7 @@ int C2_HOOK_FASTCALL BendCarOneForce(tCar_spec* pCar, tCar_crush* pCar_crush) {
                 angle_x = BrRadianToAngle(atan2f(f, gMin_bend_force));
             }
         }
-    } else if (fabsf(pCar_crush->field_0x44.v[0]) > sqrtf(.5f)) {
+    } else if (fabsf(pCar_crush->field_0x44.v[0]) > 0.707107f) {
         float f = fabsf(pCar_crush->field_0x44.v[0]) * pCar_crush->field_0x40;
         if (pCar_crush->field_0x44.v[0] < 0.f) {
             bend_v.v[0] = object->bb1.max.v[0];

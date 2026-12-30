@@ -1991,44 +1991,33 @@ int C2_NAKED C2_HOOK_FASTCALL CollideCamera2(br_vector3* car_pos, br_vector3* ca
                 }
             }
         }
-        if (collision_info != NULL && gAction_replay_camera_mode != kActionReplayCameraMode_Manual) {
-#ifdef CARPOCALYPSE2_FIX_BUGS
-            int previous_collisions = 0;
-#endif
+    }
+    if (collision_info != NULL && gAction_replay_camera_mode != kActionReplayCameraMode_Manual) {
+        int num_collisions;
 
-            for (;;) {
-                br_vector3 p1;
-                br_vector3 p2;
-                br_vector3 new_cam_pos;
-                br_vector3 temp_normal;
-                br_vector3 pos_screen;
-                int num_collisions;
+        do {
+            br_vector3 p1;
+            br_vector3 p2;
+            br_vector3 new_cam_pos;
+            br_vector3 temp_normal;
+            br_vector3 pos_screen;
 
-                BrVector3Sub(&delta, cam_pos, car_pos);
-                BrVector3Normalise(&delta, &delta);
-                BrVector3Scale(&delta, &delta, hither);
-                BrVector3Sub(&pos_screen, cam_pos, &delta);
-                DrMatrix34ApplyLPInverse(&p1, cam_pos, &collision_info->actor->t.t.mat);
-                DrMatrix34ApplyLPInverse(&p2, &pos_screen, &collision_info->actor->t.t.mat);
-                num_collisions = ShapeRayCast(&p1, &p2, collision_info->shape, &new_cam_pos, &ts, &temp_normal);
-                if (num_collisions == 0) {
-                    break;
-                }
-                if (num_collisions > 0) {
-                    BrMatrix34ApplyP(cam_pos, &new_cam_pos, &collision_info->actor->t.t.mat);
-                }
-                BrVector3Accumulate(cam_pos, &delta);
-#ifdef CARPOCALYPSE2_FIX_BUGS
-                /* A hit leaves the camera exactly one step in front of the surface, so the next ray
-                 * ends on that same surface. Rounding alone decides whether that is another hit, and
-                 * when it is, this loop repeats the same step forever and freezes the game. */
-                if (num_collisions > 0 && previous_collisions > 0) {
-                    break;
-                }
-                previous_collisions = num_collisions;
-#endif
+            BrVector3Sub(&delta, cam_pos, car_pos);
+            BrVector3Normalise(&delta, &delta);
+            BrVector3Scale(&delta, &delta, hither);
+            BrVector3Sub(&pos_screen, cam_pos, &delta);
+            DrMatrix34ApplyLPInverse(&p1, cam_pos, &collision_info->actor->t.t.mat);
+            DrMatrix34ApplyLPInverse(&p2, &pos_screen, &collision_info->actor->t.t.mat);
+            num_collisions = ShapeRayCast(&p1, &p2, collision_info->shape, &new_cam_pos, &ts, &temp_normal);
+            if (num_collisions == 0) {
+                break;
             }
-        }
+            if (num_collisions > 0) {
+                BrMatrix34ApplyP(cam_pos, &new_cam_pos, &collision_info->actor->t.t.mat);
+            }
+            BrVector3Accumulate(cam_pos, &delta);
+            /* A negative number: the ray starts inside the object */
+        } while (num_collisions < 0);
     }
     return loop_done;
 #else
@@ -10753,7 +10742,7 @@ merge_done:
                 object1->v.v[0] += recoil.v[0];
                 object1->v.v[1] += recoil.v[1];
                 object1->v.v[2] += recoil.v[2];
-                if (recoil_dot > 1.f) {
+                if (BrVector3LengthSquared(&recoil) > 1.f) {
                     if (object1 != NULL && object1->owner != NULL && object1->flags_0x238 == 1
                             && ((tCar_spec*)object1->owner)->driver == eDriver_local_human) {
                         DRS3StartSound(gXXX_outlet, 0x2333);
@@ -23279,7 +23268,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
     for (i = 0; i < 4; i++) {
         BrMatrix34ApplyP(&wheel_pos[i], &pCar->wpos[i], mat);
     }
-    k = (pCar->susp_height[0] < pCar->susp_height[1] ? pCar->susp_height[0] : pCar->susp_height[1]) - (-0.5);
+    k = (pCar->susp_height[1] < pCar->susp_height[0] ? pCar->susp_height[0] : pCar->susp_height[1]) - (-0.5);
     d[0] = 2.f;
     d[1] = 2.f;
     BrVector3Scale(&tmp, &b, k);
@@ -23426,10 +23415,13 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
         }
         dd[i] = pCar->oldd[i] - d[i];
         pCar->oldd[i] = d[i];
-        if (objs[i] == NULL || force[i] == 0.f) {
+        if (objs[i] == NULL) {
             continue;
         }
         pCar->field_0x195c = (unsigned int)objs[i];
+        if (force[i] == 0.f) {
+            continue;
+        }
         if (objs[i]->disable_move_rotate != 0
                 && objs[i]->owner != NULL
                 && objs[i]->flags_0x238 == 1

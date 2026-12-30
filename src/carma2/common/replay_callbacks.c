@@ -2709,9 +2709,12 @@ void C2_NAKED C2_HOOK_FASTCALL ActualActionReplayHeadups(int pSpecial_zappy_bast
     }
     elapsed = gLast_replay_frame_time - gUnk_006a2360;
     total = gUnk_006a2364 - gUnk_006a2360;
-    pos = (int)((float)elapsed / (float)total
-        * (gReplay_timeline_x2[gReal_graf_data_index] - gReplay_timeline_x1[gReal_graf_data_index]))
-        + gReplay_timeline_x1[gReal_graf_data_index];
+    pos = gReplay_timeline_x1[gReal_graf_data_index];
+    /* The division by a length of zero gives 0 in the original (the low half of a 64-bit number) */
+    if (total != 0) {
+        pos += (int)((float)elapsed / (float)total
+            * (gReplay_timeline_x2[gReal_graf_data_index] - gReplay_timeline_x1[gReal_graf_data_index]));
+    }
     if (pos > gReplay_timeline_x1[gReal_graf_data_index]) {
         BrPixelmapLine(gBack_screen, gReplay_timeline_x1[gReal_graf_data_index],
             gReplay_timeline_y[gReal_graf_data_index], pos - 1,

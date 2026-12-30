@@ -9951,7 +9951,7 @@ int C2_NAKED C2_HOOK_FASTCALL NetSendMessageToPlayer(tNet_game_details* pNet_gam
         }
         message = gNet_players[i].field_0xcc;
         if (message != NULL && message->header.field_0x16 + contents_size > 0x200) {
-            NetReallySendMessageToPlayer(pNet_game, message, gNet_players[i].ID);
+            NetReallySendMessageToPlayer(gCurrent_net_game, message, gNet_players[i].ID);
             gNet_players[i].field_0xcc = message = NULL;
         }
         if (message == NULL) {

@@ -509,8 +509,8 @@ void C2_NAKED C2_HOOK_FASTCALL LoadTrack(const char* pFile_name, tTrack_spec* pT
     }
 
     GetALineAndDontArgue(f, s);
-    str = strtok(s, "\t ,/");
-    if (strcmp(str, "VERSION") == 0) {
+    strtok(s, "\t ,/");
+    if (strcmp(s, "VERSION") == 0) {
         str = strtok(NULL, "\t ,/");
         sscanf(str, "%d", &gTrack_version);
         if (gTrack_version == 8) {

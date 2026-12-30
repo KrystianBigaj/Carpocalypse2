@@ -4976,7 +4976,7 @@ void C2_NAKED C2_HOOK_FASTCALL FRONTEND_Setup(tFrontendMenuType pType) {
     gFrontend_C_model_to = gFrontend_C_models[gCurrent_frontend_spec->model_C_index].model;
     gFrontend_backdrop0_opacity_mode = gCurrent_frontend_spec->model_A_index != 0 ? 1 : -2;
     gFrontend_backdrop1_opacity_mode = gCurrent_frontend_spec->model_B_index != 0 ? 1 : -2;
-    gFrontend_backdrop2_opacity_mode = gCurrent_frontend_spec->model_C_index != 0 ? 1 : -1;
+    gFrontend_backdrop2_opacity_mode = gCurrent_frontend_spec->model_C_index != 0 ? 1 : -2;
     gFrontend_interpolate_steps_left = COUNT_FRONTEND_INTERPOLATE_STEPS;
     PrintMemoryDump(0, "END OF FRONTEND_Setup");
 #else
@@ -5752,7 +5752,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
         }
 
         if (PDKeyDown(72) || PDKeyDown(89)) {
-            gFrontend_selected_item_index = FindPrevActiveItem(pFrontend, gFrontend_selected_item_index);
+            gFrontend_selected_item_index = FindPrevActiveItem(gCurrent_frontend_spec, gFrontend_selected_item_index);
             if (!gMouse_in_use
                     && gFrontend_selected_item_index >= gCurrent_frontend_spec->scrollers[0].indexFirstScrollableItem
                     && gFrontend_selected_item_index <= gCurrent_frontend_spec->scrollers[0].indexLastScrollableItem) {
@@ -5764,7 +5764,7 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
         }
 
         if (PDKeyDown(73) || PDKeyDown(83)) {
-            gFrontend_selected_item_index = Frontend_FindNextVisibleItem(pFrontend, gFrontend_selected_item_index);
+            gFrontend_selected_item_index = Frontend_FindNextVisibleItem(gCurrent_frontend_spec, gFrontend_selected_item_index);
             if (!gMouse_in_use
                 && gFrontend_selected_item_index >= gCurrent_frontend_spec->scrollers[0].indexFirstScrollableItem
                 && gFrontend_selected_item_index <= gCurrent_frontend_spec->scrollers[0].indexLastScrollableItem) {

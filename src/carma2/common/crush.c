@@ -5466,6 +5466,9 @@ void C2_HOOK_FASTCALL LoadNoncarActivation(FILE* pF, tNoncar_activation** pNonca
 
     /* Number of non-cars activated */
     *pCount_noncar_activations = GetAnInt(pF);
+    if (*pCount_noncar_activations == 0) {
+        return;
+    }
     C2_HOOK_BUG_ON(sizeof(tNoncar_activation) != 64);
     (*pNoncar_activations) = BrMemAllocate(*pCount_noncar_activations * sizeof(tNoncar_activation), kMem_smash_side_effects);
     for (i = 0; i < *pCount_noncar_activations; i++) {
@@ -6458,11 +6461,13 @@ int C2_NAKED C2_HOOK_CDECL LinkCrushModel(br_actor* pActor, void* pData) {
                 }
             }
         }
-        if (crush_idx < CARPOCALYPSE2_ASIZE(user_crush_data->models)) {
-            if (user_crush_data->models[crush_idx] != NULL && crush_idx < CARPOCALYPSE2_ASIZE(user_crush_data->models) - 1) {
-                memmove(&user_crush_data->models[crush_idx + 1],
-                    &user_crush_data->models[crush_idx],
-                    (CARPOCALYPSE2_ASIZE(user_crush_data->models) - crush_idx - 1) * sizeof(br_model*));
+        if (crush_idx < pool->count_detail_levels) {
+            if (user_crush_data->models[crush_idx] != NULL) {
+                int j;
+
+                for (j = crush_idx; j < pool->count_detail_levels - 1; j++) {
+                    user_crush_data->models[j + 1] = user_crush_data->models[j];
+                }
             }
             user_crush_data->models[crush_idx] = model;
         }
@@ -12755,7 +12760,7 @@ void C2_NAKED C2_HOOK_FASTCALL WeldCar(tCar_spec* pCar_spec) {
             object = next_object;
         }
 
-        PHILSendDetachBit((tU16)non_car_info->car_ID, non_car_info->actor);
+        PHILSendDetachBit((tU16)non_car_info->car_ID, crush_spec->actor);
         index = 0;
         if (gNum_active_non_cars > 0) {
             active_ptr = gActive_non_car_list;
@@ -16452,7 +16457,7 @@ void C2_NAKED C2_HOOK_FASTCALL DamageCarInDirection(tCar_spec* pCar, float* pPos
             }
             if (condition->condition_operator == eCondition_less_than) {
                 conditions_pass = position_component < condition->comparitor;
-            } else if (condition->condition_operator == eCondition_greater_than) {
+            } else {
                 conditions_pass = position_component > condition->comparitor;
             }
         }
@@ -30501,7 +30506,7 @@ float C2_NAKED C2_HOOK_FASTCALL ComputeCarImpact(register tCar_spec* pCar, regis
         }
         *pOut = gCrushZero;
         context.car = pCar;
-        context.step = (float)pDelta * gCrushRepairStepFactor;
+        context.step = (float)(tU32)pDelta * gCrushRepairStepFactor;
         context.total_displacement = pOut;
         context.displacement = gCrushZero;
         PhysicsObjectRecurse(pCar->collision_info, (tEnumCollision_cbfn*)FUN_0043b400, &context);
@@ -33592,8 +33597,7 @@ float C2_NAKED C2_HOOK_FASTCALL SmashEnvironment(tPhysics_object* pObject, undef
             if (pArg3 < spec->mode_data.shrapnel.removal_threshold) {
                 return gFLOAT_0058af20;
             }
-            model = actor->model;
-            if (spec->mode == kSmashableMode_Remove && model != NULL && (model->flags & BR_MODF_UPDATEABLE)) {
+            if (spec->mode == kSmashableMode_Remove && (model = actor->model) != NULL && (model->flags & BR_MODF_UPDATEABLE)) {
                 /* Take all faces with this material out of the model */
                 count = 0;
                 changed = 0;

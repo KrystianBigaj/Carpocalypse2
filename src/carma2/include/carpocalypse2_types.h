@@ -3246,7 +3246,7 @@ typedef struct tPath_node {
 } tPath_node;
 
 typedef struct tPath_section {
-    tU16 node_indices[2];
+    tS16 node_indices[2];
     tU8 min_speed[2];
     tU8 max_speed[2];
     br_scalar width;
@@ -3496,13 +3496,13 @@ typedef enum {
 } tExplosion_animation_rotate_modus;
 
 typedef struct {
-    tU16 min_count;
-    tU16 max_count;
+    tS16 min_count;
+    tS16 max_count;
     tS16 count_frames;
-    tU16 min_start_delay_ms;
-    tU16 max_start_delay_ms;
-    tU16 min_frametime_ms;
-    tU16 max_frametime_ms;
+    tS16 min_start_delay_ms;
+    tS16 max_start_delay_ms;
+    tS16 min_frametime_ms;
+    tS16 max_frametime_ms;
     char padding_0xe[2];
     float min_scaling_factor;
     float max_scaling_factor;

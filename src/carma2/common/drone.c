@@ -3327,10 +3327,10 @@ int C2_NAKED C2_HOOK_FASTCALL InitialiseEditModelsEtc(void) {
                     }
                     other_position = &gDrone_path_nodes[*psVar6].position;
                     MakeAISimpleEditSectionHere(gStatic_drone_path_model, iVar8, iVar4, node, other_position, material1, material2);
-                    iVar8 += 4;
-                    iVar4 += 2;
                     iVar5 = (int)gDrone_path_nodes;
                 }
+                iVar8 += 4;
+                iVar4 += 2;
                 local_c++;
                 psVar6 += 0x12;
             }
@@ -7196,7 +7196,7 @@ void C2_NAKED C2_HOOK_FASTCALL DroneStateFuncStationaryPassive(tDrone_spec* pDro
     if (state != eDrone_state_RUN) {
         return;
     }
-    DoNotDprintf(" DRONE PATHS");
+    DoNotDprintf("DroneStateFuncStationaryPassive() RUN");
     if (pDrone->field_0x44) {
         if (!(pDrone->form->flags & 0x4)) {
             return;
@@ -7208,7 +7208,7 @@ void C2_NAKED C2_HOOK_FASTCALL DroneStateFuncStationaryPassive(tDrone_spec* pDro
     if (!(pDrone->form->flags & 0x2)) {
         return;
     }
-    DoNotDprintf("naryPassive() RUN", pDrone->id, pDrone->current_state, 1);
+    DoNotDprintf("NewDroneState() Drone %d, Current state %d, New state %d", pDrone->id, pDrone->current_state, 1);
     if (pDrone->current_state != 1) {
         if (gDrone_state_functions[pDrone->current_state] != NULL) {
             gDrone_state_functions[pDrone->current_state](pDrone, eDrone_state_STOP);

@@ -138,8 +138,10 @@ void C2_HOOK_FASTCALL NetworkSummarySetup(tFrontend_spec* pFrontend) {
         sprintf(pFrontend->items[12 + i].text, "%d", player->field_0x7c);
         sprintf(pFrontend->items[24 + i].text, "%d", player->field_0x88);
         sprintf(pFrontend->items[36 + i].text, "%d", player->score);
+        /* The division by zero of a player without a game gives 0 in the original (the low half of a 64-bit number) */
         sprintf(pFrontend->items[48 + i].text, "%d%%",
-                   (int)((float)player->score / (float)(player->field_0x7c) / gScore_winner * 100.f));
+                   player->field_0x7c == 0 || gScore_winner == 0 ? 0
+                       : (int)((float)player->score / (float)(player->field_0x7c) / gScore_winner * 100.f));
     }
     for (i = gNumber_of_net_players; i < kMax_netplayers; i++) {
         pFrontend->items[ 0 + i].visible = 0;

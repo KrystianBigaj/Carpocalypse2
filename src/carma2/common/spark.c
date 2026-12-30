@@ -785,7 +785,7 @@ void C2_NAKED C2_HOOK_FASTCALL InitSplash(FILE* pF) {
 #else
             strcpy(the_path, s);
 #endif
-            num_files = LoadTextureTryAllLocations(the_path, &splash_maps[gNum_splash_types], CARPOCALYPSE2_ASIZE(splash_maps));
+            num_files = LoadTextureTryAllLocations(the_path, &splash_maps[gNum_splash_types], CARPOCALYPSE2_ASIZE(splash_maps) - gNum_splash_types);
             if (num_files == 0) {
                 FatalError(kFatalError_CantLoadPixelmapFile_S, the_path);
             }
@@ -2438,7 +2438,7 @@ void C2_HOOK_FASTCALL ReplayShrapnel(tU32 pTime) {
         mat = &gShrapnel[i].actor->t.t.mat;
         if (gShrapnel_flags & (1 << i)) {
             /* The rate is negative while rewinding */
-            gShrapnel[i].age = (tU32)(br_int_64)((double)ARGetReplayRate() * pTime + gShrapnel[i].age);
+            gShrapnel[i].age = (tU32)(br_int_64)((double)ARGetReplayRate() * (tS32)pTime + (tS32)gShrapnel[i].age);
             DrMatrix34Rotate(mat, gShrapnel[i].age * BR_ANGLE_DEG(1), &gShrapnel[i].axis);
             BrMatrix34PreShearX(mat, gShrapnel[i].shear1, gShrapnel[i].shear2);
         }
@@ -6085,8 +6085,8 @@ void C2_NAKED C2_HOOK_FASTCALL DoSmokeColumn(int i, tU32 pTime, br_vector3* pRet
     if (column->core.field_0x0 == 1 && gProgram_state.cockpit_on && column->core.car != NULL
             && column->core.car->driver == eDriver_local_human) {
         if (column->core.car->driver_z_offset + 0.2 > pRet_car_pos->v[2]) {
-            BrMatrix34ApplyP(pRet_car_pos, &column->core.car_actor->model->prepared->groups->vertices[column->vertex_index].p,
-                &column->core.car_actor->t.t.mat);
+            BrMatrix34ApplyP(pRet_car_pos, &column->core.car->car_actor->model->prepared->groups->vertices[column->vertex_index].p,
+                &column->core.car->car_actor->t.t.mat);
         } else {
             pRet_car_pos->v[1] -= 0.07;
         }

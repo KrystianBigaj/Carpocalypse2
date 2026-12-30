@@ -1026,16 +1026,23 @@ int C2_NAKED C2_HOOK_FASTCALL DRfgetc2(FILE* pFile) {
 int C2_NAKED C2_HOOK_FASTCALL DRfsetpos(FILE* pF, fpos_t* pos) {
 #ifndef CARPOCALYPSE2_MATCHING
     tTwatVfsFile* twtFile;
+    tU8* new_pos;
 
     if ((uintptr_t)pF >= CARPOCALYPSE2_ASIZE(gTwatVfsFiles)) {
         return fsetpos(pF, pos);
     }
     twtFile = &gTwatVfsFiles[(uintptr_t)pF];
-    if (*(tU8**)pos < twtFile->start || *(tU8**)pos > twtFile->end) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
+    new_pos = *(tU8**)pos;
+#else
+    /* The original takes the address of the position for the position (nobody calls this function) */
+    new_pos = (tU8*)pos;
+#endif
+    if (new_pos < twtFile->start || new_pos > twtFile->end) {
         twtFile->error = -1;
         return -1;
     }
-    twtFile->pos = *(tU8**)pos;
+    twtFile->pos = new_pos;
     twtFile->error = 0;
     return 0;
 #else
@@ -1424,18 +1431,18 @@ void C2_NAKED C2_HOOK_FASTCALL LoadPanGameDroneInfo(void) {
         FatalError(kFatalError_UnableToOpenDroneFileOrFileCorrupted_S, the_path);
     }
     str = strtok(NULL, "\t ,/");
-    sscanf(str, "%d", &version);
-    if (version == 1) {
-        memset(gDrone_forms, 0, sizeof(gDrone_forms));
-        for (gCount_drone_forms = 0; gCount_drone_forms < CARPOCALYPSE2_ASIZE(gDrone_forms); gCount_drone_forms++) {
-            GetALineAndDontArgue(f, s);
-            if (strcmp(s, "END OF DRONES") == 0 || PFfeof(f)) {
-                break;
-            }
-            LoadDroneTypeInfo(s);
-        }
-        PFfclose(f);
+    if (sscanf(str, "%d", &version) != 1) {
+        FatalError(kFatalError_UnableToOpenDroneFileOrFileCorrupted_S, the_path);
     }
+    memset(gDrone_forms, 0, sizeof(gDrone_forms));
+    for (gCount_drone_forms = 0; gCount_drone_forms < (int)CARPOCALYPSE2_ASIZE(gDrone_forms); gCount_drone_forms++) {
+        GetALineAndDontArgue(f, s);
+        if (strcmp(s, "END OF DRONES") == 0 || PFfeof(f)) {
+            break;
+        }
+        LoadDroneTypeInfo(s);
+    }
+    PFfclose(f);
 #else
     __asm {
             sub esp, 0x41c
@@ -9034,7 +9041,7 @@ void C2_NAKED C2_HOOK_FASTCALL LoadFunksAndGrooves(tDrone_spec* pDrone, FILE* pF
         if (strcmp(s, "END OF FUNKYGROOVY STUFF") == 0 || PFfeof(pF)) {
             break;
         }
-        if (pDrone->funk_grooves->count >= CARPOCALYPSE2_ASIZE(pDrone->funk_grooves->items)) {
+        if (pDrone->funk_grooves->count >= (int)CARPOCALYPSE2_ASIZE(pDrone->funk_grooves->items)) {
             FatalError(kFatalError_UnableToOpenDroneFileOrFileCorrupted_S, pDrone->form->name);
         }
         funk_groove = &pDrone->funk_grooves->items[pDrone->funk_grooves->count];

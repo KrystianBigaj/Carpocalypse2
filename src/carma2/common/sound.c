@@ -918,7 +918,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeSoundGenerators(void) {
             if (src_obj == NULL) {
                 src_obj = src->generator;
             }
-            DoAnEnvironmentalSound(src_obj, src, (int)((10.f - BrVector3LengthSquared(&delta)) * 255.f / 10.f), &src->pos);
+            DoAnEnvironmentalSound(src_obj, src, (int)((10.f - BrVector3Length(&delta)) * 255.f / 10.f), &src->pos);
         }
     }
 #else
@@ -2064,7 +2064,7 @@ int C2_NAKED C2_HOOK_FASTCALL DRS3StopAllOutletSounds(void) {
 
     result = 0;
     if (gSound_enabled) {
-        S3StopAllOutletSounds();
+        result = S3StopAllOutletSounds();
         if (gSound_enabled) {
             if (gProgram_state.cockpit_on && gProgram_state.cockpit_image_index >= 0) {
                 int inside_cockpit;

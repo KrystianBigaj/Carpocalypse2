@@ -74,12 +74,20 @@ void C2_NAKED C2_HOOK_FASTCALL DisposeFunkotronics(int pOwner) {
             BrPixelmapFree(the_funk->material->colour_map);
             the_funk->material->colour_map = NULL;
         } else if (the_funk->texture_animation_type == eTexture_animation_camera) {
+#ifdef CARPOCALYPSE2_FIX_BUGS
             int j;
 
             for (j = 0; j < the_funk->texture_animation_data.camera_info.count; j++) {
                 BrActorRemove(the_funk->texture_animation_data.camera_info.actors[j]);
                 BrActorFree(the_funk->texture_animation_data.camera_info.actors[j]);
             }
+#else
+            /* The original uses the counter of the outer loop here, so the outer loop can go past the end of the array. */
+            for (i = 0; i < the_funk->texture_animation_data.camera_info.count; i++) {
+                BrActorRemove(the_funk->texture_animation_data.camera_info.actors[i]);
+                BrActorFree(the_funk->texture_animation_data.camera_info.actors[i]);
+            }
+#endif
         } else if (the_funk->texture_animation_type == eTexture_animation_mirror) {
             if (the_funk->texture_animation_data.mirror_info.actor != NULL) {
                 BrActorRemove(the_funk->texture_animation_data.mirror_info.actor);
