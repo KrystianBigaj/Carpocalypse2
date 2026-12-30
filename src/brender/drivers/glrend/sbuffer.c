@@ -208,6 +208,8 @@ void BREND_CMETHOD_DECL(BREND_CLASS(br_buffer_stored_), free)(br_object* _self) 
     self->gl_tex = 0;
 
     ObjectContainerRemove(self->renderer, (br_object*)self);
+
+    BrResFreeNoCallback(self);
 }
 
 GLuint BufferStoredGLGetTexture(br_buffer_stored* self) {

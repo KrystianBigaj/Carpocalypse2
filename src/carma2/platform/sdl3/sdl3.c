@@ -165,6 +165,10 @@ void SDL3ServiceMessages(void) {
 }
 
 void PDReallyAllocateActionReplayBuffer(void) {
+    /* Every race asks for the buffer, and like in the original they all get the same one. */
+    if (gPDActionReplayBuffer != NULL) {
+        return;
+    }
     gPDActionReplayBufferSize = 8000000;
     gPDActionReplayBuffer = SDL_malloc(gPDActionReplayBufferSize);
     if (gPDActionReplayBuffer == NULL) {
