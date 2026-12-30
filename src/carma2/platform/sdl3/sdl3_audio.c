@@ -41,12 +41,15 @@ typedef struct tS3_audio_voice {
 
 static tS3_audio_voice* gS3_voices;
 
+/* The audio thread decodes the music while it plays. The compressed track is in memory, so that the thread never waits for the disk. */
 typedef struct {
     SDL_AudioStream* stream;
-    Uint8* data;
-    Uint32 data_len;
+    stb_vorbis* decoder;
+    unsigned char* file;
+    int channels;
     int playing;
     int paused;
+    int ended;
 } tS3_cda_state;
 
 static tS3_cda_state gS3_cda;
@@ -134,18 +137,59 @@ static void SDLCALL PDS3_FillVoice(void* userdata, SDL_AudioStream* stream, int 
     }
 }
 
+/* Called by the audio thread when the stream of the music runs dry */
+static void SDLCALL PDS3_FillCDA(void* userdata, SDL_AudioStream* stream, int additional_amount, int total_amount) {
+    tS3_cda_state* cda = userdata;
+    short samples[4096];
+    int count;
+    int size;
+
+    (void)total_amount;
+    while (additional_amount > 0 && !cda->ended) {
+        count = stb_vorbis_get_samples_short_interleaved(cda->decoder, cda->channels, samples, (int)SDL_arraysize(samples));
+        if (count <= 0) {
+            cda->ended = 1;
+            SDL_FlushAudioStream(stream);
+            break;
+        }
+        size = count * cda->channels * (int)sizeof(samples[0]);
+        SDL_PutAudioStreamData(stream, samples, size);
+        additional_amount -= size;
+    }
+}
+
 static void PDS3_CloseCDA(void) {
     if (gS3_cda.stream != NULL) {
         SDL_DestroyAudioStream(gS3_cda.stream);
-        gS3_cda.stream = NULL;
     }
-    if (gS3_cda.data != NULL) {
-        free(gS3_cda.data);
-        gS3_cda.data = NULL;
+    if (gS3_cda.decoder != NULL) {
+        stb_vorbis_close(gS3_cda.decoder);
     }
-    gS3_cda.data_len = 0;
-    gS3_cda.playing = 0;
-    gS3_cda.paused = 0;
+    free(gS3_cda.file);
+    SDL_zero(gS3_cda);
+}
+
+/* Reads with fopen, which finds the files of the game on every system */
+static unsigned char* PDS3_ReadFile(const char* pPath, int* pSize) {
+    FILE* f;
+    long size;
+    unsigned char* data;
+
+    f = fopen(pPath, "rb");
+    if (f == NULL) {
+        return NULL;
+    }
+    data = NULL;
+    if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) > 0 && fseek(f, 0, SEEK_SET) == 0) {
+        data = (unsigned char*)malloc(size);
+        if (data != NULL && fread(data, 1, size, f) != (size_t)size) {
+            free(data);
+            data = NULL;
+        }
+        *pSize = (int)size;
+    }
+    fclose(f);
+    return data;
 }
 
 static SDL_AudioFormat S3FormatFromBits(int pBits_per_sample) {
@@ -528,10 +572,11 @@ tS3_error_codes PDS3PlayCDAChannel(tS3_channel* pChannel) {
     char path[256];
     char* endptr;
     int track;
-    int channels;
-    int sample_rate;
-    int sample_count;
-    short* decoded;
+    int error;
+    unsigned char* file;
+    int file_size;
+    stb_vorbis* decoder;
+    stb_vorbis_info info;
     SDL_AudioSpec spec;
     SDL_PathInfo path_info;
     const char* resolved_path;
@@ -560,35 +605,32 @@ tS3_error_codes PDS3PlayCDAChannel(tS3_channel* pChannel) {
         return eS3_error_start_cda;
     }
 
-    decoded = NULL;
-    sample_count = stb_vorbis_decode_filename(resolved_path, &channels, &sample_rate, &decoded);
-    if (sample_count <= 0 || decoded == NULL || channels <= 0 || sample_rate <= 0) {
-        if (decoded != NULL) {
-            free(decoded);
-        }
+    file = PDS3_ReadFile(resolved_path, &file_size);
+    if (file == NULL) {
         return eS3_error_start_cda;
     }
+    decoder = stb_vorbis_open_memory(file, file_size, &error, NULL);
+    if (decoder == NULL) {
+        free(file);
+        return eS3_error_start_cda;
+    }
+    info = stb_vorbis_get_info(decoder);
 
     PDS3_CloseCDA();
+    gS3_cda.file = file;
+    gS3_cda.decoder = decoder;
+    gS3_cda.channels = info.channels;
 
     SDL_zero(spec);
-    spec.freq = sample_rate;
-    spec.channels = (Uint8)channels;
+    spec.freq = (int)info.sample_rate;
+    spec.channels = info.channels;
     spec.format = SDL_AUDIO_S16;
-    gS3_cda.stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+    gS3_cda.stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, PDS3_FillCDA, &gS3_cda);
     if (gS3_cda.stream == NULL) {
-        free(decoded);
-        return eS3_error_start_cda;
-    }
-    gS3_cda.data = (Uint8*)decoded;
-    gS3_cda.data_len = (Uint32)((Uint64)sample_count * (Uint64)channels * 2u);
-    if (!SDL_PutAudioStreamData(gS3_cda.stream, gS3_cda.data, (int)gS3_cda.data_len)) {
         PDS3_CloseCDA();
         return eS3_error_start_cda;
     }
-    SDL_ResumeAudioStreamDevice(gS3_cda.stream);
     gS3_cda.playing = 1;
-    gS3_cda.paused = 0;
     if (pChannel->owner_outlet != NULL) {
         volume = pChannel->owner_outlet->volume / 255.0f;
         if (volume < 0.f) {
@@ -599,6 +641,7 @@ tS3_error_codes PDS3PlayCDAChannel(tS3_channel* pChannel) {
         }
         SDL_SetAudioStreamGain(gS3_cda.stream, volume);
     }
+    SDL_ResumeAudioStreamDevice(gS3_cda.stream);
     return eS3_error_none;
 }
 
@@ -632,9 +675,10 @@ int PDS3IsCDAPlaying(void) {
     if (gS3_cda.stream == NULL || !gS3_cda.playing) {
         return 0;
     }
-    if (SDL_GetAudioStreamQueued(gS3_cda.stream) == 0) {
+    SDL_LockAudioStream(gS3_cda.stream);
+    if (gS3_cda.ended && SDL_GetAudioStreamAvailable(gS3_cda.stream) <= 0) {
         gS3_cda.playing = 0;
-        return 0;
     }
-    return 1;
+    SDL_UnlockAudioStream(gS3_cda.stream);
+    return gS3_cda.playing;
 }
