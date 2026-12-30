@@ -1,8 +1,11 @@
 #include "farmem.h"
 
-#include "c2_stdlib.h"
+#include "c2_string.h"
 
-// Win32 uses protected mode. No need to support segmented memory.
+#ifndef CARPOCALYPSE2_MATCHING
+/* All selectors of a program cover the same flat memory, only the offset counts. */
+#define FAR_POINTER(TYPE) ((TYPE*)(size_t)offset)
+#endif
 
 #ifdef CARPOCALYPSE2_MATCHING
 // FUNCTION: CARMA2_HW 0x005403a0
@@ -30,7 +33,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarBlockWrite(br_uint_32 offset, br_uin
 }
 #else
 void C2_HOOK_CDECL HostFarBlockWrite(br_uint_32 offset, br_uint_16 sel, void *block, br_uint_32 count) {
-    abort();
+    memcpy(FAR_POINTER(void), block, count);
 }
 #endif
 
@@ -61,8 +64,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarBlockFill(br_uint_32 offset, br_uint
 }
 #else
 void C2_HOOK_CDECL HostFarBlockFill(br_uint_32 offset, br_uint_16 sel, br_uint_8 value, br_uint_32 count) {
-
-    NOT_IMPLEMENTED();
+    memset(FAR_POINTER(void), value, count);
 }
 #endif
 
@@ -92,7 +94,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarBlockRead(br_uint_32 offset, br_uint
 }
 #else
 void C2_HOOK_CDECL HostFarBlockRead(br_uint_32 offset, br_uint_16 sel, void *block, br_uint_32 count) {
-    abort();
+    memcpy(block, FAR_POINTER(void), count);
 }
 #endif
 
@@ -132,10 +134,24 @@ __declspec(naked) br_uint_32 C2_HOOK_CDECL HostFarStringWrite(br_uint_32 offset,
     }
 }
 #else
-br_uint_32 C2_HOOK_CDECL HostFarStringWrite(br_uint_32 offset, br_uint_16 sel, br_uint_8 *string, br_uint_32 max) {
+/* The copy always ends with a zero. Returns the number of bytes with the zero. */
+static br_uint_32 CopyString(br_uint_8* dest, const br_uint_8* src, br_uint_32 max) {
+    br_uint_32 i;
 
-    NOT_IMPLEMENTED();
-    return 0;
+    for (i = 0; i < max; i++) {
+        dest[i] = src[i];
+        if (src[i] == 0) {
+            return i + 1;
+        }
+    }
+    if (max != 0) {
+        dest[max - 1] = 0;
+    }
+    return max;
+}
+
+br_uint_32 C2_HOOK_CDECL HostFarStringWrite(br_uint_32 offset, br_uint_16 sel, br_uint_8 *string, br_uint_32 max) {
+    return CopyString(FAR_POINTER(br_uint_8), string, max);
 }
 #endif
 
@@ -176,9 +192,7 @@ __declspec(naked) br_uint_32 C2_HOOK_CDECL HostFarStringRead(br_uint_32 offset, 
 }
 #else
 br_uint_32 C2_HOOK_CDECL HostFarStringRead(br_uint_32 offset, br_uint_16 sel, br_uint_8 *string, br_uint_32 max) {
-
-    NOT_IMPLEMENTED();
-    return 0;
+    return CopyString(string, FAR_POINTER(br_uint_8), max);
 }
 #endif
 
@@ -200,8 +214,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarByteWrite(br_uint_32 offset, br_uint
 }
 #else
 void C2_HOOK_CDECL HostFarByteWrite(br_uint_32 offset, br_uint_16 sel, br_uint_8 value) {
-
-    NOT_IMPLEMENTED();
+    *FAR_POINTER(br_uint_8) = value;
 }
 #endif
 
@@ -222,9 +235,7 @@ __declspec(naked) br_uint_8 C2_HOOK_CDECL HostFarByteRead(br_uint_32 offset, br_
 }
 #else
 br_uint_8 C2_HOOK_CDECL HostFarByteRead(br_uint_32 offset, br_uint_16 sel) {
-
-    NOT_IMPLEMENTED();
-    return 0;
+    return *FAR_POINTER(br_uint_8);
 }
 #endif
 
@@ -246,8 +257,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarWordWrite(br_uint_32 offset, br_uint
 }
 #else
 void C2_HOOK_CDECL HostFarWordWrite(br_uint_32 offset, br_uint_16 sel, br_uint_16 value) {
-
-    NOT_IMPLEMENTED();
+    *FAR_POINTER(br_uint_16) = value;
 }
 #endif
 
@@ -268,9 +278,7 @@ __declspec(naked) br_uint_16 C2_HOOK_CDECL HostFarWordRead(br_uint_32 offset, br
 }
 #else
 br_uint_16 C2_HOOK_CDECL HostFarWordRead(br_uint_32 offset, br_uint_16 sel) {
-
-    NOT_IMPLEMENTED();
-    return 0;
+    return *FAR_POINTER(br_uint_16);
 }
 #endif
 
@@ -292,8 +300,7 @@ __declspec(naked) void C2_HOOK_CDECL HostFarDWordWrite(br_uint_32 offset, br_uin
 }
 #else
 void C2_HOOK_CDECL HostFarDWordWrite(br_uint_32 offset, br_uint_16 sel, br_uint_32 value) {
-
-    NOT_IMPLEMENTED();
+    *FAR_POINTER(br_uint_32) = value;
 }
 #endif
 
@@ -314,8 +321,6 @@ __declspec(naked) br_uint_32 C2_HOOK_CDECL HostFarDWordRead(br_uint_32 offset, b
 }
 #else
 br_uint_32 C2_HOOK_CDECL HostFarDWordRead(br_uint_32 offset, br_uint_16 sel) {
-
-    NOT_IMPLEMENTED();
-    return 0;
+    return *FAR_POINTER(br_uint_32);
 }
 #endif

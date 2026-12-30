@@ -1,7 +1,5 @@
 #include "prot.h"
 
-#include "c2_stdlib.h"
-
 #ifdef CARPOCALYPSE2_MATCHING
 #ifdef CARPOCALYPSE2_MATCHING
 #endif
@@ -34,9 +32,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostInterruptGet(br_uint_8 vector, br_u
 #else
 br_error C2_HOOK_CDECL HostInterruptGet(br_uint_8 vector, br_uint_32 *offp, br_uint_16 *selp) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -64,9 +61,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostInterruptSet(br_uint_8 vector, br_u
 #else
 br_error C2_HOOK_CDECL HostInterruptSet(br_uint_8 vector, br_uint_32 off, br_uint_16 sel) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -95,9 +91,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostExceptionGet(br_uint_8 exception, b
 #else
 br_error C2_HOOK_CDECL HostExceptionGet(br_uint_8 exception, br_uint_32 *offp, br_uint_16 *selp) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -123,9 +118,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostExceptionSet(br_uint_8 exception, b
 #else
 br_error C2_HOOK_CDECL HostExceptionSet(br_uint_8 exception, br_uint_32 off, br_uint_16 sel) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -202,9 +196,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostInterruptCall(br_uint_32 vector, un
 #else
 br_error C2_HOOK_CDECL HostInterruptCall(br_uint_32 vector, union host_regs *regs) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -239,9 +232,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostRegistersGet(union host_regs *regs)
 #else
 br_error C2_HOOK_CDECL HostRegistersGet(union host_regs *regs) {
 
-    // Not supported on Windows
-    NOT_IMPLEMENTED();
-    return 0;
+    /* Only a DOS extender can do it. */
+    return 0x1002;
 }
 #endif
 
@@ -262,7 +254,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostSelectorDS(br_uint_16 *selp) {
 #else
 br_error C2_HOOK_CDECL HostSelectorDS(br_uint_16 *selp) {
 
-    NOT_IMPLEMENTED();
+    /* The functions in farmem.c do not need it. */
+    *selp = 0;
     return 0;
 }
 #endif
@@ -284,7 +277,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostSelectorCS(br_uint_16 *selp) {
 #else
 br_error C2_HOOK_CDECL HostSelectorCS(br_uint_16 *selp) {
 
-    NOT_IMPLEMENTED();
+    /* The functions in farmem.c do not need it. */
+    *selp = 0;
     return 0;
 }
 #endif
@@ -306,7 +300,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostSelectorSS(br_uint_16 *selp) {
 #else
 br_error C2_HOOK_CDECL HostSelectorSS(br_uint_16 *selp) {
 
-    NOT_IMPLEMENTED();
+    /* The functions in farmem.c do not need it. */
+    *selp = 0;
     return 0;
 }
 #endif
@@ -328,7 +323,8 @@ __declspec(naked) br_error C2_HOOK_CDECL HostSelectorES(br_uint_16 *selp) {
 #else
 br_error C2_HOOK_CDECL HostSelectorES(br_uint_16 *selp) {
 
-    NOT_IMPLEMENTED();
+    /* The functions in farmem.c do not need it. */
+    *selp = 0;
     return 0;
 }
 #endif
