@@ -37,6 +37,37 @@ static int mvp_reverses_winding(const br_matrix4* m) {
 #include "core/v1db/custsupt.h"
 
 /*
+ * Returns the bucket of BRender's order table that a blended group goes to, or
+ * -1 when the scene does not sort. The groups in the table are drawn at the end
+ * of the scene, from the last bucket to the first. In a bucket, the group that
+ * came last is drawn first (softrend/heap.c).
+ */
+static int FindBucket(const state_stack* state, const struct v11group* group, const br_matrix4* mvp) {
+    const br_order_table* table = state->hidden.order_table;
+    float depth = 0.f; /* of a forced foreground surface */
+    float range;
+    int i;
+
+    if (state->hidden.type != BRT_BUCKET_AND_BUFFER && state->hidden.type != BRT_BUCKET_SORT)
+        return -1;
+    if (table == NULL || group->nvertices == 0)
+        return -1;
+    if (!state->surface.force_front) {
+        for (i = 0; i < group->nvertices; i++) {
+            const br_vector3* p = &group->vertices[i].p;
+
+            depth += p->v[0] * mvp->m[0][3] + p->v[1] * mvp->m[1][3] + p->v[2] * mvp->m[2][3] + mvp->m[3][3];
+        }
+        depth /= group->nvertices;
+    }
+    range = table->max_z - table->min_z;
+    depth = (depth - table->min_z) * (range > 0.001f ? table->size / range : 1000.f);
+    if (depth < 0.f)
+        return 0;
+    return depth < table->size ? (int)depth : table->size - 1;
+}
+
+/*
  * Per-group model render, shared by the glrend/sdl3gpurend drivers.
  *
  * Both drivers follow the same shape:
@@ -65,6 +96,8 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
     br_renderer_state_stored* stored = groupinfo->stored;
     br_renderer_state_stored* default_state = groupinfo->default_state;
     shader_data_model model = {0};
+    br_boolean blending_on;
+    int bucket;
 
 #if defined(__vita__) && defined(BREND_DRIVER_GL)
     C2VitaPerfCount(C2VPC_GROUPS);
@@ -108,6 +141,10 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
         model.two_sided = SDL3GPUREND_IsMirrored(renderer->state.current) ? 2 : 1;
 #endif
     }
+
+    blending_on = (renderer->state.current->prim.flags & PRIMF_BLEND) ||
+        (renderer->state.current->prim.colour_map != NULL && renderer->state.current->prim.colour_map->blended);
+    bucket = blending_on ? FindBucket(renderer->state.current, groupinfo->group, &cache->model.mvp) : -1;
 
 #if defined(BREND_DRIVER_GL)
     {
@@ -166,9 +203,12 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
             glDisable(GL_POLYGON_OFFSET_FILL);
         }
 #endif
-        /* A forced foreground draw must remain after the pending alpha surfaces. */
-        if (renderer->state.current->surface.force_front) GLFlushTransparent(renderer);
-        if (self->gl_primitive != GL_TRIANGLES || !GLQueueTransparent(renderer, groupinfo->group, &model)) {
+        /* Without a depth buffer, a forced foreground draw must remain after the pending alpha surfaces. */
+        if (bucket < 0 && renderer->state.current->surface.force_front && renderer->state.current->output.depth == NULL)
+            GLFlushTransparent(renderer);
+        if (bucket >= 0 && self->gl_primitive == GL_TRIANGLES) {
+            GLQueueTransparent(renderer, groupinfo->group, &model, bucket);
+        } else {
 #ifdef __vita__
             /* Per-draw uniforms are transient, not long-lived GPU geometry. */
             VPB(C2VP_G_UBO);
@@ -193,8 +233,6 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
          * need it to win the depth test. */
         model.depth_bias = gScreenZOffset * (2.f / 65535.f);
 
-        br_boolean blending_on = (renderer->state.current->prim.flags & PRIMF_BLEND) ||
-            (renderer->state.current->prim.colour_map != NULL && renderer->state.current->prim.colour_map->blended);
         /* Match glrend: hardware depth testing is only valid when the scene
          * actually supplied a depth output buffer. BrZbsSceneRenderBegin sets
          * BRT_DEPTH_BUFFER_O to NULL (the Zs path relies on CPU hidden-surface
@@ -206,8 +244,12 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
         br_boolean depth_off = !depth_valid ||
             renderer->state.current->surface.force_front || renderer->state.current->surface.force_back;
         br_boolean depth_le = renderer->state.current->prim.depth_test == BRT_LESS_OR_EQUAL;
-        int depth_test = depth_off ? SDL3GPUREND_DEPTH_NONE
-            : (depth_le ? SDL3GPUREND_DEPTH_LESS_OR_EQUAL : SDL3GPUREND_DEPTH_LESS);
+        int depth_test = depth_le ? SDL3GPUREND_DEPTH_LESS_OR_EQUAL : SDL3GPUREND_DEPTH_LESS;
+
+        if (renderer->state.current->surface.force_front)
+            depth_test = SDL3GPUREND_DEPTH_FRONT;
+        if (!depth_valid || renderer->state.current->surface.force_back)
+            depth_test = SDL3GPUREND_DEPTH_NONE;
 
         draw.pipeline = hVideo->brenderPipelines[blending_on][depth_test][SDL3GPUREND_GetCullMode(renderer->state.current)];
 
@@ -229,13 +271,11 @@ void StoredSDL3GPURENDRenderGroup(br_geometry_stored* self, br_renderer* rendere
         draw.firstIndex = groupinfo->offset / sizeof(br_uint_16);
         draw.model = &model;
 
-        /* A forced foreground draw must remain after the pending alpha surfaces. */
-        if (renderer->state.current->surface.force_front)
+        /* Without a depth buffer, a forced foreground draw must remain after the pending alpha surfaces. */
+        if (bucket < 0 && renderer->state.current->surface.force_front && !depth_valid)
             SDL3GPUREND_FlushTransparent(hVideo);
-        /* Pure Z-buffer/UI/shadow passes keep their immediate ordering. */
-        if (blending_on && !depth_off && (renderer->state.current->hidden.type == BRT_BUCKET_AND_BUFFER ||
-                renderer->state.current->hidden.type == BRT_BUCKET_SORT))
-            SDL3GPUREND_QueueTransparent(hVideo, groupinfo->group, &draw);
+        if (bucket >= 0)
+            SDL3GPUREND_QueueTransparent(hVideo, &draw, bucket);
         else
             SDL3GPUREND_Draw(hVideo, &draw);
 

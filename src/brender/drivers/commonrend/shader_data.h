@@ -87,6 +87,7 @@ typedef struct shader_data_model {
     alignas(4) float alpha;
     alignas(4) uint32_t prelit;
     alignas(4) uint32_t two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
+    alignas(4) uint32_t force_front;
 
 } shader_data_model;
 

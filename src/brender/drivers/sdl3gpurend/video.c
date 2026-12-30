@@ -654,6 +654,10 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
         /* BRender's default depth function is BR_LESS_OR_EQUAL (see
          * BRender's default renderer state). Blended models do not write
          * their depth. */
+        static const SDL_GPUCompareOp compareOps[SDL3GPUREND_DEPTH_COUNT] = {
+            SDL_GPU_COMPAREOP_LESS, SDL_GPU_COMPAREOP_LESS, SDL_GPU_COMPAREOP_LESS_OR_EQUAL, SDL_GPU_COMPAREOP_ALWAYS
+        };
+
         for (int blend = 0; blend < 2; blend++) {
             for (int depth = 0; depth < SDL3GPUREND_DEPTH_COUNT; depth++) {
                 for (int cull = 0; cull < SDL3GPUREND_CULL_COUNT; cull++) {
@@ -662,8 +666,7 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
                         &bindingDesc, attrDescs, 4,
                         hVideo->windowWidth, hVideo->windowHeight, blend != 0,
                         depth != SDL3GPUREND_DEPTH_NONE, depth != SDL3GPUREND_DEPTH_NONE && !blend,
-                        depth == SDL3GPUREND_DEPTH_LESS_OR_EQUAL ? SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPU_COMPAREOP_LESS,
-                        (SDL_GPUCullMode)cull);
+                        compareOps[depth], (SDL_GPUCullMode)cull);
                     if (!hVideo->brenderPipelines[blend][depth][cull])
                         goto cleanup_shaders;
                 }

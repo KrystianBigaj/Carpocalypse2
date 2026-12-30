@@ -79,6 +79,7 @@ layout(std140) uniform br_model_state
     float alpha;
     uint prelit;
     uint two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
+    uint force_front; /* Is this surface in front of everything? */
 };
 
 ##ifdef SDL3GPU
@@ -262,6 +263,11 @@ void main()
     // SDL3 GPU NDC has Z in [0, 1] (near=0) like D3D/Vulkan, but BRender's
     // projection is GL-style (NDC z [-1,1]). Replicate the GL depthRange remap:
     pos.z = (pos.z + pos.w) * 0.5;
+    if (force_front != 0u)
+        pos.z = 0.0;
+##else
+    if (force_front != 0u)
+        pos.z = -pos.w;
 ##endif
 
     gl_Position = pos;

@@ -49,6 +49,7 @@ void BREND_FN(State, FillModel)(state_stack* state, uint32_t states, shader_data
         /* BR_MATF_PRELIT selects geometry colour and disables dynamic lighting. */
         model->prelit = state->surface.prelighting || state->surface.colour_source == BRT_GEOMETRY;
         model->lighting = state->surface.lighting;
+        model->force_front = state->surface.force_front;
         { static int nolight = -1; /* port debug: C2_GL_NOLIGHT=1 */
             if (nolight < 0) { const char* e = getenv("C2_GL_NOLIGHT"); nolight = e != NULL && e[0] == '1'; }
             if (nolight) model->lighting = 0;

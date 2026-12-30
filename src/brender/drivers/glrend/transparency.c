@@ -23,7 +23,7 @@ typedef struct transparent_gl_state {
 
 typedef struct gl_transparent_draw {
     struct gl_transparent_draw* next;
-    float depth;
+    int bucket;
     GLsizei vertex_count, index_count;
     shader_data_model model;
 #ifdef __vita__
@@ -95,26 +95,16 @@ static void apply_gl(const transparent_gl_state* s) {
     glColorMask(s->colour_write[0], s->colour_write[1], s->colour_write[2], s->colour_write[3]);
 }
 
-br_boolean GLQueueTransparent(br_renderer* renderer, const struct v11group* group, const shader_data_model* model) {
-    const state_stack* state = renderer->state.current;
+void GLQueueTransparent(br_renderer* renderer, const struct v11group* group, const shader_data_model* model, int bucket) {
     gl_transparent_draw* draw;
     gl_transparent_draw** link;
     transparent_vertex* vertices;
     br_uint_16* indices;
-    float z = 0.f;
     br_size_t bytes;
     int i, j;
 
-    /* Pure Z-buffer/UI/shadow passes keep their immediate ordering. */
-    if (state->hidden.type != BRT_BUCKET_AND_BUFFER && state->hidden.type != BRT_BUCKET_SORT)
-        return BR_FALSE;
-    if (state->output.depth == NULL || state->surface.force_front || state->surface.force_back)
-        return BR_FALSE;
-    if (!(state->prim.flags & PRIMF_BLEND) &&
-        !(state->prim.colour_map != NULL && state->prim.colour_map->blended))
-        return BR_FALSE;
-    if (group->nvertices == 0 || group->nfaces == 0)
-        return BR_FALSE;
+    if (group->nfaces == 0)
+        return;
 
     bytes = sizeof(*draw) + group->nvertices * sizeof(*vertices) + group->nfaces * 3 * sizeof(*indices);
     draw = BrResAllocate(renderer, bytes, BR_MEMORY_OBJECT_DATA);
@@ -141,19 +131,15 @@ br_boolean GLQueueTransparent(br_renderer* renderer, const struct v11group* grou
         vertices[i].colour[1] = BR_GRN(c) / 255.f;
         vertices[i].colour[2] = BR_BLU(c) / 255.f;
         vertices[i].colour[3] = BR_ALPHA(c) / 255.f;
-        z += v->p.v[0] * model->model_view.m[0][2]
-            + v->p.v[1] * model->model_view.m[1][2]
-            + v->p.v[2] * model->model_view.m[2][2] + model->model_view.m[3][2];
     }
     for (i = 0; i < group->nfaces; i++)
         for (j = 0; j < 3; j++) indices[3 * i + j] = group->faces[i].vertices[j];
-    draw->depth = -z / group->nvertices;
-    /* Stable back-to-front insertion, including groups from different actors. */
+    draw->bucket = bucket;
+    /* From back to front; the group that came last is the first one in its bucket. */
     link = &renderer->transparent_head;
-    while (*link != NULL && (*link)->depth >= draw->depth) link = &(*link)->next;
+    while (*link != NULL && (*link)->bucket > bucket) link = &(*link)->next;
     draw->next = *link;
     *link = draw;
-    return BR_TRUE;
 }
 
 static void init_buffers(br_renderer* renderer, HVIDEO video) {

@@ -82,6 +82,7 @@ layout(std140) uniform br_model_state
     float alpha;
     uint prelit;
     uint two_sided; /* 0: no, 1: yes, 2: yes, and the view is mirrored */
+    uint force_front; /* Is this surface in front of everything? */
 };
 
 ##ifdef SDL3GPU

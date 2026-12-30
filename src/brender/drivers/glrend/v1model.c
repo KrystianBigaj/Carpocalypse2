@@ -59,7 +59,7 @@ static void apply_depth_properties(state_stack* state, uint32_t states) {
     }
 
     if (states & MASK_STATE_SURFACE) {
-        if (state->surface.force_front || state->surface.force_back)
+        if (state->surface.force_back)
             depth_test = GL_FALSE;
         else
             depth_test = GL_TRUE;
@@ -108,6 +108,13 @@ static void apply_depth_properties(state_stack* state, uint32_t states) {
             depthFunc = GL_LESS;
         }
         glDepthFunc(depthFunc);
+
+        /* The shader puts the surface in front of everything. */
+        if (state->surface.force_front) {
+            glDepthFunc(GL_ALWAYS);
+            if ((state->prim.flags & PRIMF_BLEND) || (state->prim.colour_map != NULL && state->prim.colour_map->blended))
+                glDepthMask(GL_FALSE);
+        }
     }
     GL_CHECK_ERROR();
 }

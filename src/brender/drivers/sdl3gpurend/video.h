@@ -37,6 +37,7 @@ enum {
     SDL3GPUREND_DEPTH_NONE,
     SDL3GPUREND_DEPTH_LESS,
     SDL3GPUREND_DEPTH_LESS_OR_EQUAL,
+    SDL3GPUREND_DEPTH_FRONT, /* The shader puts the surface in front of everything */
     SDL3GPUREND_DEPTH_COUNT
 };
 
@@ -104,7 +105,7 @@ typedef struct {
 
 /* The place of a blended group in the order of the scene */
 typedef struct {
-    float depth;
+    int bucket;
     int index;
 } sdl3_transparent_order;
 
