@@ -7,6 +7,7 @@
 
 #include "sdl3.h"
 #include "sdl3_hwrend.h"
+#include "sdl3_input.h"
 #include "sdl3_platform.h"
 
 #include "errors.h"
@@ -109,11 +110,12 @@ int main(int argc, char *argv[]) {
     // Before the first path lookup: on Android this chdirs into the data
     // directory, and SDL_GetCurrentDirectory() below must report where the
     // game actually runs from afterwards.
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Init failed (%s)", SDL_GetError());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "SDL_Init failed", SDL_GetError(), NULL);
         return 1;
     }
+    carpocalypse2_StartGamepads();
 
 #if defined(SDL_PLATFORM_ANDROID)
     if (!carpocalypse2_EnterAndroidDataDir()) {

@@ -62,6 +62,7 @@ elseif(CARPOCALYPSE2_PLATFORM_SDL3)
         sdl3/sdl3_hwrend.h
         sdl3/sdl3_input.c
         sdl3/sdl3_input.h
+        sdl3/sdl3_gamepads.c
         sdl3/sdl3_audio.c
         sdl3/sdl3_net.c
         sdl3/sdl3_net.h

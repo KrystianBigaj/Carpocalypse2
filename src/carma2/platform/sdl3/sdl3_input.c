@@ -26,6 +26,7 @@ void Win32InitInputDevice(void) {
     int count;
     int i;
 
+    carpocalypse2_ServiceGamepads(300);
     ids = SDL_GetGamepads(&count);
     if (ids != NULL) {
         for (i = 0; i < count; i++) {

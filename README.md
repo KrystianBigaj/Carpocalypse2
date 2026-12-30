@@ -86,6 +86,9 @@ These environment variables switch what the port adds to the original:
 - `C2_RENDERER`: `gl` for OpenGL or `software` instead of the SDL3 GPU renderer
 - `C2_WIDE=0`: keep the original 4:3 picture in the middle of a wide window. By
   default a wide window shows more of the world at the sides.
+- `SDL_JOYSTICK_DIRECTINPUT` (Windows): `0` looks for gamepads without
+  DirectInput, `1` always with it. By default the game does without it if an
+  input device keeps it waiting for more than three seconds.
 
 ## Goals
 

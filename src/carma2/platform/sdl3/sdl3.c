@@ -89,6 +89,7 @@ char gExtendedAsciiToNormalAscii[128] = {
 void SDL3ServiceMessages(void) {
     SDL_Event event;
 
+    carpocalypse2_ServiceGamepads(0);
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_MOUSE_MOTION) {
             carpocalypse2_MapMousePosition(event.motion.x, event.motion.y, &gPD_mouse_position_x, &gPD_mouse_position_y);

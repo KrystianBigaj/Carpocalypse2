@@ -52,6 +52,12 @@ extern int PDGetJoy2Y(void);
 
 extern void PDInitJoysticks(void);
 
+/* Call it after SDL_Init. The gamepads may follow later, see carpocalypse2_ServiceGamepads. */
+extern void carpocalypse2_StartGamepads(void);
+
+/* Starts the gamepads that had to wait. Waits up to so many ms for them. Call it all the time. */
+extern void carpocalypse2_ServiceGamepads(int pWait);
+
 extern int carpocalypse2_FindGamepad(SDL_JoystickID pWhich);
 
 extern void carpocalypse2_AddGamepad(SDL_JoystickID pWhich);
