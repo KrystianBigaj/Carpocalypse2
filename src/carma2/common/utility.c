@@ -4092,13 +4092,13 @@ void C2_HOOK_FASTCALL BlendifyMaterialTablishly(br_material* pMaterial, int pPer
     if (pPercent != 0 && pPercent != 100) {
         switch (pPercent) {
         case 25:
-            s = "BLEND25.TAB";
+            s = "BLEND75.TAB";
             break;
         case 50:
             s = "BLEND50.TAB";
             break;
         case 75:
-            s = "BLEND75.TAB";
+            s = "BLEND25.TAB";
             break;
         default:
             return;
