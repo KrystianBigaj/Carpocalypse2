@@ -79,6 +79,14 @@ On macOS install glslang with `brew install glslang`; on Windows put
 [glslang release](https://github.com/KhronosGroup/glslang/releases) on `PATH`
 before configuring CMake.
 
+## Settings of the port
+
+These environment variables switch what the port adds to the original:
+
+- `C2_RENDERER`: `gl` for OpenGL or `software` instead of the SDL3 GPU renderer
+- `C2_WIDE=0`: keep the original 4:3 picture in the middle of a wide window. By
+  default a wide window shows more of the world at the sides.
+
 ## Goals
 
 - Exact same behavior as the original

@@ -295,13 +295,24 @@ void carpocalypse2_GetScreenRect(int pWidth, int pHeight, SDL_Rect* pRect) {
     C2GLUIRect(pWidth, pHeight, &pRect->x, &pRect->y, &pRect->w, &pRect->h);
 }
 
+/* C2_WIDE=0 keeps the original picture in the middle of a wide window. */
+static int use_wide_view(void) {
+    static int wide = -1;
+
+    if (wide < 0) {
+        const char* e = SDL_getenv("C2_WIDE");
+        wide = e == NULL || SDL_strcmp(e, "0") != 0;
+    }
+    return wide;
+}
+
 void C2_HOOK_FASTCALL carpocalypse2_BeginWorldView(br_actor* pCamera, const br_pixelmap* pScreen) {
     int x;
     int y;
     float width_multiplier;
     float height_multiplier;
 
-    if (!carpocalypse2_UseHardwareRenderer() || pScreen->width != 640 || pScreen->height != 480) {
+    if (!carpocalypse2_UseHardwareRenderer() || !use_wide_view() || pScreen->width != 640 || pScreen->height != 480) {
         return;
     }
     renderer_get_viewport(&x, &y, &width_multiplier, &height_multiplier);
