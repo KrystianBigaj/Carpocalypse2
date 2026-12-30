@@ -813,8 +813,8 @@ void PDAllocateScreenAndBack(void) {
         }
 
         if (gScreen == NULL) {
-            /* Legacy memory screen (softrend + sdl3_plib). Kept only as a
-             * fallback: its primitive emulation is known to be broken. */
+            /* Memory screen (softrend + sdl3_plib), for computers without a
+             * usable graphics card and for C2_RENDERER=software. */
             gRenderer = "SDLREND";
             carpocalypse2_RegisterSDLRenderer();
 

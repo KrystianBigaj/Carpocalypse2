@@ -577,8 +577,9 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
 #endif
 
     hVideo->device = SDL3_CreateGPUDevice(shaderFormats, debug_mode, NULL);
+    /* Without a usable device the caller can still take another renderer. */
     if (!hVideo->device) {
-        BR_FATAL("SDL3GPU: Failed to create GPU device.");
+        BrLogPrintf("SDL3GPU: Failed to create GPU device: %s\n", SDL3_GetError());
         return NULL;
     }
     if (debug_mode) {
@@ -588,13 +589,17 @@ HVIDEO SDL3GPUREND_VideoOpen(HVIDEO hVideo, void* parent,
     if ((hVideo->shaderFormat & SDL_GPU_SHADERFORMAT_SPIRV) == 0 &&
         (hVideo->shaderFormat & SDL_GPU_SHADERFORMAT_MSL) == 0 &&
         (hVideo->shaderFormat & SDL_GPU_SHADERFORMAT_DXIL) == 0) {
-        BR_FATAL1("SDL3GPU: Device backend needs shader format 0x%x, which this build does not provide.",
+        BrLogPrintf("SDL3GPU: Device backend needs shader format 0x%x, which this build does not provide.\n",
             hVideo->shaderFormat);
+        SDL3_DestroyGPUDevice(hVideo->device);
+        hVideo->device = NULL;
         return NULL;
     }
 
     if (!SDL3_ClaimWindowForGPUDevice(hVideo->device, hVideo->window)) {
-        BR_FATAL("SDL3GPU: Failed to claim window for GPU device.");
+        BrLogPrintf("SDL3GPU: Failed to claim window for GPU device: %s\n", SDL3_GetError());
+        SDL3_DestroyGPUDevice(hVideo->device);
+        hVideo->device = NULL;
         return NULL;
     }
 

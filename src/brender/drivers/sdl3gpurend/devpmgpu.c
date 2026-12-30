@@ -191,7 +191,8 @@ br_device_pixelmap* DevicePixelmapSDL3GPURENDAllocateFront(br_device* dev, br_ou
             NULL, NULL, NULL,
             &self->asFront.callbacks, pt.width, pt.height,
             pt.debug_mode != 0) == NULL) {
-        BrResFree(self);
+        /* Not in the list of the output facility yet, so its free function must not run. */
+        BrResFreeNoCallback(self);
         return NULL;
     }
 
