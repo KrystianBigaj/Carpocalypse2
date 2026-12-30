@@ -7166,26 +7166,27 @@ void C2_NAKED C2_HOOK_FASTCALL DroneStateFuncControlledMovement(tDrone_spec* pDr
 // FUNCTION: CARMA2_HW 0x0044eb70
 void C2_HOOK_FASTCALL DroneStateFuncPhysicsActive(tDrone_spec* pDrone, tDroneStateFuncState state) {
 
-    if (state != eDrone_state_RUN) {
-        return;
-    }
-    DoNotDprintf("DroneStateFuncPhysicsActive() RUN");
-    if (pDrone->field_0x44) {
-        if (!(pDrone->form->flags & 0x4)) {
+    switch (state) {
+    case eDrone_state_RUN:
+        DoNotDprintf("DroneStateFuncPhysicsActive() RUN");
+        if (pDrone->field_0x44) {
+            if (!(pDrone->form->flags & 0x4)) {
+                return;
+            }
+            if (pDrone->field_0x45) {
+                return;
+            }
+        }
+        if (!(pDrone->form->flags & 0x2)) {
             return;
         }
-        if (pDrone->field_0x45) {
-            return;
-        }
+        PHILRemoveObject(&pDrone->collision_info);
+        pDrone->collision_info.field_0x1a0 = 0x100000;
+        PHILSetObjectProperty(&pDrone->collision_info, 3, 1);
+        pDrone->field_0x5d4 = 0;
+        NewDroneState(pDrone, 1);
+        break;
     }
-    if (!(pDrone->form->flags & 0x2)) {
-        return;
-    }
-    PHILRemoveObject(&pDrone->collision_info);
-    pDrone->collision_info.field_0x1a0 = 0x100000;
-    PHILSetObjectProperty(&pDrone->collision_info, 3, 1);
-    pDrone->field_0x5d4 = 0;
-    NewDroneState(pDrone, 1);
 }
 
 // FUNCTION: CARMA2_HW 0x0044ec50

@@ -25,7 +25,7 @@ address,type,name
 0x51deb2,function,_WSAGetLastError@0
 0x51deb8,function,_socket@12
 0x51deca,function,_sendto@24
-0x5334a0,function,BrMatrix34Multiply
+0x5334a0,function,BrMatrix34ApplyP
 0x53fa90,function,BrLogWrite
 0x54d036,function,_DirectSoundCreate@12
 0x54d03c,function,_DirectInputCreateA@16

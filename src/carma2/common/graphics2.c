@@ -41,6 +41,7 @@ tMouse_coord gMouse_last_pos;
 int gTransient_bitmap_index;
 // GLOBAL: CARMA2_HW 0x0067be90
 int gCurrent_cursor_index;
+// GLOBAL: CARMA2_HW 0x0058fde0
 int gCursor_line_width = 5;
 // The original lays these out contiguously at the end of the transient
 // bitmap array: gNext_transient at +0x4b0, gNoTransients at +0x4b4 and

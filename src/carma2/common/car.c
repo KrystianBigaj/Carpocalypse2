@@ -68,7 +68,7 @@ extern void __cdecl _CIasin(void);
 #include "car.h"
 #include "joystick.h"
 
-extern tU8 gNon_car_spec_indices[100];
+extern tS8 gNon_car_spec_indices[100];
 
 extern br_scalar gFLOAT_0058a768;
 
@@ -6466,6 +6466,7 @@ int C2_NAKED C2_HOOK_FASTCALL IncidentCam(tCar_spec* c, tU32 pTime) {
 #endif
 }
 
+#pragma auto_inline(off)
 // FUNCTION: CARMA2_HW 0x004ff530
 void C2_HOOK_FASTCALL ResetCarSpecialVolume(tPhysics_object* pObject) {
     br_vector3 direction;
@@ -6491,6 +6492,7 @@ void C2_HOOK_FASTCALL ResetCarSpecialVolume(tPhysics_object* pObject) {
     pObject->auto_special_volume = volume;
     pObject->water_depth_factor = 1.f;
 }
+#pragma auto_inline(on)
 
 // FUNCTION: CARMA2_HW 0x004175e0
 void C2_NAKED C2_HOOK_FAKE_THISCALL ControlCar4(tCar_spec* c, undefined4 pArg2, br_scalar dt) {
@@ -13357,9 +13359,10 @@ void C2_NAKED C2_HOOK_FASTCALL NewFacesListCallback(tPhysics_object* pCollision,
 #pragma auto_inline(off)
 // FUNCTION: CARMA2_HW 0x0041ff20
 tNon_car_spec* C2_HOOK_FASTCALL DoPullActorFromWorld(br_actor* actor) {
-    tNon_car_spec* non_car;
-    tNon_car_spec* original;
+    tNon_car_spec* non_car = NULL;
     tPhysics_object* object;
+    char* identifier;
+    tU16 id;
     int number;
     int i;
 
@@ -13367,24 +13370,22 @@ tNon_car_spec* C2_HOOK_FASTCALL DoPullActorFromWorld(br_actor* actor) {
         return NULL;
     }
     number = 10 * (actor->identifier[1] - '0') + actor->identifier[2] - '0';
-    non_car = NULL;
     if (gNon_car_spec_indices[number] != 0) {
         non_car = &gProgram_state.non_cars[gNon_car_spec_indices[number] + 39];
     }
     if (non_car != NULL && non_car->driver == eDriver_4) {
         /* An object of this kind is loose already: use a copy of its description. */
-        original = non_car;
-        non_car = NULL;
-        for (i = 0; i < 40; i++) {
-            if (gProgram_state.non_cars[i].driver == eDriver_non_car_unused_slot) {
-                non_car = &gProgram_state.non_cars[i];
+        for (non_car = gProgram_state.non_cars, i = 0; i < 40; i++, non_car++) {
+            if (non_car->driver == eDriver_non_car_unused_slot) {
                 break;
             }
         }
-        if (non_car != NULL) {
+        if (i == 40) {
+            non_car = NULL;
+        } else {
             object = non_car->collision_info;
-            *object = *original->collision_info;
-            *non_car = *original;
+            *object = *gProgram_state.non_cars[gNon_car_spec_indices[number] + 39].collision_info;
+            *non_car = gProgram_state.non_cars[gNon_car_spec_indices[number] + 39];
             non_car->collision_info = object;
         }
     }
@@ -13393,9 +13394,8 @@ tNon_car_spec* C2_HOOK_FASTCALL DoPullActorFromWorld(br_actor* actor) {
         return NULL;
     }
     actor->type_data = non_car;
-    object = non_car->collision_info;
     non_car->driver = eDriver_4;
-    object->disable_move_rotate = 1;
+    non_car->collision_info->disable_move_rotate = 1;
     if (actor->parent == gAdditional_actors) {
         non_car->car_ID = -1;
     } else {
@@ -13409,58 +13409,63 @@ tNon_car_spec* C2_HOOK_FASTCALL DoPullActorFromWorld(br_actor* actor) {
     gActive_car_list[gNum_cars_and_non_cars] = (tCar_spec*)non_car;
     gNum_cars_and_non_cars++;
     if (gTesting_car_for_sensible_place) {
-        GetNewBoundingBox(&object->field_0xf4, &object->bb2, &actor->t.t.mat);
-        object->field_0x10c = object->field_0xf4;
+        GetNewBoundingBox(&non_car->collision_info->field_0xf4, &non_car->collision_info->bb2, &actor->t.t.mat);
+        non_car->collision_info->field_0x10c = non_car->collision_info->field_0xf4;
     }
-    BrMatrix34Copy(&object->transform_matrix, &actor->t.t.mat);
-    object->box_face_ref = gFace_num__car - 2;
-    object->disable_move_rotate = 1;
-    object->actor = actor;
+    BrMatrix34Copy(&non_car->collision_info->transform_matrix, &non_car->actor->t.t.mat);
+    non_car->collision_info->box_face_ref = gFace_num__car - 2;
+    non_car->collision_info->disable_move_rotate = 1;
+    non_car->collision_info->actor = non_car->actor;
     non_car->disabled = 0;
-    BrVector3SetFloat(&object->v, 0.f, 0.f, 0.f);
-    BrVector3SetFloat(&object->omega, 0.f, 0.f, 0.f);
-    BrVector3SetFloat(&object->rotate_omega, 0.f, 0.f, 0.f);
+    BrVector3SetFloat(&non_car->collision_info->v, 0.f, 0.f, 0.f);
+    BrVector3SetFloat(&non_car->collision_info->omega, 0.f, 0.f, 0.f);
+    BrVector3SetFloat(&non_car->collision_info->rotate_omega, 0.f, 0.f, 0.f);
     non_car->field_0x68 = 0;
     non_car->field_0xc8 = 0;
-    if (actor->identifier[3] != '!' && non_car->snap_off_cosine < gOne) {
-        object->M = non_car->attached_mass;
+    identifier = non_car->actor->identifier;
+    if (identifier[3] != '!' && non_car->snap_off_cosine < gOne) {
+        non_car->collision_info->M = non_car->attached_mass;
         non_car->current_min_torque_squared = non_car->min_torque_squared;
-        object->field_0xed = 0;
-        object->physics_joint2 = non_car->field_0xf0;
-        object->field_0x194 = FUN_00420360;
-        object->field_0x198 = FUN_00420310;
-        BrMatrix34ApplyP(&object->field_0x17c, &object->physics_joint2->field_0x08, &object->transform_matrix);
+        non_car->collision_info->field_0xed = 0;
+        non_car->collision_info->physics_joint2 = non_car->field_0xf0;
+        non_car->collision_info->field_0x194 = FUN_00420360;
+        non_car->collision_info->field_0x198 = FUN_00420310;
+        BrMatrix34ApplyP(&non_car->collision_info->field_0x17c, &non_car->collision_info->physics_joint2->field_0x08, &non_car->collision_info->transform_matrix);
     } else {
-        actor->identifier[3] = '!';
-        object->field_0xed = 1;
-        object->M = non_car->free_mass;
+        identifier[3] = '!';
+        non_car->collision_info->field_0xed = 1;
+        non_car->collision_info->M = non_car->free_mass;
         non_car->current_min_torque_squared = 0.f;
         if (non_car->snap_off_cosine < gOne) {
-            object->physics_joint2 = NULL;
+            non_car->collision_info->physics_joint2 = NULL;
         }
-        object->field_0x194 = NULL;
-        object->field_0x198 = NULL;
-        if (object->physics_joint2 != NULL) {
-            BrMatrix34ApplyP(&object->field_0x17c, &object->physics_joint2->field_0x08, &object->transform_matrix);
+        non_car->collision_info->field_0x194 = NULL;
+        non_car->collision_info->field_0x198 = NULL;
+        if (non_car->collision_info->physics_joint2 != NULL) {
+            BrMatrix34ApplyP(&non_car->collision_info->field_0x17c, &non_car->collision_info->physics_joint2->field_0x08, &non_car->collision_info->transform_matrix);
         }
     }
-    object->I.v[0] = non_car->I_over_M.v[0] * object->M;
-    object->I.v[1] = non_car->I_over_M.v[1] * object->M;
-    object->I.v[2] = non_car->I_over_M.v[2] * object->M;
-    object->water_d = 10000.f;
-    object->field_0x261 = 0;
-    object->message_time = 0;
+    non_car->collision_info->I.v[0] = non_car->I_over_M.v[0] * non_car->collision_info->M;
+    non_car->collision_info->I.v[1] = non_car->I_over_M.v[1] * non_car->collision_info->M;
+    non_car->collision_info->I.v[2] = non_car->I_over_M.v[2] * non_car->collision_info->M;
+    non_car->collision_info->water_d = 10000.f;
+    non_car->collision_info->field_0x261 = 0;
+    non_car->collision_info->message_time = 0;
     non_car->dt = -1.f;
-    object->field_0x49c = 1;
-    non_car->field_0xf8 = 0;
-    non_car->flags &= 0xffef0000;
-    BrVector3SetFloat(&object->field_0x54, 0.f, -0.4f / 6.9f, 0.f);
-    ResetCarSpecialVolume(object);
-    BrMatrix34Copy(&object->transform_matrix, &actor->t.t.mat);
-    if (non_car->car_ID != -1) {
-        PHILSendDetachBit((tU16)non_car->car_ID, actor);
+    non_car->collision_info->field_0x49c = 1;
+    /* This must have been a macro: only as a block it compiles to the code of the original. */
+    do {
+        non_car->field_0xf8 = 0;
+        non_car->flags &= 0xffef0000;
+    } while (0);
+    BrVector3SetFloat(&non_car->collision_info->field_0x54, 0.f, -0.4f / 6.9f, 0.f);
+    ResetCarSpecialVolume(non_car->collision_info);
+    BrMatrix34Copy(&non_car->collision_info->transform_matrix, &actor->t.t.mat);
+    id = non_car->car_ID;
+    if (id != 0xffff) {
+        PHILSendDetachBit(id, non_car->actor);
     }
-    PHILQueueDetachBit(object, NULL, NULL, NULL);
+    PHILQueueDetachBit(non_car->collision_info, NULL, NULL, NULL);
     return non_car;
 }
 #pragma auto_inline(on)

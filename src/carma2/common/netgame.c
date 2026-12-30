@@ -2,7 +2,7 @@
 #include "crush1.h"
 #include "pratcam.h"
 
-extern tU8 gNon_car_spec_indices[100];
+extern tS8 gNon_car_spec_indices[100];
 
 extern br_quat* C2_HOOK_CDECL BrQuatNormalise(br_quat* q, const br_quat* qq);
 extern br_matrix34* C2_HOOK_CDECL BrQuatToMatrix34(br_matrix34* mat, const br_quat* q);
@@ -5601,7 +5601,7 @@ void C2_NAKED C2_HOOK_FASTCALL ReceivedNonCar(tNet_message_chunk_non_car* pConte
         if (actor->identifier[1] >= '0' && actor->identifier[1] <= '9') {
             candidate_non_car = NULL;
             non_car_index = actor->identifier[1] * 10 + actor->identifier[2] - 0x210;
-            non_car_spec_index = (tS8)gNon_car_spec_indices[non_car_index];
+            non_car_spec_index = gNon_car_spec_indices[non_car_index];
             if (non_car_spec_index != 0) {
                 candidate_non_car = &gProgram_state.non_cars[non_car_spec_index + 0x27];
             }

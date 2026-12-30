@@ -11,7 +11,7 @@
 extern tQueued_net_smash gQueued_net_smashes[50];
 extern int gINT_006a8294;
 extern int gSize_powerup_queue;
-extern tU8 gNon_car_spec_indices[100];
+extern tS8 gNon_car_spec_indices[100];
 extern br_scalar gSight_distance_squared;
 extern br_material* gMaterials_to_adapt[200];
 /* Retail's FogificateMaterials iterates gMaterials_to_adapt at 0x6a3340 (see

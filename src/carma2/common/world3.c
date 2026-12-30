@@ -63,7 +63,7 @@ extern int gTrack_depth_colour_blue;
 /* GLOBAL: CARMA2_HW 0x00660e90 */
 extern const char* gDepth_effect_names[3];
 /* GLOBAL: CARMA2_HW 0x0079ef40 */
-extern tU8 gNon_car_spec_indices[100];
+extern tS8 gNon_car_spec_indices[100];
 /* GLOBAL: CARMA2_HW 0x00591368 */
 extern int gRendering_accessories;
 // GLOBAL: CARMA2_HW 0x00762180

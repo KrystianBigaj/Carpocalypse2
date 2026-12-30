@@ -296,7 +296,7 @@ int gTrack_depth_colour_green;
 int gTrack_depth_colour_blue;
 
 // GLOBAL: CARMA2_HW 0x0079ef40
-tU8 gNon_car_spec_indices[100];
+tS8 gNon_car_spec_indices[100];
 
 // GLOBAL: CARMA2_HW 0x0079ed30
 tU8 gNon_car_indices[88];

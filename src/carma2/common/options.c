@@ -199,7 +199,7 @@ int C2_HOOK_FASTCALL SoundOptionsLeft(int* pCurrent_choice, int* pCurrent_mode) 
     int old_volume;
 
     if (*pCurrent_choice != 2) {
-        link = *pCurrent_choice ? &gProgram_state.effects_volume : &gProgram_state.music_volume;
+        link = *pCurrent_choice == 0 ? &gProgram_state.music_volume : &gProgram_state.effects_volume;
         old_volume = *link;
         *link = old_volume - 1;
         if (*link < 0) {
@@ -218,7 +218,7 @@ int C2_HOOK_FASTCALL SoundOptionsRight(int* pCurrent_choice, int* pCurrent_mode)
     int old_volume;
 
     if (*pCurrent_choice != 2) {
-        link = *pCurrent_choice ? &gProgram_state.effects_volume : &gProgram_state.music_volume;
+        link = *pCurrent_choice == 0 ? &gProgram_state.music_volume : &gProgram_state.effects_volume;
         old_volume = *link;
         *link = old_volume + 1;
         if (*link > 6) {
@@ -235,7 +235,7 @@ int C2_HOOK_FASTCALL SoundOptionsRight(int* pCurrent_choice, int* pCurrent_mode)
 int C2_HOOK_FASTCALL SoundClick(int* pCurrent_choice, int* pCurrent_mode, int pX_offset, int pY_offset) {
     float x;
     float y;
-    double angle;
+    float angle;
     int* link;
     int old_volume;
 
@@ -243,7 +243,7 @@ int C2_HOOK_FASTCALL SoundClick(int* pCurrent_choice, int* pCurrent_mode, int pX
     y = (float)(gCurrent_graf_data->field_0x128 - pY_offset);
     if (y > 0.f) {
         if (x != 0.f) {
-            angle = atan2(y / x, 1.);
+            angle = (float)atan(y / x);
         } else {
             angle = 1.5707964f;
         }
@@ -252,7 +252,7 @@ int C2_HOOK_FASTCALL SoundClick(int* pCurrent_choice, int* pCurrent_mode, int pX
         }
         /* The dial has no numbers in the last ten degrees at both ends. */
         if (angle > 0.17453292519943295 && angle < 2.9670597283903604) {
-            link = *pCurrent_choice ? &gProgram_state.effects_volume : &gProgram_state.music_volume;
+            link = *pCurrent_choice == 0 ? &gProgram_state.music_volume : &gProgram_state.effects_volume;
             old_volume = *link;
             *link = (int)((0.23300145514124296 - (angle - 2.9670597283903604)) * 2.1459093450592635);
             if (*link > 6) {
@@ -262,7 +262,12 @@ int C2_HOOK_FASTCALL SoundClick(int* pCurrent_choice, int* pCurrent_mode, int pX
             }
             if (*link != old_volume) {
                 SetSoundVolumes(0);
-                DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
+                /* The original asks for the direction, but both have the same sound. */
+                if (*link > old_volume) {
+                    DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
+                } else {
+                    DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
+                }
                 DrawDial(*pCurrent_choice, 4 * old_volume, 4 * *link);
             }
         }
@@ -365,7 +370,6 @@ static void ChangeKeyMapIndex__options(int pNew_index) {
 // FUNCTION: CARMA2_HW 0x004b2c30
 void C2_HOOK_FASTCALL GetKeyCoords(int pIndex, int* pY, int* pName_x, int* pKey_x, int* pEnd_box) {
     int col;
-    int half;
 
     if (pIndex < 0) {
         *pName_x = gCurrent_graf_data->field_0x3c4;
@@ -374,9 +378,8 @@ void C2_HOOK_FASTCALL GetKeyCoords(int pIndex, int* pY, int* pName_x, int* pKey_
         *pY = gCurrent_graf_data->field_0x3dc;
         return;
     }
-    half = (gKey_count + 1) / 2;
-    col = pIndex >= half;
-    *pY = gCurrent_graf_data->field_0x3d8 + gCurrent_graf_data->field_0x3d4 * (pIndex % half);
+    col = pIndex >= (gKey_count + 1) / 2;
+    *pY = gCurrent_graf_data->field_0x3d8 + gCurrent_graf_data->field_0x3d4 * (pIndex % ((gKey_count + 1) / 2));
     if (col) {
         *pName_x = gCurrent_graf_data->field_0x3cc;
         *pKey_x = gCurrent_graf_data->field_0x3d0;
@@ -391,27 +394,28 @@ void C2_HOOK_FASTCALL GetKeyCoords(int pIndex, int* pY, int* pName_x, int* pKey_
 // FUNCTION: CARMA2_HW 0x004b28c0
 void C2_HOOK_FASTCALL DrawKeyAssignments(int pCurrent_choice, int pCurrent_mode) {
     int i;
-    int x;
+    int mouse_x;
+    int mouse_y;
     int y;
     int name_x;
     int key_x;
     int end_box;
     int new_key;
     tDR_font* name_font;
-    tDR_font* key_font = NULL;
+    tDR_font* key_font;
 
     if (gMouse_in_use && pCurrent_choice == 4) {
-        GetMousePosition(&x, &y);
-        if (y >= gCurrent_graf_data->field_0x3dc
-                && y <= gCurrent_graf_data->field_0x3dc + gFonts[12].height + 5
-                && x > gCurrent_graf_data->field_0x3c4
-                && x < 2 * gCurrent_graf_data->field_0x3cc - gCurrent_graf_data->field_0x3c4 - 7) {
+        GetMousePosition(&mouse_x, &mouse_y);
+        if (mouse_y >= gCurrent_graf_data->field_0x3dc
+                && mouse_y <= gCurrent_graf_data->field_0x3dc + gFonts[12].height + 5
+                && mouse_x > gCurrent_graf_data->field_0x3c4
+                && mouse_x < 2 * gCurrent_graf_data->field_0x3cc - gCurrent_graf_data->field_0x3c4 - 7) {
             gCurrent_key = -1;
         } else {
-            new_key = x > gCurrent_graf_data->field_0x3cc ? (gKey_count + 1) / 2 : 0;
-            if (y >= gCurrent_graf_data->field_0x3d8 - 2
-                    && y < gCurrent_graf_data->field_0x3d8 + gCurrent_graf_data->field_0x3d4 * (gKey_count + 1) / 2) {
-                new_key += (y - gCurrent_graf_data->field_0x3d8 - 2) / gCurrent_graf_data->field_0x3d4;
+            new_key = mouse_x > gCurrent_graf_data->field_0x3cc ? (gKey_count + 1) / 2 : 0;
+            if (mouse_y >= gCurrent_graf_data->field_0x3d8 - 2
+                    && mouse_y < gCurrent_graf_data->field_0x3d8 + gCurrent_graf_data->field_0x3d4 * (gKey_count + 1) / 2) {
+                new_key += (mouse_y - gCurrent_graf_data->field_0x3d8 - 2) / gCurrent_graf_data->field_0x3d4;
                 if (new_key >= 0 && new_key < gKey_count) {
                     gCurrent_key = new_key;
                 }
@@ -466,21 +470,18 @@ int C2_HOOK_FASTCALL KeyAssignLeft(int* pCurrent_choice, int* pCurrent_mode) {
     int new_index;
 
     if (gCurrent_key < 0) {
-        if (gKey_map_index != 0) {
-            new_index = gKey_map_index - 1;
-        } else {
-            new_index = 3;
-        }
+        new_index = gKey_map_index == 0 ? 3 : gKey_map_index - 1;
         ChangeKeyMapIndex__options(new_index);
-    } else {
-        if (gCurrent_key < (gKey_count + 1) / 2) {
-            gCurrent_key += (gKey_count + 1) / 2;
-            if (gCurrent_key >= gKey_count) {
-                gCurrent_key -= (gKey_count + 1) / 2;
-            }
-        } else {
+        DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
+        return 1;
+    }
+    if (gCurrent_key < (gKey_count + 1) / 2) {
+        gCurrent_key += (gKey_count + 1) / 2;
+        if (gCurrent_key >= gKey_count) {
             gCurrent_key -= (gKey_count + 1) / 2;
         }
+    } else {
+        gCurrent_key -= (gKey_count + 1) / 2;
     }
     DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
     return 1;
@@ -491,21 +492,18 @@ int C2_HOOK_FASTCALL KeyAssignRight(int* pCurrent_choice, int* pCurrent_mode) {
     int new_index;
 
     if (gCurrent_key < 0) {
-        if (gKey_map_index >= 3) {
-            new_index = 0;
-        } else {
-            new_index = gKey_map_index + 1;
-        }
+        new_index = gKey_map_index >= 3 ? 0 : gKey_map_index + 1;
         ChangeKeyMapIndex__options(new_index);
-    } else {
-        if (gCurrent_key < (gKey_count + 1) / 2) {
-            gCurrent_key += (gKey_count + 1) / 2;
-            if (gCurrent_key >= gKey_count) {
-                gCurrent_key -= (gKey_count + 1) / 2;
-            }
-        } else {
+        DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
+        return 1;
+    }
+    if (gCurrent_key < (gKey_count + 1) / 2) {
+        gCurrent_key += (gKey_count + 1) / 2;
+        if (gCurrent_key >= gKey_count) {
             gCurrent_key -= (gKey_count + 1) / 2;
         }
+    } else {
+        gCurrent_key -= (gKey_count + 1) / 2;
     }
     DRS3StartSound(gEffects_outlet, eSoundId_LeftButton);
     return 1;
@@ -577,7 +575,6 @@ int C2_HOOK_FASTCALL KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) 
     int key_x;
     int end_box;
     int unassigned;
-    const tFlicette* flic;
 
     RemoveTransientBitmaps(1);
     if (*pCurrent_mode != 0) {
@@ -594,7 +591,7 @@ int C2_HOOK_FASTCALL KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) 
         do {
             key = PDAnyKeyDown();
             if (key != -1 && key != 0x3f) {
-                for (i = 28; i < (int)CARPOCALYPSE2_ASIZE(gKey_mapping); i++) {
+                for (i = 28; i <= 76; i++) {
                     if (gKey_mapping[i] == key && i != gKey_defns[gCurrent_key]) {
                         /* The key belongs to something else. Take it away, unless that is not in the list. */
                         for (j = 0; j < CARPOCALYPSE2_ASIZE(gKey_defns); j++) {
@@ -614,7 +611,7 @@ int C2_HOOK_FASTCALL KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) 
             }
             CyclePollKeys();
             PollKeys();
-            if (PDGetTotalTime() / 100 & 1) {
+            if ((int)PDGetTotalTime() / 100 & 1) {
                 DRPixelmapText(gBack_screen, key_x, y, &gFonts[12],
                     gOptions_key_names[gKey_mapping[gKey_defns[gCurrent_key]] + 2], 640);
             } else {
@@ -646,22 +643,23 @@ int C2_HOOK_FASTCALL KeyAssignGoAhead(int* pCurrent_choice, int* pCurrent_mode) 
     if (unassigned < 0) {
         DontLetFlicFuckWithPalettes();
         TurnFlicTransparencyOn();
-        flic = &((tInterface_spec*)gThe_interface_spec__options)->pushed_flics[*pCurrent_choice];
-        RunFlicAt(flic->flic_index, flic->x[gReal_graf_data_index], flic->y[gReal_graf_data_index]);
+        RunFlicAt(((tInterface_spec*)gThe_interface_spec__options)->pushed_flics[*pCurrent_choice].flic_index,
+            ((tInterface_spec*)gThe_interface_spec__options)->pushed_flics[*pCurrent_choice].x[gReal_graf_data_index],
+            ((tInterface_spec*)gThe_interface_spec__options)->pushed_flics[*pCurrent_choice].y[gReal_graf_data_index]);
         TurnFlicTransparencyOff();
         LetFlicFuckWithPalettes();
     }
     switch (*pCurrent_choice) {
     case 0:
-        if (unassigned < 0) {
-            return 1;
+        if (unassigned >= 0) {
+            *pCurrent_choice = unassigned + 4;
+            *pCurrent_mode = 1;
+            gCurrent_key = unassigned;
+            gMouse_in_use = 0;
+            DRS3StartSound(gEffects_outlet, 3100);
+            return 0;
         }
-        *pCurrent_choice = unassigned + 4;
-        *pCurrent_mode = 1;
-        gCurrent_key = unassigned;
-        gMouse_in_use = 0;
-        DRS3StartSound(gEffects_outlet, 3100);
-        return 0;
+        return 1;
     case 1:
         *pCurrent_choice = -1;
         return 1;
@@ -680,9 +678,7 @@ int C2_HOOK_FASTCALL KeyAssignClick(int* pCurrent_choice, int* pCurrent_mode, in
     int y;
     int i;
 
-    if (gCurrent_key >= 0) {
-        KeyAssignGoAhead(pCurrent_choice, pCurrent_mode);
-    } else {
+    if (gCurrent_key < 0) {
         GetMousePosition(&x, &y);
         for (i = gDial_flic_options[12].count - 1; i >= 0; i--) {
             if (x + 3 >= gDial_flic_options[12].flic_frames[i]) {
@@ -691,17 +687,21 @@ int C2_HOOK_FASTCALL KeyAssignClick(int* pCurrent_choice, int* pCurrent_mode, in
                 return 0;
             }
         }
+    } else {
+        KeyAssignGoAhead(pCurrent_choice, pCurrent_mode);
     }
     return 0;
 }
 
 // FUNCTION: CARMA2_HW 0x004b38b0
 void C2_HOOK_FASTCALL DrawInitialKMRadios(void) {
+    int index;
 
     RemoveTransientBitmaps(1);
     DontLetFlicFuckWithPalettes();
     TurnFlicTransparencyOn();
-    RunFlicAt(0x120, gDial_flic_options[12].flic_frames[gKey_map_index], gDial_flic_options[12].y);
+    index = gKey_map_index;
+    RunFlicAt(0x120, gDial_flic_options[12].flic_frames[index], gDial_flic_options[12].y);
     gDial_flic_options[12].selected = gKey_map_index;
     TurnFlicTransparencyOff();
     LetFlicFuckWithPalettes();
