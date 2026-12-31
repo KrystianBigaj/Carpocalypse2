@@ -23470,7 +23470,7 @@ void C2_NAKED C2_HOOK_FASTCALL CalcForce(tCar_spec* pCar, br_scalar pDt) {
             && (((tNon_car_spec*)objs[0]->owner)->flags & 0xff00) == 0
             && ((tNon_car_spec*)objs[0]->owner)->field_0xf8 == 0
             && gNet_mode != eNet_mode_client) {
-        ((tNon_car_spec*)objs[0]->owner)->flags = (((tNon_car_spec*)objs[0]->owner)->flags & 1) | 1;
+        ((tNon_car_spec*)objs[0]->owner)->flags |= 1;
     }
     if (pCar->collision_info->disable_move_rotate != 0 && normnum == 0) {
         goto steer_centre;
