@@ -4431,12 +4431,14 @@ void C2_NAKED C2_HOOK_FASTCALL MungeSmokeColumn(tU32 pTime) {
                         gSmoke_column[i].smudge_timer -= pTime;
                     } else {
                         gSmoke_column[i].smudge_timer += 2000;
-                        SmudgeCar(c, gSmoke_column[i].vertex_index);
-                        if (c->knackered) {
-                            int plane;
+                        if (c != NULL) {
+                            SmudgeCar(c, gSmoke_column[i].vertex_index);
+                            if (c->knackered) {
+                                int plane;
 
-                            plane = IRandomBetween(0, CARPOCALYPSE2_ASIZE(gSmoke_column[i].core.car->fire_vertex) - 1);
-                            SmudgeCar(c, gSmoke_column[i].core.car->fire_vertex[plane]);
+                                plane = IRandomBetween(0, CARPOCALYPSE2_ASIZE(c->fire_vertex) - 1);
+                                SmudgeCar(c, c->fire_vertex[plane]);
+                            }
                         }
                     }
                 }

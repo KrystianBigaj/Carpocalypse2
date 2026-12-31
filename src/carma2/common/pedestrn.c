@@ -15506,7 +15506,7 @@ int C2_NAKED C2_HOOK_FASTCALL CBActiveHaltedInternal(tPed_character_instance* pC
                 EarnCredits(gPed_points[gProgram_state.skill_level]);
                 DoFancyHeadup(4);
             }
-            ped->flags &= 0xf7;
+            ped->flags &= ~0x8;
             if (on_ground) {
                 SetPedXZDirection(ped, (br_vector3*)&pCharacter->field_0x8c.m[2][0], 0.0f, current_time);
                 ped->action = 0;
@@ -26204,7 +26204,7 @@ C2_NAKED tPed_face_cache_0x34* C2_HOOK_FASTCALL RecacheAndSetFace(tPedestrian* p
             || gPed_face_cache_margin < face_cache->bounds.min.v[1] - pos->v[1]
             || gPed_face_cache_margin < face_cache->bounds.min.v[2] - pos->v[2]) {
         CachePedestrianFaces(pPed, pArg4, pTime);
-        face_cache = cache_slot->field_0xb0;
+        face_cache = pPed->field_0x0c->field_0xb0;
         *pArg2 = face_cache != NULL;
         *pArg3 = 1;
     } else {

@@ -5690,17 +5690,9 @@ int C2_HOOK_FASTCALL FindNextActiveItem(tFrontend_spec* pFrontend, int pStart_in
 int C2_HOOK_FASTCALL Frontend_FindNextVisibleItem(tFrontend_spec* pFrontend, int pIndex) {
     int i;
 
-    if (pIndex < pFrontend->count_items - 1) {
-        for (i = pIndex + 1; i < pFrontend->count_items; i++) {
-            if (pFrontend->items[i].enabled > 0 && pFrontend->items[i].visible) {
-                return i;
-            }
-        }
-    } else {
-        for (i = 0; i < pFrontend->count_items; i++) {
-            if (pFrontend->items[i].enabled > 0 && pFrontend->items[i].visible) {
-                return i;
-            }
+    for (i = pIndex + 1; i < pFrontend->count_items; i++) {
+        if (pFrontend->items[i].enabled > 0 && pFrontend->items[i].visible) {
+            return i;
         }
     }
     return 0;
@@ -5764,6 +5756,9 @@ int C2_NAKED C2_HOOK_FASTCALL FRONTEND_GenericMenuHandler(tFrontend_spec* pFront
         }
 
         if (PDKeyDown(73) || PDKeyDown(83)) {
+            if (gFrontend_selected_item_index >= pFrontend->count_items - 1) {
+                gFrontend_selected_item_index = -1;
+            }
             gFrontend_selected_item_index = Frontend_FindNextVisibleItem(gCurrent_frontend_spec, gFrontend_selected_item_index);
             if (!gMouse_in_use
                 && gFrontend_selected_item_index >= gCurrent_frontend_spec->scrollers[0].indexFirstScrollableItem

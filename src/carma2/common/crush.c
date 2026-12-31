@@ -13980,6 +13980,7 @@ void C2_NAKED C2_HOOK_FASTCALL UpdateCrushPainList(void) {
                         if (car_crush->field_0x274[j].field_0x0 == (br_actor*)item->field_0x0) {
                             ReAttachBit(car, car_crush->field_0x274[j].field_0x4, (br_actor*)item->field_0x0, car_crush->field_0x274[j].field_0x8);
                             MungeDetachLists(car_crush);
+                            break;
                         }
                     }
                 }

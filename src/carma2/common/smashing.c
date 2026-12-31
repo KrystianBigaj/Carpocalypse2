@@ -761,7 +761,7 @@ void C2_NAKED C2_HOOK_FASTCALL MungeGlassFragments2(int pEnd_race) {
 
     the_time = GetTotalTime();
     if (prev_glass_munge != 0) {
-        f_prev_glass_munge = (float)the_time - prev_glass_munge;
+        f_prev_glass_munge = (float)the_time - (int)prev_glass_munge;
         for (i = 0; i < CARPOCALYPSE2_ASIZE(gSmash_glass_fragments); i++) {
             fragment = &gSmash_glass_fragments[i];
             if (fragment->end_time != 0) {
