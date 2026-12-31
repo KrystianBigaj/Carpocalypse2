@@ -196,6 +196,7 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
     br_scalar b, u;
     br_uint_32 paletteColour;
     int keyPressed;
+    unsigned int waiting;
     int buffer_start;
     int current_buffer_start;
     char *material_pixels;
@@ -373,7 +374,7 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
             }
             SmackToBuffer(smackHandle, 0, 0, SMACK_WIDTH, SMACK_WIDTH, gSmackerBuffer, 0);
             if (smackHandle->Frames != 0) {
-                for (currentFrame = 1; currentFrame != smackHandle->Frames; currentFrame++) {
+                for (currentFrame = 1; currentFrame <= smackHandle->Frames; currentFrame++) {
                     frameStart = PDGetTotalTime();
                     if (smackHandle->NewPalette) {
                         BrMapRemove(gSmackerCurrentPalette);
@@ -418,13 +419,10 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
                     if (currentFrame != smackHandle->Frames) {
                         SmackNextFrame(smackHandle);
                     }
-                    keyPressed = 0;
-                    while (SmackWait(smackHandle) && PDGetTotalTime() < frameStart + 67u) {
+                    do {
                         keyPressed = AnyKeyDown();
-                        if (keyPressed) {
-                            break;
-                        }
-                    }
+                        waiting = SmackWait(smackHandle);
+                    } while (!keyPressed && waiting && PDGetTotalTime() < frameStart + 67u);
                     if (keyPressed) {
                         break;
                     }
@@ -446,12 +444,15 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
         }
         FadePaletteDown();
         ClearEntireScreen();
-    } else if (gBack_screen->type == BR_PMT_RGB_565 || gBack_screen->type == BR_PMT_RGB_555) {
-        smackBlitHandle = SmackBlitOpen(smackBlitFlags);
-        if (smackBlitHandle != NULL) {
+    } else {
+        int is_16bit = gBack_screen->type == BR_PMT_RGB_565 || gBack_screen->type == BR_PMT_RGB_555;
+
+        if (is_16bit) {
+            smackBlitHandle = SmackBlitOpen(smackBlitFlags);
+        }
+        if (!is_16bit || smackBlitHandle != NULL) {
             if (smackHandle->Frames != 0) {
-                for (currentFrame = 1; currentFrame != smackHandle->Frames; currentFrame++) {
-                    frameStart = PDGetTotalTime();
+                for (currentFrame = 1; currentFrame <= smackHandle->Frames; currentFrame++) {
                     frameCount++;
                     if (gBack_screen->type == BR_PMT_RGB_565 ||
                         gBack_screen->type == BR_PMT_RGB_555) {
@@ -493,13 +494,11 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
                     }
                     PDScreenBufferSwap(0);
                     PDServiceSystem(0);
-                    keyPressed = 0;
-                    while (SmackWait(smackHandle) && PDGetTotalTime() < frameStart + 67u) {
+                    PDGetTotalTime();
+                    do {
                         keyPressed = AnyKeyDown();
-                        if (keyPressed) {
-                            break;
-                        }
-                    }
+                        waiting = SmackWait(smackHandle);
+                    } while (!keyPressed && waiting);
                     if (keyPressed) {
                         break;
                     }
@@ -507,13 +506,13 @@ void C2_NAKED C2_HOOK_FASTCALL PlaySmackerFile(const char* pSmack_name) {
             }
             FadePaletteDown();
             ClearEntireScreen();
-            SmackBlitClose(smackBlitHandle);
+            if (smackBlitHandle != NULL) {
+                SmackBlitClose(smackBlitHandle);
+            }
         }
     }
-    if (smackHandle != NULL) {
-        SmackClose(smackHandle);
-    }
     timeEnd = PDGetTotalTime();
+    SmackClose(smackHandle);
     dr_dprintf("Frames %d, time %d, pal changes %d, pal changes per sec %f, av fps %f",
                frameCount, 1000 * (timeEnd - timeStart), paletteChangeCount,
                (float) paletteChangeCount / (timeEnd - timeStart), (float) frameCount / (timeEnd - timeStart));
