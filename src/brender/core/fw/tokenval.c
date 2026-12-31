@@ -394,19 +394,19 @@ br_error C2_NAKED C2_HOOK_STDCALL ValueQuery(br_token_value* tv, void** pextra, 
         break;
     case 10:
         /* i8 */
-        tv->v.i8 = *(br_int_8*)mem;
+        tv->v.i32 = *(br_int_8*)mem;
         break;
     case 11:
         /* i16 */
-        tv->v.i16 = *(br_int_16*)mem;
+        tv->v.i32 = *(br_int_16*)mem;
         break;
     case 12:
         /* u8 */
-        tv->v.u8 = *(br_uint_8*)mem;
+        tv->v.u32 = *(br_uint_8*)mem;
         break;
     case 13:
         /* u16 */
-        tv->v.u16 = *(br_uint_16*)mem;
+        tv->v.u32 = *(br_uint_16*)mem;
         break;
     case 14:
         /* fixed */
@@ -1639,7 +1639,7 @@ copy_integers:
         t = 12;
         goto copy_integers;
     case 28:
-        BrStrNCpy(mem, tv->v.cstr, 64);
+        BrStrNCpy(*(char**)mem, tv->v.cstr, 64);
         return 0;
     case 30:
         if (tv->v.b) {
